@@ -1,5 +1,5 @@
 ###This script reads era5 data and plots annual and daily wind cycles and wind roses
-
+##test1
 rm(list=ls(all=TRUE)) 
 library(zoo)
 library(Hmisc)
