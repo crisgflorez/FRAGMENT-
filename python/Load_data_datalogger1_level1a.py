@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 import pandas as pd
-from python_programs import readTob1
+import readTob1
 import pytz
 import datetime
 from datetime import datetime
