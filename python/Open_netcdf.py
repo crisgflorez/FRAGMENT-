@@ -57,7 +57,7 @@ f.close()
 
 dataframe['trad'] = np.where((dataframe['trad'] < -2000), np.nan, dataframe['trad'])
 
-
+#To plot
 def plot_pressure(datalogger1) :
     ####BP_mmbar inside datalogger1
     fig, ax1 = plt.subplots()
