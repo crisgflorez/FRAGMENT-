@@ -2,12 +2,15 @@
 import pandas as pd
 import datetime
 from datetime import datetime
+
 import matplotlib.pyplot as plt
 import matplotlib.dates as md
 import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 import numpy as np
-
+import matplotlib.cm as cm
+from windrose import WindroseAxes
+from windrose import WindAxes
 
 ########################################################################################################
 # daily plot x==1; monthly plot x==2; hourly plot x==3
@@ -43,6 +46,7 @@ def plot_windsonic(datalogger1):
     plt.scatter(datalogger1.index, datalogger1['WS_ms_3'], label='WS_3 at 2m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['WS_ms_4'], label='WS_4 at 5m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['WS_ms_5'], label='WS_5 at 10m', marker='.',s=2)
+    plt.ylim(0, 30) #the maximum is around 27m/s
     plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
     plt.rc('ytick', labelsize=13)
     # plt.title('Info')
@@ -59,10 +63,121 @@ def plot_windsonic(datalogger1):
     ax2 = ax3.twinx()
     mn, mx = ax3.get_ylim()
     ax2.set_ylim(mn * 3600 / 1000, mx * 3600 / 1000)
+    ax2.set_yticks(np.linspace(mn, mx * 3600 / 1000, 7))
     ax2.set_ylabel('Wind (km/h)',fontsize=16)
     plt.tight_layout()
     fig.set_size_inches(16, 10)
     plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/windsonic_full(19nov).png")
+
+
+def plot_windsonic_wd(datalogger1):
+    ####WINDSONICS
+    ###Heights: WS_1:0,4m; WS_2:0,8m; WS_3:2m; WS_4:5m; WS_5:10m
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #sc=plt.scatter(datalogger1.index, datalogger1['WindDir_1'], c=datalogger1['WS_ms_1'], cmap='jet', label='WD_1 at 0.4m', marker='.',s=2)
+    #sc=plt.scatter(datalogger1.index, datalogger1['WindDir_2'], c=datalogger1['WS_ms_2'], cmap='jet', label='WD_2 at 0.8m', marker='.',s=2)
+    #sc=plt.scatter(datalogger1.index, datalogger1['WindDir_3'], c=datalogger1['WS_ms_3'], cmap='jet', label='WD_1 at 2m', marker='.',s=2)
+    #sc=plt.scatter(datalogger1.index, datalogger1['WindDir_4'], c=datalogger1['WS_ms_4'], cmap='jet', label='WD_1 at 5m', marker='.',s=2)
+    sc=plt.scatter(datalogger1.index, datalogger1['WindDir_5'], c=datalogger1['WS_ms_5'], cmap='jet', label='WD_1 at 10m', marker='.',s=2)
+    plt.colorbar(sc)
+    #plt.scatter(datalogger1.index, datalogger1['WindDir_2'], label='WD_2 at 0.8m', marker='.',s=2)
+    #plt.scatter(datalogger1.index, datalogger1['WindDir_3'], label='WD_3 at 2m', marker='.',s=2)
+    #plt.scatter(datalogger1.index, datalogger1['WindDir_4'], label='WD_4 at 5m', marker='.',s=2)
+    #plt.scatter(datalogger1.index, datalogger1['WindDir_5'], label='WD_5 at 10m', marker='.',s=2)
+    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=13)
+    # plt.title('Info')
+    plt.ylabel('Wind direction (º)',fontsize=16)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax3.set_xlim(datalogger1.index[0], datalogger1.index[len(datalogger1.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
+    plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/windsonic_full(19nov).png")
+
+
+def plot_windrose_hist(datalogger1):
+
+    ax = WindroseAxes.from_ax(rmax=15) #This is for creating the axis of the wind rose rmax is the maximum frequency to represent in the windrose
+    ax.bar(datalogger1['WindDir_1'], datalogger1['WS_ms_1'],cmap=cm.OrRd, bins = np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]),nsector=16,normed=True, opening=0.9, edgecolor='white') #This is to add the data to the axis
+    #cmap is the colors to use in the wind rose. By default uses cm.OrRd
+    #bins number of intervals of wind speed or vector with the intervals
+    #nsector number of triangles in the wind rose
+    #opening is the separation between the triangles 1 means without separation
+    #normed= TRUE means displayed in percent
+    ax.set_legend()
+    #ax.box(datalogger1['WindDir_1'], datalogger1['WS_ms_1'], bins = np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]))
+    #ax.contourf(datalogger1['WindDir_1'], datalogger1['WS_ms_1'],cmap=cm.OrRd, bins = np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]), normed=True)
+
+    #Now we plot the histogram (frequency of each wind direction, for all wind speeds)
+    table = ax._info['table'] #Resulting table from ax.bar each line represents a wind speed class and each column a wind direction class
+    wd_freq = np.sum(table, axis=0)
+    direction = ax._info['dir'] #List of wind directions used to compute the distribution by wind direction sector
+    wind_sp= ax._info['bins'] #list of bins (limits) used for wind speeds
+
+    fig1 = plt.figure()  # create a figure object
+    ax2 = fig1.add_subplot(1, 1, 1)
+    ax2.bar(np.arange(16), wd_freq, align='center', zorder=6)
+    #ax2.yaxis.grid(color='gray',linestyle='dashed')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.grid(b=True, which='major', color='k', linestyle='-',zorder=1)
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--', zorder=1)
+    #ax2.grid(zorder=0)
+    xlabels = ('N', '', 'NE', '', 'E', '', 'SE', '', 'S', '', 'SO', '', 'O', '', 'NO', '')
+    xticks = np.arange(16)
+    ax2.set_xticks(xticks)
+    ax2.set_xticklabels(xlabels)
+
+
+def plot_windrose_daily_subplot(datalogger1):
+    nrows=6
+    ncols=5
+    fig = plt.figure()
+    ndays=30
+    i=0
+    for idx, day in datalogger1.groupby(datalogger1.index.date):
+        i=1+i
+        ax1 = fig.add_subplot(nrows,ncols,i, projection='windrose')
+        ax1.bar(day['WindDir_1'], day['WS_ms_1'], cmap=cm.OrRd,
+               bins=np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]), nsector=16, normed=True, opening=0.9,
+               edgecolor='white')  # This is to add the data to the axis
+    ax1.set_legend(bbox_to_anchor=(1.2 , -0.8))
+
+
+
+def plot_windrose_hourly_subplot(datalogger6):
+    nrows=6
+    ncols=4
+    fig = plt.figure()
+    fig.suptitle('Wind 6/09/2019', fontsize=16)
+    nhours=24
+    i=0
+    for idx, hora in datalogger6.groupby(datalogger6.index.hour):
+        i=1+i
+        if (i == 12):
+            ax1 = fig.add_subplot(nrows, ncols, i, projection='windrose')
+            ax1.bar(hora['WindDir_1'], hora['WS_ms_1'], cmap=cm.OrRd,
+                    bins=np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]), nsector=16, normed=True, opening=0.9,
+                    edgecolor='white')  # This is to add the data to the axis
+            ax1.set_legend(bbox_to_anchor=(2, -0.8))
+
+        else:
+            ax1 = fig.add_subplot(nrows,ncols,i, projection='windrose')
+            ax1.bar(hora['WindDir_1'], hora['WS_ms_1'], cmap=cm.OrRd,
+                   bins=np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]), nsector=16, normed=True, opening=0.9,
+                   edgecolor='white')  # This is to add the data to the axis
+
+
+
+
+
 
 def plot_rain(datalogger1):
     ####RAIN

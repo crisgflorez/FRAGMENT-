@@ -5,3 +5,5 @@
 *.pdf
 *.ods
 *__pycache__*
+*/.*
+

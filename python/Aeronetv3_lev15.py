@@ -13,15 +13,12 @@ class FormatAERONETv3(object):
 
     def __init__(self, curdate=None, frequency='3H'):
         """ Initialize variables """
-        #self.curdate = curdate or [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
-        if curdate == None:
-            curdate = [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
+        self.curdate = curdate or [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
+        #if curdate == None:
+        #    curdate = [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
         self.inp_tpl = '/esarchive/obs/nasa-aeronet/directsun_v3-lev15/original_files/%s.html'
         self.frequency = frequency
-        if self.frequency == '3H':
-            self.out_dir = '/esarchive/obs/nasa-aeronet/directsun_v3-lev15/3hourly'
-        elif self.frequency == '1H':
-            self.out_dir = '/esarchive/obs/nasa-aeronet/directsun_v3-lev15/hourly'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES'
         self.st_file = '/esarchive/obs/nasa-aeronet/directsun_v3-lev15/' + \
             'scripts/aeronet_locations_v3.txt'
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -211,10 +208,11 @@ class FormatAERONETv3(object):
         # monthly timesteps
         m_timesteps = pd.date_range(mon+'01', mon1+'01', freq=self.frequency)[:-1]
 
-        # indices of the seletect month timesteps to apply to all variables
+        # datetime indices of the selected month in timesteps that covers the whole period
         # slices according data timesteps
         ts_slices = self.timesteps.slice_indexer(m_timesteps[0], m_timesteps[-1])
         # slices according monthly timesteps
+        #indices en el mes seleccionado del punto inicio y final
         mts_slices = m_timesteps.slice_indexer(self.timesteps[0], self.timesteps[-1])
 
         # modify variables and attributes related to time
@@ -320,6 +318,7 @@ class FormatAERONETv3(object):
         """ Write NetCDF4 zipped files according to department standards plus CF-1.6 """
 
         curdate = curdate or self.curdate
+        #curdate is specified outside
         # FIXME print one file per period specified (hardcoded: monthly)
         if (len(curdate) == 1) or (curdate[0][:6] == curdate[-1][:6]):
             # dlist = [datetime.strptime(curdate[0], "%Y%m%d"),]
@@ -430,8 +429,9 @@ class FormatAERONETv3(object):
         for st_name in self.station_name:
             try:
                 oldg = gdataframe.get_group(st_name)
+                #print('Station1', st_name)
             except: continue
-            # print('Station', st_name)
+            #print('Station', st_name)
             station_idx = self.station_name.tolist().index(st_name)
             # calculate mean +- 1.5 hours
             # print(oldg.columns)

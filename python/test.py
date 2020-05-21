@@ -167,3 +167,4 @@ def load_Tabla_1_sec():
 
 
 n_samples, datalogger1 = load_Tabla_1_sec()
+
