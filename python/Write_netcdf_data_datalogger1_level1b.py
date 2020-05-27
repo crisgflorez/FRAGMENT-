@@ -19,7 +19,7 @@ import math
 
 #We create monthly netcdf files, one for september and another one for october 2019 but our data ranges from 2nd September to 1st October 2019
 
-class datalogger1_level1a(object):
+class datalogger1_level1b(object):
     """ Class to format data from the campaigns in FRAGMENT """
 
     #magic method to initiate object
@@ -50,10 +50,10 @@ class datalogger1_level1a(object):
         self.radout_var = 'IR01DnCo'
         self.prec_var = 'Rain_mm_Tot'
         self.p015_var = 'BP_mbar'
-        self.battan_var = 'CDM1BattV'
-        self.tan_var = 'CDM1PTempC1'
-        self.battlog_var = 'BattV'
-        self.tlog_var = 'Logger_Temp'
+        #self.battan_var = 'CDM1BattV'
+        #self.tan_var = 'CDM1PTempC1'
+        #self.battlog_var = 'BattV'
+        #self.tlog_var = 'Logger_Temp'
         self.wspd004_var = 'WS_ms_1'
         self.wspd008_var = 'WS_ms_2'
         self.wspd02_var = 'WS_ms_3'
@@ -68,16 +68,16 @@ class datalogger1_level1a(object):
         self.t02_var = 'RTD_C_2'
         self.t04_var = 'RTD_C_3'
         self.t08_var = 'RTD_C_4'
-        self.tch01_var = 'Tach_43502_3'
-        self.tch02_var = 'Tach_43502_2'
-        self.tch04_var = 'Tach_43502_4'
-        self.tch08_var = 'Tach_43502_1'
+        #self.tch01_var = 'Tach_43502_3'
+        #self.tch02_var = 'Tach_43502_2'
+        #self.tch04_var = 'Tach_43502_4'
+        #self.tch08_var = 'Tach_43502_1'
         self.smcv_var = 'VW_1'
-        self.perv_var = 'PA_uS_1'
+        #self.perv_var = 'PA_uS_1'
         self.smch1_var = 'VW_2'
-        self.perh1_var = 'PA_uS_2'
+        #self.perh1_var = 'PA_uS_2'
         self.smch2_var = 'VW_3'
-        self.perh2_var = 'PA_uS_3'
+        #self.perh2_var = 'PA_uS_3'
 
 
         #Initialization of the value of each variable
@@ -93,10 +93,10 @@ class datalogger1_level1a(object):
         self.radout = None
         self.prec = None
         self.p015 = None
-        self.battan = None
-        self.tan = None
-        self.battlog = None
-        self.tlog = None
+        #self.battan = None
+        #self.tan = None
+        #self.battlog = None
+        #self.tlog = None
         self.wspd004 = None
         self.wspd008 = None
         self.wspd02 = None
@@ -111,16 +111,16 @@ class datalogger1_level1a(object):
         self.t02 = None
         self.t04 = None
         self.t08 = None
-        self.tch01 = None
-        self.tch02 = None
-        self.tch04 = None
-        self.tch08 = None
+        #self.tch01 = None
+        #self.tch02 = None
+        #self.tch04 = None
+        #self.tch08 = None
         self.smcv = None
-        self.perv = None
+        #self.perv = None
         self.smch1 = None
-        self.perh1 = None
+        #self.perh1 = None
         self.smch2 = None
-        self.perh2 = None
+        #self.perh2 = None
 
         self.time = None
         self.station_name = 'El_Bour'
@@ -262,54 +262,55 @@ class datalogger1_level1a(object):
                 },
                 'val': self.p015,
             },
-            'battan': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'V',
-                    'height_above_ground level': '1.5 m',
-                    'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
-                    'long_name': "Battery voltage",
-                },
-                'val': self.battan,
-            },
-            'tan': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'degrees_celsius',
-                    'height_above_ground level': '1.5 m',
-                    'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
-                    'long_name': "Temperature",
-                },
-                'val': self.tan,
-            },
-            'battlog': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'V',
-                    'height_above_ground level': '1.5 m',
-                    'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
-                    'long_name': "Battery voltage",
-                },
-                'val': self.battlog,
-            },
-            'tlog': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'degrees_celsius',
-                    'height_above_ground level': '1.5 m',
-                    'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
-                    'long_name': "Temperature",
-                },
-                'val': self.tlog,
-            },
+
+#            'battan': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'V',
+#                    'height_above_ground level': '1.5 m',
+#                    'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
+#                    'long_name': "Battery voltage",
+#                },
+#                'val': self.battan,
+#            },
+#            'tan': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'degrees_celsius',
+#                    'height_above_ground level': '1.5 m',
+#                    'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
+#                    'long_name': "Temperature",
+#                },
+#                'val': self.tan,
+#            },
+#            'battlog': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'V',
+#                    'height_above_ground level': '1.5 m',
+#                    'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
+#                    'long_name': "Battery voltage",
+#                },
+#                'val': self.battlog,
+#            },
+#            'tlog': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'degrees_celsius',
+#                    'height_above_ground level': '1.5 m',
+#                    'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
+#                    'long_name': "Temperature",
+#                },
+#                'val': self.tlog,
+#            },
             'wspd004': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -452,18 +453,20 @@ class datalogger1_level1a(object):
                 },
                 'val': self.t01,
             },
-            'tch01': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'rpm',
-                    'height_above_ground level': '1 m',
-                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
-                    'long_name': "Tachometer output",
-                },
-                'val': self.tch01,
-            },
+
+#            'tch01': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'rpm',
+#                    'height_above_ground level': '1 m',
+#                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
+#                    'long_name': "Tachometer output",
+#                },
+#                'val': self.tch01,
+#            },
+
             't02': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -476,18 +479,20 @@ class datalogger1_level1a(object):
                 },
                 'val': self.t02,
             },
-            'tch02': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'rpm',
-                    'height_above_ground level': '2 m',
-                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
-                    'long_name': "Tachometer output",
-                },
-                'val': self.tch02,
-            },
+
+#            'tch02': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'rpm',
+#                    'height_above_ground level': '2 m',
+#                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
+#                    'long_name': "Tachometer output",
+#                },
+#                'val': self.tch02,
+#            },
+
             't04': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -500,18 +505,20 @@ class datalogger1_level1a(object):
                 },
                 'val': self.t04,
             },
-            'tch04': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'rpm',
-                    'height_above_ground level': '4 m',
-                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
-                    'long_name': "Tachometer output",
-                },
-                'val': self.tch04,
-            },
+
+#            'tch04': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'rpm',
+#                    'height_above_ground level': '4 m',
+#                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
+#                    'long_name': "Tachometer output",
+#                },
+#                'val': self.tch04,
+#            },
+
             't08': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -524,18 +531,20 @@ class datalogger1_level1a(object):
                 },
                 'val': self.t08,
             },
-            'tch08': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'rpm',
-                    'height_above_ground level': '8 m',
-                    'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
-                    'long_name': "Tachometer output",
-                },
-                'val': self.tch08,
-            },
+
+ #           'tch08': {
+ #               'dims': ('time'),
+ #               'dtype': 'f',
+ #               'attrs': {
+ #                   'missing_value': self.fillval,
+ #                   'units': 'rpm',
+ #                   'height_above_ground level': '8 m',
+ #                   'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
+ #                   'long_name': "Tachometer output",
+ #               },
+ #               'val': self.tch08,
+ #           },
+
             'smcv': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -549,19 +558,21 @@ class datalogger1_level1a(object):
                 },
                 'val': self.smcv,
             },
-            'perv': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'microseconds',
-                    'depth': '30 cm',
-                    'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
-                    'long_name': "Auxiliary variable: period (vertical position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
-                },
-                'val': self.perv,
-            },
+
+ #           'perv': {
+ #               'dims': ('time'),
+ #               'dtype': 'f',
+ #               'attrs': {
+ #                   'missing_value': self.fillval,
+ #                   'units': 'microseconds',
+ #                   'depth': '30 cm',
+ #                   'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
+ #                   'long_name': "Auxiliary variable: period (vertical position)",
+ #                   'Additional_note_original_resolution': " 1 minute instantaneous"
+ #               },
+ #               'val': self.perv,
+ #           },
+
             'smch1': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -575,19 +586,34 @@ class datalogger1_level1a(object):
                 },
                 'val': self.smch1,
             },
-            'perh1': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'microseconds',
-                    'depth': '3 cm',
-                    'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
-                    'long_name': "Auxiliary variable: period (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
-                },
-                'val': self.perh1,
-            },
+
+#            'perh1': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'microseconds',
+#                    'depth': '3 cm',
+#                    'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
+#                    'long_name': "Auxiliary variable: period (horizontal position)",
+#                    'Additional_note_original_resolution': " 1 minute instantaneous"
+#                },
+#                'val': self.perh1,
+#            },
+#            'perh2': {
+#                'dims': ('time'),
+#                'dtype': 'f',
+#                'attrs': {
+#                    'missing_value': self.fillval,
+#                    'units': 'microseconds',
+#                    'depth': '3 cm',
+#                    'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
+#                    'long_name': "Auxiliary variable: period (horizontal position)",
+#                    'Additional_note_original_resolution': " 1 minute instantaneous"
+#                },
+#                'val': self.perh2,
+#            },
+
             'smch2': {
                 'dims': ('time'),
                 'dtype': 'f',
@@ -600,19 +626,6 @@ class datalogger1_level1a(object):
                     'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.smch2,
-            },
-            'perh2': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'units': 'microseconds',
-                    'depth': '3 cm',
-                    'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
-                    'long_name': "Auxiliary variable: period (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
-                },
-                'val': self.perh2,
             },
         }
 
@@ -762,7 +775,7 @@ class datalogger1_level1a(object):
                 var[:] = cm_vars[varname]['val']
 
         if (ncvar == 'wspd004'): #this is to save all the wspd of different levels in the same file
-            windsp_vars = list(nc_vars.keys())[13:18]
+            windsp_vars = list(nc_vars.keys())[9:14]
             for var_ws in windsp_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_ws, nc_vars[var_ws]['dtype'], nc_vars[var_ws]['dims'],
@@ -776,7 +789,7 @@ class datalogger1_level1a(object):
             fout.close()
 
         elif (ncvar == 'sdir004'): #this is to save all the sdir of different levels in the same file
-            winddir_vars = list(nc_vars.keys())[18:23]
+            winddir_vars = list(nc_vars.keys())[14:19]
             for var_wd in winddir_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_wd, nc_vars[var_wd]['dtype'], nc_vars[var_wd]['dims'],
@@ -789,8 +802,8 @@ class datalogger1_level1a(object):
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
 
-        elif (ncvar == 't01'): #this is to save all the temperature and tachometer of different levels in the same file
-            temp_vars = list(nc_vars.keys())[23:31]
+        elif (ncvar == 't01'): #this is to save all the temperatures of different levels in the same file
+            temp_vars = list(nc_vars.keys())[19:23]
             for var_t in temp_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_t, nc_vars[var_t]['dtype'], nc_vars[var_t]['dims'],
@@ -800,46 +813,6 @@ class datalogger1_level1a(object):
                 tmp = nc_vars[var_t]['val']
                 print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
                       (var_t, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-
-        elif (ncvar == 'smcv'): #this is to save all the data of the reflectometers in the same netcdf file
-            refl_vars = list(nc_vars.keys())[31:33]
-            for var_ref in refl_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_ref, nc_vars[var_ref]['dtype'], nc_vars[var_ref]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_ref]['attrs'])
-                tmp = nc_vars[var_ref]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_ref, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-        elif (ncvar == 'smch1'): #this is to save all the data of the reflectometers in the same netcdf file
-            reflh1_vars = list(nc_vars.keys())[33:35]
-            for var_refh1 in reflh1_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_refh1, nc_vars[var_refh1]['dtype'], nc_vars[var_refh1]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_refh1]['attrs'])
-                tmp = nc_vars[var_refh1]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_refh1, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-        elif (ncvar == 'smch2'): #this is to save all the data of the reflectometers in the same netcdf file
-            reflh2_vars = list(nc_vars.keys())[35:37]
-            for var_refh2 in reflh2_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_refh2, nc_vars[var_refh2]['dtype'], nc_vars[var_refh2]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_refh2]['attrs'])
-                tmp = nc_vars[var_refh2]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_refh2, var.shape, tmp[~tmp.mask].shape, tmp.shape))
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
 
@@ -879,7 +852,7 @@ class datalogger1_level1a(object):
             self.lon = all_stations.xcoord[0]
             self.lat = all_stations.ycoord[0]
 
-        elif (ncvar == 'p015' or ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
+        elif (ncvar == 'p015' ): #or ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'
             self.lon = all_stations.xcoord[17]
             self.lat = all_stations.ycoord[17]
 
@@ -930,8 +903,8 @@ class datalogger1_level1a(object):
                 outdir = os.path.join(self.out_dir, 'raingauge')
             elif (ncvar == 'p015'):
                 outdir = os.path.join(self.out_dir, 'barometer')
-            elif (ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
-                outdir = os.path.join(self.out_dir, 'logger')
+            #elif (ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
+            #    outdir = os.path.join(self.out_dir, 'logger')
             elif (ncvar == 'wspd004' or ncvar == 'sdir004'):
                 outdir = os.path.join(self.out_dir, '2dsonics')
             elif (ncvar == 't01' ):
@@ -1298,7 +1271,9 @@ class datalogger1_level1a(object):
         datalogger1.loc['2019-09-23 17:56:32',['Rain_mm_Tot']] = np.nan
         datalogger1.loc['2019-09-23 17:56:48',['Rain_mm_Tot']] = np.nan
 
-    def retrieve_datalogger_level1adata(self, curdate=None):
+        return datalogger1
+
+    def retrieve_datalogger_level1bdata(self, curdate=None):
         """ Read html/csv files daily downloaded from AERONET website """
 
         curdate = curdate or self.curdate
@@ -1320,10 +1295,10 @@ class datalogger1_level1a(object):
         radout = dataframe[self.radout_var].to_numpy()
         prec = dataframe[self.prec_var].to_numpy()
         p015 = dataframe[self.p015_var].to_numpy()
-        battan = dataframe[self.battan_var].to_numpy()
-        tan = dataframe[self.tan_var].to_numpy()
-        battlog = dataframe[self.battlog_var].to_numpy()
-        tlog = dataframe[self.tlog_var].to_numpy()
+        #battan = dataframe[self.battan_var].to_numpy()
+        #tan = dataframe[self.tan_var].to_numpy()
+        #battlog = dataframe[self.battlog_var].to_numpy()
+        #tlog = dataframe[self.tlog_var].to_numpy()
         wspd004 = dataframe[self.wspd004_var].to_numpy()
         wspd008 = dataframe[self.wspd008_var].to_numpy()
         wspd02 = dataframe[self.wspd02_var].to_numpy()
@@ -1335,19 +1310,19 @@ class datalogger1_level1a(object):
         sdir05 = dataframe[self.sdir05_var].to_numpy()
         sdir10 = dataframe[self.sdir10_var].to_numpy()
         t01 = dataframe[self.t01_var].to_numpy()
-        tch01 = dataframe[self.tch01_var].to_numpy()
+        #tch01 = dataframe[self.tch01_var].to_numpy()
         t02 = dataframe[self.t02_var].to_numpy()
-        tch02 = dataframe[self.tch02_var].to_numpy()
+        #tch02 = dataframe[self.tch02_var].to_numpy()
         t04 = dataframe[self.t04_var].to_numpy()
-        tch04 = dataframe[self.tch04_var].to_numpy()
+        #tch04 = dataframe[self.tch04_var].to_numpy()
         t08 = dataframe[self.t08_var].to_numpy()
-        tch08 = dataframe[self.tch08_var].to_numpy()
+        #tch08 = dataframe[self.tch08_var].to_numpy()
         smcv = dataframe[self.smcv_var].to_numpy()
-        perv = dataframe[self.perv_var].to_numpy()
+        #perv = dataframe[self.perv_var].to_numpy()
         smch1 = dataframe[self.smch1_var].to_numpy()
-        perh1 = dataframe[self.perh1_var].to_numpy()
+        #perh1 = dataframe[self.perh1_var].to_numpy()
         smch2 = dataframe[self.smch2_var].to_numpy()
-        perh2 = dataframe[self.perh2_var].to_numpy()
+        #perh2 = dataframe[self.perh2_var].to_numpy()
 
         print("Setting variables ...")
         #We put a mask to differentiate nan values
@@ -1360,10 +1335,10 @@ class datalogger1_level1a(object):
         self.radout = np.ma.masked_where(np.isnan(radout), radout)
         self.prec = np.ma.masked_where(np.isnan(prec), prec)
         self.p015 = np.ma.masked_where(np.isnan(p015), p015)
-        self.battan = np.ma.masked_where(np.isnan(battan), battan)
-        self.tan = np.ma.masked_where(np.isnan(tan), tan)
-        self.battlog = np.ma.masked_where(np.isnan(battlog), battlog)
-        self.tlog = np.ma.masked_where(np.isnan(tlog), tlog)
+        #self.battan = np.ma.masked_where(np.isnan(battan), battan)
+        #self.tan = np.ma.masked_where(np.isnan(tan), tan)
+        #self.battlog = np.ma.masked_where(np.isnan(battlog), battlog)
+        #self.tlog = np.ma.masked_where(np.isnan(tlog), tlog)
         self.wspd004 = np.ma.masked_where(np.isnan(wspd004), wspd004)
         self.wspd008 = np.ma.masked_where(np.isnan(wspd008), wspd008)
         self.wspd02 = np.ma.masked_where(np.isnan(wspd02), wspd02)
@@ -1375,19 +1350,19 @@ class datalogger1_level1a(object):
         self.sdir05 = np.ma.masked_where(np.isnan(sdir05), sdir05)
         self.sdir10 = np.ma.masked_where(np.isnan(sdir10), sdir10)
         self.t01 = np.ma.masked_where(np.isnan(t01), t01)
-        self.tch01 = np.ma.masked_where(np.isnan(tch01), tch01)
+        #self.tch01 = np.ma.masked_where(np.isnan(tch01), tch01)
         self.t02 = np.ma.masked_where(np.isnan(t02), t02)
-        self.tch02 = np.ma.masked_where(np.isnan(tch02), tch02)
+        #self.tch02 = np.ma.masked_where(np.isnan(tch02), tch02)
         self.t04 = np.ma.masked_where(np.isnan(t04), t04)
-        self.tch04 = np.ma.masked_where(np.isnan(tch04), tch04)
+        #self.tch04 = np.ma.masked_where(np.isnan(tch04), tch04)
         self.t08 = np.ma.masked_where(np.isnan(t08), t08)
-        self.tch08 = np.ma.masked_where(np.isnan(tch08), tch08)
+        #self.tch08 = np.ma.masked_where(np.isnan(tch08), tch08)
         self.smcv = np.ma.masked_where(np.isnan(smcv), smcv)
-        self.perv = np.ma.masked_where(np.isnan(perv), perv)
+        #self.perv = np.ma.masked_where(np.isnan(perv), perv)
         self.smch1 = np.ma.masked_where(np.isnan(smch1), smch1)
-        self.perh1 = np.ma.masked_where(np.isnan(perh1), perh1)
+        #self.perh1 = np.ma.masked_where(np.isnan(perh1), perh1)
         self.smch2 = np.ma.masked_where(np.isnan(smch1), smch2)
-        self.perh2 = np.ma.masked_where(np.isnan(perh2), perh2)
+        #self.perh2 = np.ma.masked_where(np.isnan(perh2), perh2)
         self.time = dataframe.index.second
         #I make a print to show only valid values. This means i hide masked values
         #print(self.RH[~self.RH.mask])
@@ -1398,8 +1373,8 @@ class datalogger1_level1a(object):
 if __name__ == "__main__":
     current_date = ['20190902']
     #current_date = ['20190902', '20191001']
-    x = datalogger1_level1a(current_date)
+    x = datalogger1_level1b(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    x.retrieve_datalogger_level1adata()
+    x.retrieve_datalogger_level1bdata()
 
 
