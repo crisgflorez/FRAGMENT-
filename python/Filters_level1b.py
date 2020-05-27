@@ -12,8 +12,8 @@ import math
 
 def filters1b(datalogger1):
     #Create nans to have the dataset complete from 1st september to 31 october
-    timesteps = pd.date_range('20190901 00:00:00', '20191031 23:59:59', tz='UTC', freq='1S')
-    datalogger1 = datalogger1.reindex(pd.date_range(start=timesteps[0], end=timesteps[-1], freq='1s'))  #Filling the gaps with NaN
+    #timesteps = pd.date_range('20190901 00:00:00', '20191031 23:59:59', tz='UTC', freq='1S')
+    #datalogger1 = datalogger1.reindex(pd.date_range(start=timesteps[0], end=timesteps[-1], freq='1s'))  #Filling the gaps with NaN
 
 
     ## In particular before connecting the temp. sensors to the datalogger RTD_C_1 -274.2; RTD_C_2 -240.6; RTD_C_3 -272.9; RTD_C_4 256.2; AirTC -8190. When the value of AirTC is invalid RH too.
@@ -31,6 +31,10 @@ def filters1b(datalogger1):
     datalogger1['PA_uS_2'] = np.where(((datalogger1['PA_uS_2'] < -7000)|(datalogger1['PA_uS_1'] == 0)), np.nan, datalogger1['PA_uS_2'])
     datalogger1['VW_3'] = np.where(((datalogger1['VW_3'] < -8000)|(datalogger1['VW_3'] == 0)), np.nan, datalogger1['VW_3'])
     datalogger1['PA_uS_3'] = np.where(((datalogger1['PA_uS_3'] < -7000)|(datalogger1['PA_uS_3'] == 0)), np.nan, datalogger1['PA_uS_3'])
+
+    #During the first two days of the campaign the values of the horizontal sensors are not representative of natural conditions
+    #Becasue to bury them we added some water
+    datalogger1.loc['2019-09-02 17:59:28':'2019-09-04 23:59:59' ,['VW_2','VW_3','PA_uS_2','PA_uS_3']] = np.nan
 
     ## In particular before connecting the radiometer to the datalogger SR01Up and SR01Dn show values of +-7999; NR01TK 7999; IR01UpCo 8191; IR01DnCo 8191
     datalogger1['SR01Up'] = np.where((datalogger1['SR01Up'] < -2000),np.nan, datalogger1['SR01Up'])
@@ -101,6 +105,27 @@ def filters1b(datalogger1):
     datalogger1['WindDir_4'] = np.where((datalogger1['WindDir_4'] < 0), (datalogger1['WindDir_4']+360), datalogger1['WindDir_4'])
     datalogger1['WindDir_5'] = datalogger1['WindDir_5'] - 1.09
     datalogger1['WindDir_5'] = np.where((datalogger1['WindDir_5'] < 0), (datalogger1['WindDir_5']+360), datalogger1['WindDir_5'])
+
+    ## In particular before connecting the temp. sensors to the datalogger RTD_C_1 -274.2; RTD_C_2 -240.6; RTD_C_3 -272.9; RTD_C_4 256.2; AirTC -8190
+    datalogger1['RTD_C_1'] = np.where(datalogger1['RTD_C_1'] < 0, np.nan, datalogger1['RTD_C_1'])
+    datalogger1['RTD_C_2'] = np.where(datalogger1['RTD_C_2'] < 0, np.nan, datalogger1['RTD_C_2'])
+    datalogger1['RTD_C_3'] = np.where(datalogger1['RTD_C_3'] < 0, np.nan, datalogger1['RTD_C_3'])
+    datalogger1['RTD_C_4'] = np.where(datalogger1['RTD_C_4'] < 0, np.nan, datalogger1['RTD_C_4'])
+
+
+    # Filter during time of generator maintenance
+    datalogger1.loc['2019-09-03 09:19:15':'2019-09-03 10:35:56',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-07 10:05:28':'2019-09-07 10:41:46',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-12 10:44:45':'2019-09-12 10:44:57',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-16 10:33:27':'2019-09-16 10:33:58',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-18 10:30:02':'2019-09-18 10:33:31',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-22 11:35:14':'2019-09-22 11:35:23',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-25 09:54:11':'2019-09-25 10:10:29',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+    datalogger1.loc['2019-09-29 10:01:41':'2019-09-29 10:01:43',['RTD_C_1', 'RTD_C_2', 'RTD_C_3', 'RTD_C_4']] = np.nan
+
+    #Filter during raingauge testing
+    datalogger1.loc['2019-09-23 17:56:32',['Rain_mm_Tot']] = np.nan
+    datalogger1.loc['2019-09-23 17:56:48',['Rain_mm_Tot']] = np.nan
 
 datalogger1[datalogger1['RH'] < 0]
 datalogger1[datalogger1.isin([datalogger1['RH'] < 0])].stack()

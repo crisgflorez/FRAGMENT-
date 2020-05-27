@@ -10,7 +10,7 @@ import numpy as np
 from matplotlib.ticker import AutoMinorLocator
 
 ###FIDAS 2_DOWN
-fidas2_data = pd.read_excel('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/2min_data_fidas_down/PM_FidasDown.xlsx',header=4, skiprows=[5], parse_dates=[['date beginning','time beginning']])
+fidas2_data = pd.read_excel('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/2min_data_fidas/PM_FidasDown.xlsx',header=4, skiprows=[5], parse_dates=[['date beginning','time beginning']])
 data6sept = fidas2_data[2117:2837]
 DATETIM = pd.date_range('2019-09-06 00:00:00', '2019-09-06 23:58:00', freq='2min')
 data6sept['DATETIM'] = DATETIM
@@ -46,9 +46,9 @@ def plot_dataloggertemp_bat(datalogger1) :
     line3, =plt.plot(data6sept.index, data6sept['PM2.5_ambient - #11'], label='PM2.5', color='g')
     line4, =plt.plot(data6sept.index, data6sept['PM4_ambient - #11'], label='PM4', color='r')
     line5, =plt.plot(data6sept.index, data6sept['PM10_ambient - #11'], label='PM10', color='grey')
-    line6, =plt.plot(data6sept.index, data6sept['RatioPM10PM2.5']*1000, label='(PM10/PM2.5)*1000',linestyle=':', color='magenta')
-    line7, =plt.plot(data6sept.index, data6sept['RatioPM2.5PM1']*1000, label='(PM2.5/PM1)*1000',linestyle=':',color='y')
-    line8, =plt.plot(data6sept.index, data6sept['RatioPMtotPM10']*1000, label='(PMtot/PM10)*1000',linestyle=':', color='cyan')
+    #line6, =plt.plot(data6sept.index, data6sept['RatioPM10PM2.5']*1000, label='(PM10/PM2.5)*1000',linestyle=':', color='magenta')
+    #line7, =plt.plot(data6sept.index, data6sept['RatioPM2.5PM1']*1000, label='(PM2.5/PM1)*1000',linestyle=':',color='y')
+    #line8, =plt.plot(data6sept.index, data6sept['RatioPMtotPM10']*1000, label='(PMtot/PM10)*1000',linestyle=':', color='cyan')
     plt.ylabel('PM(µg/m³)', fontsize=13)
     # Create a legend for the first line.
     first_legend = plt.legend(handles=[line1,line2,line3,line4,line5], framealpha=1, frameon=True, fontsize=11, markerscale=1, loc=[0.01, 0.41])

@@ -30,7 +30,7 @@ class datalogger1_level1a(object):
         #Frequency of the data, in our case 1s
         self.frequency = frequency
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/datalogger1'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a'
 
         #File that contains the latitude, longitude and atitude of each instrument
         self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
@@ -127,7 +127,7 @@ class datalogger1_level1a(object):
         self.station = 1 #because there is only one station
 
         #For invalid values we put -9999
-        self.fillval = -9999.
+        self.fillval = -9999
 
         #We create a timestamp for the whole period of the campaign (2nd sept to 1st oct 2019) --> This is valid for creating files per month
         #self.timesteps = pd.date_range('%s 17:59:28' % current_date[0], '%s 08:00:00' % current_date[-1], freq='1S')
@@ -319,6 +319,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '0.4 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.wspd004,
             },
@@ -331,6 +332,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '0.8 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.wspd008,
             },
@@ -343,6 +345,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '2 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.wspd02,
             },
@@ -355,6 +358,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '5 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.wspd05,
             },
@@ -367,6 +371,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '10 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.wspd10,
             },
@@ -379,6 +384,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '0.4 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.sdir004,
             },
@@ -391,6 +397,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '0.8 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.sdir008,
             },
@@ -403,6 +410,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '2 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.sdir02,
             },
@@ -415,6 +423,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '5 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.sdir05,
             },
@@ -427,6 +436,7 @@ class datalogger1_level1a(object):
                     'height_above_ground level': '10 m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
+                    'Additional_note_original_resolution': " 2 seconds instantaneous"
                 },
                 'val': self.sdir10,
             },
@@ -535,6 +545,7 @@ class datalogger1_level1a(object):
                     'depth': '30 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (vertical position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.smcv,
             },
@@ -547,6 +558,7 @@ class datalogger1_level1a(object):
                     'depth': '30 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (vertical position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.perv,
             },
@@ -559,6 +571,7 @@ class datalogger1_level1a(object):
                     'depth': '3 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (horizontal position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.smch1,
             },
@@ -571,6 +584,7 @@ class datalogger1_level1a(object):
                     'depth': '3 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (horizontal position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.perh1,
             },
@@ -583,6 +597,7 @@ class datalogger1_level1a(object):
                     'depth': '3 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (horizontal position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.smch2,
             },
@@ -595,6 +610,7 @@ class datalogger1_level1a(object):
                     'depth': '3 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (horizontal position)",
+                    'Additional_note_original_resolution': " 1 minute instantaneous"
                 },
                 'val': self.perh2,
             },
@@ -849,38 +865,40 @@ class datalogger1_level1a(object):
         print("Station file:", inp_file)
 
         all_stations = pd.read_excel(inp_file)
+        self.alt = all_stations.zcoord[17]
+
         if (ncvar == 't005' or ncvar == 'rh005'):
             self.lon = all_stations.xcoord[1]
             self.lat = all_stations.ycoord[1]
-            self.alt = all_stations.zcoord[1]
+
         elif (ncvar == 'rswin' or ncvar == 'rswout' or ncvar == 'trad' or ncvar =='rlwin' or ncvar == 'radout' ):
             self.lon = all_stations.xcoord[15]
             self.lat = all_stations.ycoord[15]
-            self.alt = all_stations.zcoord[15]
+
         elif (ncvar == 'prec' ):
             self.lon = all_stations.xcoord[0]
             self.lat = all_stations.ycoord[0]
-            self.alt = all_stations.zcoord[0]
+
         elif (ncvar == 'p015' or ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
             self.lon = all_stations.xcoord[17]
             self.lat = all_stations.ycoord[17]
-            self.alt = all_stations.zcoord[17]
+
         elif (ncvar == 'wspd004' or ncvar == 'sdir004' or ncvar == 't01'):
             self.lon = all_stations.xcoord[12]
             self.lat = all_stations.ycoord[12]
-            self.alt = all_stations.zcoord[12]
+
         elif (ncvar == 'smcv'):
             self.lon = all_stations.xcoord[9]
             self.lat = all_stations.ycoord[9]
-            self.alt = all_stations.zcoord[9]
+
         elif (ncvar == 'smch1'):
             self.lon = all_stations.xcoord[10]
             self.lat = all_stations.ycoord[10]
-            self.alt = all_stations.zcoord[10]
+
         elif (ncvar == 'smch2'):
             self.lon = all_stations.xcoord[11]
             self.lat = all_stations.ycoord[11]
-            self.alt = all_stations.zcoord[11]
+
 
     def write_netcdf(self, curdate=None):
         """ Write NetCDF4 zipped files according to department standards plus CF-1.6 """
@@ -904,7 +922,7 @@ class datalogger1_level1a(object):
             if (ncvar == 'wspd008' or ncvar == 'wspd02' or ncvar == 'wspd05' or ncvar == 'wspd10' or ncvar == 'sdir008' or ncvar == 'sdir02' or ncvar == 'sdir05' or ncvar =='sdir10' or ncvar == 'tch01' or ncvar == 't02' or ncvar == 'tch02' or ncvar == 't04' or ncvar == 'tch04' or ncvar == 't08' or ncvar == 'tch08' or ncvar =='perv' or ncvar =='perh1' or ncvar =='perh2'):
                 continue
             elif (ncvar == 't005' or ncvar == 'rh005'):
-                outdir = os.path.join(self.out_dir, 'temp_RH')
+                outdir = os.path.join(self.out_dir, 'temp_rh')
                 #outdir = os.path.join(self.out_dir, ncvar)
             elif (ncvar == 'rswin' or ncvar == 'rswout' or ncvar == 'trad' or ncvar =='rlwin' or ncvar == 'radout' ):
                 outdir = os.path.join(self.out_dir, 'radiometer')
@@ -915,9 +933,9 @@ class datalogger1_level1a(object):
             elif (ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
                 outdir = os.path.join(self.out_dir, 'logger')
             elif (ncvar == 'wspd004' or ncvar == 'sdir004'):
-                outdir = os.path.join(self.out_dir, 'windsonics')
+                outdir = os.path.join(self.out_dir, '2dsonics')
             elif (ncvar == 't01' ):
-                outdir = os.path.join(self.out_dir, 'RTD_temp')
+                outdir = os.path.join(self.out_dir, 'rtd_temp')
             elif (ncvar == 'smcv' or ncvar == 'smch1' or ncvar == 'smch2'):
                 outdir = os.path.join(self.out_dir, 'reflectometers')
 
@@ -1196,16 +1214,12 @@ class datalogger1_level1a(object):
         self.write_netcdf()
 
 
-'''
+
 if __name__ == "__main__":
     current_date = ['20190902']
     #current_date = ['20190902', '20191001']
     x = datalogger1_level1a(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
     x.retrieve_datalogger_level1adata()
-'''
 
-with Dataset("/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/RH/RH_201910.nc", "r", format="NETCDF4") as f:
-    f=Dataset("/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/RH/RH_201910.nc", "r", format="NETCDF4")
-    f.variables
-    f.close()
+

@@ -11,7 +11,7 @@ import numpy.ma as ma
 instrument = '/barometer/'
 #List of variables: t, p015, battan, tan, battlog, tlog, rswin, rswout, trad, rlwin, radout, prec, t005, rh005,  wspd, sdir,  smcv, smch1, smch2,
 nc_name='p015'
-path= "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/datalogger1/"+ instrument + nc_name + '.nc'
+path= "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/"+ instrument + nc_name + '.nc'
 
 #Open netcdf file
 f = nc(path, "r", format="NETCDF4")
@@ -61,7 +61,7 @@ dataframe['trad'] = np.where((dataframe['trad'] < -2000), np.nan, dataframe['tra
 def plot_pressure(datalogger1) :
     ####BP_mmbar inside datalogger1
     fig, ax1 = plt.subplots()
-    plt.scatter(datalogger1.index, datalogger1['rswin'], label='rswin', marker='.',s=2)
+    plt.scatter(datalogger1.index, datalogger1['p015'], label='rswin', marker='.',s=2)
     plt.rc('ytick', labelsize=13)
     plt.ylabel('Temperature analog sensor (ºC)',fontsize=16)
     plt.grid(b=True, which='major', color='k', linestyle='-')

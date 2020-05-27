@@ -14,7 +14,7 @@ from windrose import WindAxes
 
 ########################################################################################################
 # daily plot x==1; monthly plot x==2; hourly plot x==3
-x = 1
+x = 2
 
 # Select observations between two datetimes
 #datalogger8=datalogger1.loc['2019-09-08 00:00:00':'2019-09-09 00:00:00']
@@ -304,18 +304,6 @@ def plot_temp_rh_wv(datalogger1) :
     return fig
 
 
-# To create a graph for each day (groupby by index date)
-for idx, day in datalogger1.groupby(datalogger1.index.date):
-    #fig1=plot_radiometer(day)
-    #fig2=plot_NRO1TK(day)
-    fig3=plot_temp_rh_wv(day)
-    name=str(idx)
-    #fig1.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Radiometer_daily/radiometer_'+name+'.png', dpi=900)
-    #fig2.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Radiometer_daily/temp_radiometer_'+name+'.png', dpi=900)
-    fig3.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/RH_temp_VCW_daily/RH_temp_VCW_'+name+'.png', dpi=900)
-    print(name)
-
-
 
 def plot_pressure(datalogger1) :
     ####BP_mmbar inside datalogger1
@@ -398,7 +386,7 @@ def plot_dataloggertemp_bat(datalogger1) :
 def plot_temp_asp(datalogger1) :
     ####TEMPERATURE
     ###Heights: RTD_C_1: 1m; RTD_C_2: 2m; RTD_C_3: 4m; RTD_C_4:8m
-    plt.figure()
+    fig=plt.figure()
     ax1=plt.subplot(2, 1, 1)
     plt.scatter(datalogger1.index, datalogger1['RTD_C_1'], label='Temp_1 at 1m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['RTD_C_2'], label='Temp_2 at 2m', marker='.',s=2)
@@ -436,8 +424,21 @@ def plot_temp_asp(datalogger1) :
     ax2.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
 
-    plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/tempas_full(19nov).png")
+    #plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/tempas_full(19nov).png")
 
+    return fig
+
+# To create a graph for each day (groupby by index date)
+for idx, day in datalogger1.groupby(datalogger1.index.date):
+    #fig1=plot_radiometer(day)
+    #fig2=plot_NRO1TK(day)
+    #fig3=plot_temp_rh_wv(day)
+    fig4=plot_temp_asp(day)
+    name=str(idx)
+    #fig1.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Radiometer_daily/radiometer_'+name+'.png', dpi=900)
+    #fig2.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Radiometer_daily/temp_radiometer_'+name+'.png', dpi=900)
+    fig4.savefig('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/temp_asp_daily/temp_asp_'+name+'.png', dpi=900)
+    print(name)
 
 
 def plot_muestras_wind(data_windsonic_flag) :
