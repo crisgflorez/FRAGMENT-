@@ -128,6 +128,7 @@ def filters1b(datalogger1):
     datalogger1.loc['2019-09-23 17:56:48',['Rain_mm_Tot']] = np.nan
 
 datalogger1[datalogger1['RH'] < 0]
+datalogger2[datalogger2.isnull()]
 datalogger1[datalogger1.isin([datalogger1['RH'] < 0])].stack()
 
 from windrose import WindroseAxes

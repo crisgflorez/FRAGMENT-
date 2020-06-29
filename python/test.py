@@ -168,3 +168,57 @@ def load_Tabla_1_sec():
 
 n_samples, datalogger1 = load_Tabla_1_sec()
 
+
+
+
+
+#We explore the metadata (attributes) of the main variable in the netcdf file
+#ncvar_metadata = f.variables[ncvar_name]
+#for attr in ncvar_metadata.ncattrs():
+#    print (attr + ': ' + str(ncvar_metadata.getncattr(attr)))
+
+
+dataframe['smcv'] = np.where((dataframe['smcv'] == -9999), np.nan, dataframe['smcv'])
+
+#To plot
+def plot_pressure(datalogger1) :
+    ####BP_mmbar inside datalogger1
+    fig, ax1 = plt.subplots()
+    plt.scatter(datalogger1.index, datalogger1['smcv'], label='rswin', marker='.',s=2)
+    plt.rc('ytick', labelsize=13)
+    plt.ylabel('Temperature analog sensor (ºC)',fontsize=16)
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax1.set_xlim(datalogger1.index[0], datalogger1.index[len(datalogger1.index) - 1])
+    ax1.xaxis.set_major_formatter(dateFmt)
+    ax1.xaxis.set_major_locator(hours)
+    ax1.xaxis.set_minor_locator(xlocator)
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
+
+
+'''
+for ncvar in self._nc_vars():
+
+    if (ncvar == 'wspd008' or ncvar == 'wspd02' or ncvar == 'wspd05' or ncvar == 'wspd10' or ncvar == 'sdir008' or ncvar == 'sdir02' or ncvar == 'sdir05' or ncvar =='sdir10' or ncvar == 'tch01' or ncvar == 't02' or ncvar == 'tch02' or ncvar == 't04' or ncvar == 'tch04' or ncvar == 't08' or ncvar == 'tch08' or ncvar =='perv' or ncvar =='perh1' or ncvar =='perh2'):
+        continue
+    elif (ncvar == 't005' or ncvar == 'rh005'):
+        outdir = os.path.join(self.out_dir, 'temp_rh')
+        #outdir = os.path.join(self.out_dir, ncvar)
+    elif (ncvar == 'rswin' or ncvar == 'rswout' or ncvar == 'trad' or ncvar =='rlwin' or ncvar == 'radout' ):
+        outdir = os.path.join(self.out_dir, 'radiometer')
+    elif (ncvar == 'prec'):
+        outdir = os.path.join(self.out_dir, 'raingauge')
+    elif (ncvar == 'p015'):
+        outdir = os.path.join(self.out_dir, 'barometer')
+    elif (ncvar == 'battan' or ncvar == 'tan' or ncvar == 'battlog' or ncvar == 'tlog'):
+        outdir = os.path.join(self.out_dir, 'logger')
+    elif (ncvar == 'wspd004' or ncvar == 'sdir004'):
+        outdir = os.path.join(self.out_dir, '2dsonics')
+    elif (ncvar == 't01' ):
+        outdir = os.path.join(self.out_dir, 'rtd_temp')
+    elif (ncvar == 'smcv' or ncvar == 'smch1' or ncvar == 'smch2'):
+        outdir = os.path.join(self.out_dir, 'reflectometers')
+'''
