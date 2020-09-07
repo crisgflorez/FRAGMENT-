@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 import numpy.ma as ma
 
 ######
-x = 1 #This means opening data from datalogger 1. Time resolution = 1s
-#x = 2 #This means opening data from datalogger 2. Time resolution = 0.02 s (50Hz)
+#x = 1 #This means opening data from datalogger 1. Time resolution = 1s
+x = 2 #This means opening data from datalogger 2. Time resolution = 0.02 s (50Hz)
 
 if x==1:
     Freq='1S' #every second
@@ -56,7 +56,7 @@ time = ma.getdata(f.variables['time'][:])
 date_time = pd.date_range(time_start, periods= time.shape[0], tz='UTC', freq=Freq) #this is for datalogger2  time resolution = 0.02s
 latitude = ma.getdata(f.variables['latitude'][:])
 longitude = ma.getdata(f.variables['longitude'][:])
-altitude =  ma.getdata(f.variables['altitude'][:])
+altitude = ma.getdata(f.variables['altitude'][:])
 
 #We construct a dataframe with datetime and main variables of the netcdf file
 dataframe=pd.DataFrame()

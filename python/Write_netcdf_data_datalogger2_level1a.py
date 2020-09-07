@@ -812,5 +812,6 @@ if __name__ == "__main__":
     current_date = ['20190902']
     y = datalogger2_level1a(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    for x in range(1, 6):
-        y.retrieve_datalogger2_level1adata()
+    #for x in range(1, 6):
+    x = 5
+    y.retrieve_datalogger2_level1adata()
