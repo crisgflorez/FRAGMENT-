@@ -17,7 +17,7 @@ from calendar import monthrange
 import math
 
 
-#We create monthly netcdf files, one for september and another one for october 2019 but our data ranges from 2nd September to 1st October 2019
+#We create a netcdf file for the whole campaign
 
 class datalogger2_level1a(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -470,7 +470,7 @@ class datalogger2_level1a(object):
 
         # print one file per var
         #Variables of the netcdf are specified at the beginning inside _nc_vars()
-        #All the netcdf files are in: /esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/ and inside this folder we create one folder per variable
+        #All the netcdf files are in: /esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a and inside this folder we create one folder per instrument
 
         outdir = os.path.join(self.out_dir, '3dsonics')
 

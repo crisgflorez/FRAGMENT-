@@ -100,7 +100,7 @@ nc_name='w'
 path, Freq = data_choice()
 w = open_ntcdf()
 sonics3d = pd.concat([u, v, w, tson], axis=1)
-sonics3d = sonics3d.loc['2019-09-06 00:00:00':'2019-09-06 23:59:59']
+sonics3d = sonics3d.loc['2019-09-17 00:00:00':'2019-09-19 23:59:59']
 sonics3d = sonics3d.replace(-9999, np.nan) #dataframe 3d sonics
 del u,v,w,tson
 
@@ -124,13 +124,13 @@ def wind_direction(wind_comp_daily,comp_u,comp_v):
 def mean_sdir(wind_comp):
     #For wind direction we CAN'T apply directly the mean because we are averaging angles. That's why we first calculate the average for each wind component and then we calculate the mean wind direction
     wind_comp_mean= wind_comp.resample('15min').mean()
-    #wind_dir_mean_004= wind_direction(wind_comp_mean,'U_004','V_004')
+    wind_dir_mean_004= wind_direction(wind_comp_mean,'U_004','V_004')
     wind_dir_mean_008= wind_direction(wind_comp_mean,'U_008','V_008')
     wind_dir_mean_02= wind_direction(wind_comp_mean,'U_02','V_02')
-    #wind_dir_mean_05= wind_direction(wind_comp_mean,'U_05','V_05')
-    #wind_dir_mean_10= wind_direction(wind_comp_mean,'U_10','V_10')
-    sdir_mean = pd.concat([wind_dir_mean_008,wind_dir_mean_02],axis=1)
-    sdir_mean.columns = ['sdir008','sdir02']
+    wind_dir_mean_05= wind_direction(wind_comp_mean,'U_05','V_05')
+    wind_dir_mean_10= wind_direction(wind_comp_mean,'U_10','V_10')
+    sdir_mean = pd.concat([wind_dir_mean_004,wind_dir_mean_008,wind_dir_mean_02,wind_dir_mean_05,wind_dir_mean_10],axis=1)
+    sdir_mean.columns = ['sdir004','sdir008','sdir02','sdir05','sdir10']
     return sdir_mean
 
 #We create a function to calculate horizontal wind speed from u and v
@@ -216,6 +216,9 @@ def filters1b_sonics3d():
 
 sonics3d =filters1b_sonics3d()
 
+#We calculate the horizontal wind from u and v components
+sonics3d['wspd01']=np.sqrt(sonics3d['u01']**2+sonics3d['v01']**2)
+sonics3d['wspd03']=np.sqrt(sonics3d['u03']**2+sonics3d['v03']**2)
 
 #We do a 15-min average
 sonics3d_avg15min = sonics3d.resample('15min').mean() #from 00:00:00.00 to 00:14:59.98
@@ -281,34 +284,36 @@ path, Freq = data_choice()
 sdir = open_ntcdf()
 sdir = sdir.replace(-9999, np.nan)
 
-sdir = sdir.loc['2019-09-06 00:00:00':'2019-09-06 23:59:59']
-wspd = wspd.loc['2019-09-06 00:00:00':'2019-09-06 23:59:59']
+sdir = sdir.loc['2019-09-17 00:00:00':'2019-09-19 23:59:59']
+wspd = wspd.loc['2019-09-17 00:00:00':'2019-09-19 23:59:59']
 
+#We do a 15-min average
+wspd_avg15min = wspd.resample('15min').mean() #from 00:00:00.00 to 00:14:59.98
+#We add in the same dataframe the 2d and 3d sonics
+wspd_avg15min = pd.concat([wspd_avg15min,sonics3d_avg15min.wspd01,sonics3d_avg15min.wspd03], axis=1)
 
 
 #We calculate the wind components for each height at 1s resolution
+wind_comp_004=wind_components(wspd.wspd004,sdir.sdir004)
 wind_comp_008=wind_components(wspd.wspd008,sdir.sdir008)
 wind_comp_02=wind_components(wspd.wspd02,sdir.sdir02)
+wind_comp_05=wind_components(wspd.wspd05,sdir.sdir05)
+wind_comp_10=wind_components(wspd.wspd10,sdir.sdir10)
 
-wind_comp = pd.concat([wind_comp_008,wind_comp_02], axis=1)
-wind_comp.columns=['U_008','V_008','U_02','V_02']
-del wind_comp_02, wind_comp_008
-sdir_mean = mean_sdir(wind_comp)
+wind_comp = pd.concat([wind_comp_004,wind_comp_008,wind_comp_02,wind_comp_05,wind_comp_10], axis=1)
+wind_comp.columns=['U_004','V_004','U_008','V_008','U_02','V_02','U_05','V_05','U_10','V_10']
+del wind_comp_02, wind_comp_008, wind_comp_004, wind_comp_10, wind_comp_05
+sdir_avg15min = mean_sdir(wind_comp) #We calculate 15min avg wind direction of 2 sonics
 
 
 #We calculate the 15min average wind direction with 3d sonics
 sdir_mean_01 = wind_direction(sonics3d_avg15min, 'u01', 'v01')
 sdir_mean_03 = wind_direction(sonics3d_avg15min, 'u03', 'v03')
-sdir_mean = pd.concat([sdir_mean, sdir_mean_01,sdir_mean_03], axis=1)
-sdir_mean.columns = ['sdir008', 'sdir02','sdir01','sdir03']
+sdir_avg15min = pd.concat([sdir_avg15min, sdir_mean_01,sdir_mean_03], axis=1)
+sdir_avg15min.columns = ['sdir004','sdir008', 'sdir02','sdir05','sdir10','sdir01','sdir03']
 del sdir_mean_03, sdir_mean_01, wind_comp
-profile3d=sonics3d_avg15min.mean(axis=0)
 
-
-
-
-#sonics3d_second_rotation2=sonics3d_second_rotation.loc['2019-09-06 00:00:00':'2019-09-06 00:15:00']
-
+################################### EDDY COVARIANCE METHOD TO CALCULATE FRICTION VELOCITY##########################################
 #function cov of python calculate the covariance by dividing per n-1 instead of n
 #when there is a nan automatically cov deletes that pair of data
 #min_periods=30000 makes that the covariance is only calculated when there are at least 10min of data. If this not happen then it is written a nan
@@ -316,32 +321,6 @@ u01w01 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda
 u03w03 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda x: x['u03'].cov(x['w03'],min_periods=30000))
 friction_velocity_1m= (abs(u01w01))**(1/2)
 friction_velocity_3m= (abs(u03w03))**(1/2)
-
-
-w01T01 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda x: x['tson01'].cov(x['w01'],min_periods=30000))
-w03T03 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda x: x['tson03'].cov(x['w03'],min_periods=30000))
-g=9.8
-k=0.4
-L01=-(sonics3d_avg15min.tson01*(friction_velocity_1m)**3)/(k*g*w01T01)
-L03=-(sonics3d_avg15min.tson03*(friction_velocity_3m)**3)/(k*g*w03T03)
-stability01=1/L01
-stability03=3/L03
-
-
-def stab_function(stability03):
-    psi_m=[]
-    for item in stability03:
-        if item>0:   #stable (L > 0)
-            result= 4.7*item
-
-        else:   # neutral (L -> infinity) and unstable (L < 0)
-            x=(1-(15*item))**(1/4)
-            result=-2*np.log((1+x)/2)-np.log((1+x**2)/2)+2*(np.arctan(x))-90  #Paulson 1970
-
-        psi_m.append(result)
-    return psi_m
-
-
 
 #Linear extrapolation to calculate friction velocity at surface
 #u*(z=1)=a*1+u*0
@@ -351,20 +330,108 @@ a = (friction_velocity_3m - friction_velocity_1m)/2
 friction_velocity_surface=friction_velocity_1m-a
 #friction_velocity_3m_surface=friction_velocity_3m-3*a
 
-friction_velocity_EC=pd.concat([friction_velocity_1m, friction_velocity_3m,friction_velocity_surface], axis=1)
-friction_velocity_EC.columns=['u*_1m','u*_3m','u*_surf']
+########################### L CALCULATION FROM EDDY COVARIANCE ##############################
+w01T01 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda x: x['tson01'].cov(x['w01'],min_periods=30000))
+w03T03 = sonics3d_second_rotation.groupby(pd.Grouper(freq='15Min')).apply(lambda x: x['tson03'].cov(x['w03'],min_periods=30000))
+g=9.8
+k=0.4
+L01=-(sonics3d_avg15min.tson01*(friction_velocity_1m)**3)/(k*g*w01T01)
+L03=-(sonics3d_avg15min.tson03*(friction_velocity_3m)**3)/(k*g*w03T03)
 
-#We calculate the horizontal wind from u and v components
-sonics3d['wspd_01']=np.sqrt(sonics3d['u01']**2+sonics3d['v01']**2)
-sonics3d['wspd_03']=np.sqrt(sonics3d['u03']**2+sonics3d['v03']**2)
+#stability=z/L  We calculate stability parameter z/L taking into account L at 3m
+stability=pd.DataFrame()
+stability['0.4m']= 0.4/L03
+stability['0.8m']= 0.8/L03
+stability['2m']= 2/L03
+stability['5m']= 5/L03
+stability['10m']= 10/L03
 
-sonics2d = wspd.loc['2019-09-06 00:00:00':'2019-09-06 23:59:59']
-sonics2d=sonics2d.replace(-9999, np.nan)  #dataframe 2dsonics
+########## LAW OF THE WALL  METHOD TO CALCULATE FRICTION VELOCITY ##########################################
+#Stull, 1988
+#To estimate the mean wind speed <U> as a function of height. z. above the ground, we
+#speculate that the following variables are relevant: surface stress (represented by the friction velocity. u*),
+# and surface roughness (represented by the aerodynamic roughness length, zo)'
+#Upon applying Buckingham Pi Theory:
+#<U> = (u * / k) * [ln(z / z0) - psi_m(z/L)]
+#<U> = (u*/k)*[ln(z)-psi_m(z/L)]-(u*/k)*lnz0=A*[ln(z)-psi_m(z/L)]+B
+#u*=k*A
+#z0=exp(-B/A)
+#where psi_m
+# for z/L>0 is -4.7*z/L
+# for z/L<0 is 2*np.log((1+x)/2)+np.log((1+x**2)/2)-2*(np.arctan(x))+np.pi/2 where x=(1-(15z/L))1/4  #Paulson, 1970
+
+def stab_function(stability, height):
+    psi_m=[]
+
+    for item in stability[height]:
+        if item>0:   #stable (L > 0)
+            result= -4.7*item
+
+        else:   # neutral (L -> infinity) and unstable (L < 0)  u=u*/k* [ln(z/z0)-psi_m]
+            x=(1-(15*item))**(1/4)
+            result=2*np.log((1+x)/2)+np.log((1+x**2)/2)-2*(np.arctan(x))+np.pi/2  #Paulson 1970
+
+        psi_m.append(result)
+    return psi_m
+
+psi_m=pd.DataFrame()
+psi_m['0.4m']= stab_function(stability, '0.4m')
+psi_m['0.8m']=stab_function(stability, '0.8m')
+psi_m['2m']=stab_function(stability, '2m')
+psi_m['5m']=stab_function(stability, '5m')
+psi_m['10m']=stab_function(stability, '10m')
+psi_m.index= friction_velocity_1m.index
+
+heights=[0.4, 0.8, 2, 5, 10]
+log_heights=np.log(heights)
+#Phi=lnz - psi_m
+phi=pd.DataFrame()
+phi['0.4m']= log_heights[0]-psi_m['0.4m']
+phi['0.8m']= log_heights[1]-psi_m['0.8m']
+phi['2m']= log_heights[2]-psi_m['2m']
+phi['5m']= log_heights[3]-psi_m['5m']
+phi['10m']= log_heights[4]-psi_m['10m']
+
+def friction_vel_law_wall(phi, wspd_avg15min):
+    friction_vel_law=[]
+    z0=[]
+    ##<U> = (u * / k) * [ln(z / z0) - psi_m]
+    for i in range(len(phi)):
+        if i==138:
+            u_star=np.nan
+            z_length=np.nan
+            friction_vel_law.append(u_star)
+            z0.append(z_length)
+        else:
+            x = np.array(phi.iloc[i, ]).reshape((-1, 1))
+            y = wspd_avg15min.iloc[i,0:5]
+            model = LinearRegression().fit(x, y)
+            intercept=model.intercept_  # intercept
+            slope= (model.coef_).item()  # slope
+            k=0.4 #Von karman constant
+            u_star=k*slope
+            z_length=np.exp(-intercept/slope)
+            friction_vel_law.append(u_star)
+            z0.append(z_length)
+    return friction_vel_law, z0
+
+friction_vel_law, z0 = friction_vel_law_wall(phi, wspd_avg15min)
+friction_vel_law= pd.Series(friction_vel_law)
+friction_vel_law.index= friction_velocity_1m.index
+
+friction_velocity_ECandLW=pd.concat([friction_velocity_1m, friction_velocity_3m,friction_velocity_surface,friction_vel_law], axis=1)
+friction_velocity_ECandLW.columns=['u*_1m','u*_3m','u*_surf','u*_LW']
+
+
+
+
+profile3d=sonics3d_avg15min.mean(axis=0)
+
+#sonics2d = wspd.loc['2019-09-06 00:00:00':'2019-09-06 23:59:59']
+#sonics2d=sonics2d.replace(-9999, np.nan)  #dataframe 2dsonics
 #sonics2d_2s=sonics2d.asfreq(freq='2S') #we remove repeated values. Frequency every 2seconds
-sonics2d_avg15min = sonics2d.resample('15min').mean()
+#sonics2d_avg15min = sonics2d.resample('15min').mean()
 profile2d=sonics2d_avg15min.mean(axis=0)
-
-del wspd
 
 
 #We calculate bar errors sqrt(random uncertainty²+accuracy²)
@@ -740,17 +807,22 @@ def plot_sdir(sdir_mean):
     ###Heights: 1m and 3m
     fig, ax3 = plt.subplots()
     # ax1=plt.subplot(4, 3, 2)
-    plt.plot(sdir_mean.index, sdir_mean['sdir008'], '.-', color='red',markersize=2, label='15-min avg sdir at 0.08 m')
-    plt.plot(sdir_mean.index, sdir_mean['sdir01'], '.-', color='orange',markersize=2, label='15-min avg sdir at 1 m')
-    plt.plot(sdir_mean.index, sdir_mean['sdir02'], '.-', color='yellow',markersize=2, label='15-min avg sdir at 2 m')
-    plt.plot(sdir_mean.index, sdir_mean['sdir03'], '.-', color='green',markersize=2, label='15-min avg sdir at 3 m')
+    plt.plot(sdir_mean.index, sdir_mean['sdir004'], '.-', color=(252/255, 209/255, 197/255),markersize=2, label='15-min avg sdir at 0.04 m (2d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir008'], '.-', color=(112/255, 160/255, 205/255),markersize=2, label='15-min avg sdir at 0.08 m (2d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir01'], '.-', color=(196/255, 121/255, 0/255),markersize=2, label='15-min avg sdir at 1 m (3d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir02'], '.-', color=(178/255, 178/255, 178/255),markersize=2, label='15-min avg sdir at 2 m (2d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir03'], '.-', color=(0/255, 52/255, 102/255),markersize=2, label='15-min avg sdir at 3 m (3d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir05'], '.-', color=(128/255, 205/255, 193/255),markersize=2, label='15-min avg sdir at 5 m (2d)')
+    plt.plot(sdir_mean.index, sdir_mean['sdir10'], '.-', color=(153/255, 0/255, 2/255),markersize=2, label='15-min avg sdir at 10 m (2d)')
     #plt.scatter(datalogger1.index, datalogger1['w03'], label='w03 at 3m', marker='.',s=2)
     #plt.scatter(sdir_mean.index, sdir_mean['sdir008'], label='15-min avg sdir at 0.08 m', marker='.',s=2)
     #plt.scatter(sdir_mean.index, sdir_mean['sdir01'], label='15-min avg sdir at 1 m', marker='.',s=2)
     #plt.scatter(sdir_mean.index, sdir_mean['sdir02'], label='15-min avg sdir at 2 m', marker='.',s=2)
     #plt.scatter(sdir_mean.index, sdir_mean['sdir03'], label='15-min avg sdir at 3 m', marker='.',s=2)
     plt.ylim(0, 360)
-    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    leg=plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=7)
+    leg_lines = leg.get_lines()
+    plt.setp(leg_lines, linewidth=4)
     plt.rc('ytick', labelsize=13)
     # plt.title('Info')
     plt.ylabel('Wind direction (º)',fontsize=16)
@@ -788,14 +860,15 @@ def plot_sdir_correlation(sdir_mean):
     plt.tight_layout()
     #fig.set_size_inches(16, 10)
 
-def plot_friction_velocity(friction_velocity_EC):
+def plot_friction_velocity(friction_velocity_ECandLW):
 
     fig, ax3 = plt.subplots()
     # ax1=plt.subplot(4, 3, 2)
     #plt.scatter(datalogger1.index, datalogger1['w01'], label='w01 at 1m', marker='.',s=2)
-    plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_1m'], '.-', markersize=2, color='red', label='u*_1m')
-    plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m'], '.-', markersize=2, color='orange',label='u*_3m')
-    plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_surf'], '.-', markersize=2,color='blue', label='u*_surf')
+    plt.plot(friction_velocity_ECandLW.index, friction_velocity_ECandLW['u*_1m'], '.-', markersize=2, color='red', label='u*_1m')
+    plt.plot(friction_velocity_ECandLW.index, friction_velocity_ECandLW['u*_3m'], '.-', markersize=2, color='orange',label='u*_3m')
+    plt.plot(friction_velocity_ECandLW.index, friction_velocity_ECandLW['u*_surf'], '.-', markersize=2,color='blue', label='u*_surf')
+    plt.plot(friction_velocity_ECandLW.index, friction_velocity_ECandLW['u*_LW'], '.-', markersize=2, color='magenta',label='u*_LW')
     #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
     #plt.ylim(-10, 10) #the maximum is around 27m/s
     plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
@@ -819,9 +892,61 @@ def plot_friction_velocity(friction_velocity_EC):
     plt.tight_layout()
     fig.set_size_inches(16, 10)
 
+def plot_psi_m(psi_m):
 
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #plt.scatter(datalogger1.index, datalogger1['w01'], label='w01 at 1m', marker='.',s=2)
+    plt.plot(psi_m.index, psi_m['0.4m'], '.-', markersize=2, color=(252/255, 209/255, 197/255), label='psi_m at 0.4m')
+    plt.plot(psi_m.index, psi_m['0.8m'], '.-', markersize=2, color=(112/255, 160/255, 205/255),label='psi_m at 0.8m')
+    plt.plot(psi_m.index, psi_m['2m'], '.-', markersize=2,color=(178/255, 178/255, 178/255), label='psi_m at 2m')
+    plt.plot(psi_m.index, psi_m['5m'], '.-', markersize=2, color=(128/255, 205/255, 193/255),label='psi_m at 5m')
+    plt.plot(psi_m.index, psi_m['10m'], '.-', markersize=2, color=(153/255, 0/255, 2/255),label='psi_m at 10m')
+    #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
+    #plt.ylim(-10, 10) #the maximum is around 27m/s
+    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=13)
+    # plt.title('Info')
+    plt.ylabel('Psi_m',fontsize=16)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax3.set_xlim(sonics3d_avg15min.index[0], sonics3d_avg15min.index[len(sonics3d_avg15min.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
 
+def plot_stability(stability):
 
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #plt.scatter(datalogger1.index, datalogger1['w01'], label='w01 at 1m', marker='.',s=2)
+    plt.plot(stability.index, stability['0.4m'], '.-', markersize=2, color=(252/255, 209/255, 197/255), label='z/L03 at 0.4m')
+    plt.plot(stability.index, stability['0.8m'], '.-', markersize=2, color=(112/255, 160/255, 205/255),label='z/L03 at 0.8m')
+    plt.plot(stability.index, stability['2m'], '.-', markersize=2,color=(178/255, 178/255, 178/255), label='z/L03 at 2m')
+    plt.plot(stability.index, stability['5m'], '.-', markersize=2, color=(128/255, 205/255, 193/255),label='z/L03 at 5m')
+    plt.plot(stability.index, stability['10m'], '.-', markersize=2, color=(153/255, 0/255, 2/255),label='z/L03 at 10m')
+    #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
+    plt.ylim(-0.5, 1) #the maximum is around 27m/s
+    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=13)
+    # plt.title('Info')
+    plt.ylabel('z/L',fontsize=16)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax3.set_xlim(stability.index[0], stability.index[len(stability.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    plt.tight_layout()
+    #fig.set_size_inches(16, 10)
 
 def plot_3dsonic(datalogger1):
     ####3dsonic --> V component
@@ -859,21 +984,19 @@ def plot_windsonic(datalogger1):
     # ax1=plt.subplot(4, 3, 2)
     plt.plot(datalogger1.index, datalogger1['wspd004'], label='wspd (2d) at 0.4m', color=(252/255, 209/255, 197/255))
     plt.plot(datalogger1.index, datalogger1['wspd008'], label='wspd (2d) at 0.8m', color=(112/255, 160/255, 205/255))
-    plt.plot(sonics3d_avg15min.index, sonics3d_avg15min['wspd_01'], label='wspd (3d) at 1m', color=(196/255, 121/255, 0/255))
+    plt.plot(datalogger1.index, datalogger1['wspd01'], label='wspd (3d) at 1m', color=(196/255, 121/255, 0/255))
     plt.plot(datalogger1.index, datalogger1['wspd02'], label='wspd (2d) at 2m', color=(178/255, 178/255, 178/255))
-    plt.plot(sonics3d_avg15min.index, sonics3d_avg15min['wspd_03'], label='wspd (3d) at 3m', color=(0/255, 52/255, 102/255))
+    plt.plot(datalogger1.index, datalogger1['wspd03'], label='wspd (3d) at 3m', color=(0/255, 52/255, 102/255))
     plt.plot(datalogger1.index, datalogger1['wspd05'], label='wspd (2d) at 5m', color=(128/255, 205/255, 193/255))
     plt.plot(datalogger1.index, datalogger1['wspd10'], label='wspd (2d) at 10m', color=(153/255, 0/255, 2/255))
-
-
-
+    d = datalogger1.index.values
+    #ax3.fill_between(d, 5, 14,facecolor='green', alpha=0.2,)
     #plt.scatter(datalogger1.index, datalogger1['wspd004'], label='WS_1 at 0.4m', marker='.',s=2)
     #plt.scatter(datalogger1.index, datalogger1['wspd008'], label='WS_2 at 0.8m', marker='.',s=2)
     #plt.scatter(datalogger1.index, datalogger1['wspd02'], label='WS_3 at 2m', marker='.',s=2)
     #plt.scatter(datalogger1.index, datalogger1['wspd05'], label='WS_4 at 5m', marker='.',s=2)
     #plt.scatter(datalogger1.index, datalogger1['wspd10'], label='WS_5 at 10m', marker='.',s=2)
-    #plt.ylim(0, 30) #the maximum is around 27m/s
-
+    plt.ylim(0, 14) #the maximum is around 27m/s
     leg=plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=7)
     leg_lines = leg.get_lines()
     plt.setp(leg_lines, linewidth=4)
