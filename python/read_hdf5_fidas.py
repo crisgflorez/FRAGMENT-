@@ -16,7 +16,7 @@ from calendar import monthrange
 
 def read_hdf5_fidas1_up():
     ###FIDAS 1_UP_ hdf5 data (1 value every second)
-    path_dia_fidas1 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/031020_F1_UP.h5'
+    path_dia_fidas1 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/161120_F1_UP.h5'
     fidas1_object = h5py.File(path_dia_fidas1)  # Open the object h5 (my file)
     fidas1_object.visititems(lambda name,obj:print(name, obj)) #this is to explore the content of h5 file
     groups = list(fidas1_object.keys())   #list of groups contained in my file. In our case only ['FIDAS 1 UP']
@@ -31,7 +31,7 @@ def read_hdf5_fidas1_up():
 
     #Fidas 1: status variables (0 or 1)
     status_and_op_datasets_FIDAS1=list(range(17))
-    st_var = datasets_names[22:31]
+    st_var = datasets_names[20:29]
     status_and_op_values_FIDAS1 = pd.DataFrame()
 
     for idx, value in enumerate(st_var):
@@ -44,7 +44,7 @@ def read_hdf5_fidas1_up():
     status_and_op_values_FIDAS1.index=Timestamp_FIDAS1
 
     #Fidas 1: operating parameters (values of the status variables)
-    indexes= [2,3,18, 19, 20, 21, 31, 32]
+    indexes= [2,3,16,17,18,19]
     op_var = (np.array(datasets_names))[indexes]
     for idx, value in enumerate(op_var):
         status_and_op_datasets_FIDAS1[idx+9]= group_fidas1.get(value)
@@ -54,7 +54,7 @@ def read_hdf5_fidas1_up():
         status_and_op_values_FIDAS1[value]=np.array(group_fidas1[value])
 
     #Fidas 1: meteo variables
-    indexes= [0,14,16]
+    indexes= [0,12,14]
     meteo_var = (np.array(datasets_names))[indexes]
     meteo_datasets_FIDAS1=list(range(3))
     meteo_values_FIDAS1=pd.DataFrame()
@@ -69,20 +69,20 @@ def read_hdf5_fidas1_up():
     meteo_values_FIDAS1.index=Timestamp_FIDAS1
 
     #Fidas 1: size distribution and Cn
-    indexes= [15,1,13]
+    indexes= [13,1,11]
     size_dist_var = (np.array(datasets_names))[indexes]
     size_dist_datasets_FIDAS1=list(range(3))
 
     for idx, value in enumerate(size_dist_var):
         size_dist_datasets_FIDAS1[idx]= group_fidas1.get(value)
         print("Dataset "+value+ " has the attributes"+ str(list(size_dist_datasets_FIDAS1[idx].attrs.keys())))
-        if value== "Range":
+        if value == "Range":
             print("Attribute legend in Range is: " + str(group_fidas1.get(value).attrs.get(list(group_fidas1.get(value).attrs.keys())[1])))
         else:
             leg_size_dist_datasets = size_dist_datasets_FIDAS1[idx].attrs.get(list(size_dist_datasets_FIDAS1[idx].attrs.keys())[0])
             print(leg_size_dist_datasets)
 
-        if value=="Size Dist":
+        if value == "Size Dist":
             size_dist_values_FIDAS1 = pd.DataFrame(np.array(group_fidas1[value]))
         else:
             size_dist_values_FIDAS1[value] = np.array(group_fidas1[value])
@@ -100,7 +100,7 @@ def read_hdf5_fidas1_up():
     diameters_range1_mean_val=[((diameters_range1[idx+1]-diameters_range1[idx])/2+diameters_range1[idx]) for idx in range(len(diameters_range1)-1)]
 
     #Fidas 1: PM values
-    indexes= list(range(4,13))
+    indexes= list(range(4,11))
     PM_var = (np.array(datasets_names))[indexes]
     PM_datasets_FIDAS1=list(range(9))
     PM_values_FIDAS1=pd.DataFrame()
@@ -232,7 +232,7 @@ status_and_op_values_FIDAS2, meteo_values_FIDAS2, size_dist_values_FIDAS2, PM_va
 
 def read_hdf5_promo():
     ###PROMO hdf5 data (1 value every second)
-    path_dia_promo = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/031020_PROMO.h5'
+    path_dia_promo = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/161120_PROMO.h5'
     promo_object = h5py.File(path_dia_promo)  # Open the object h5 (my file)
     promo_object.visititems(lambda name,obj:print(name, obj)) #this is to explore the content of h5 file
     groups = list(promo_object.keys())   #list of groups contained in my file. In our case only ['FIDAS 2 DOWN']
@@ -244,15 +244,6 @@ def read_hdf5_promo():
     Timestamp_PROMO = Timestamp_PROMO.tolist()
     Timestamp_PROMO = [Timestamp_PROMO[i].decode() for i in range(len(Timestamp_PROMO))]
     Timestamp_PROMO = [datetime.strptime(Timestamp_PROMO[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp_PROMO))]
-
-    #PROMO: Sensor Temp
-    temp_dataset_PROMO= group_promo.get("Sensor Temp")
-    print("Dataset "+"Sensor Temp"+ " has the attributes"+ str(list(temp_dataset_PROMO.attrs.keys())))
-    Attr_temp_datasets = temp_dataset_PROMO.attrs.get(list(temp_dataset_PROMO.attrs.keys())[0])
-    print(Attr_temp_datasets)
-    temp_values_PROMO = pd.DataFrame()
-    temp_values_PROMO["Sensor Temp"]=np.array(group_promo["Sensor Temp"])
-    temp_values_PROMO.index=Timestamp_PROMO
 
     #PROMO: TCP
     TCP_dataset_PROMO= group_promo.get("TCP")
@@ -275,9 +266,9 @@ def read_hdf5_promo():
     Intervals_promo = Size_dist_dataset_PROMO.attrs.get(Attr_size_dist_PROMO[0])
     diameters_mean_val = [((Intervals_promo[idx + 1] - Intervals_promo[idx]) / 2 + Intervals_promo[idx]) for idx in range(len(Intervals_promo) - 1)]
 
-    return temp_values_PROMO, TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo
+    return TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo
 
-temp_values_PROMO, TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo = read_hdf5_promo()
+TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo = read_hdf5_promo()
 
 
 ########################################################################################################

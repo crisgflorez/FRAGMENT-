@@ -99,11 +99,9 @@ v = open_ntcdf()
 nc_name='w'
 path, Freq = data_choice()
 w = open_ntcdf()
-sonics3d = pd.concat([u, v, w, tson], axis=1)
-sonics3d = sonics3d.loc['2019-09-17 00:00:00':'2019-09-19 23:59:59']
-sonics3d = sonics3d.replace(-9999, np.nan) #dataframe 3d sonics
+sonics3d_original = pd.concat([u, v, w, tson], axis=1)
+sonics3d_original = sonics3d_original.replace(-9999, np.nan) #dataframe 3d sonics
 del u,v,w,tson
-
 
 #We create a function to calculate the components of wind from wind speed and wind direction
 def wind_components(wspd,sdir):
@@ -138,7 +136,7 @@ def hor_wspd(sonics3d,comp_u,comp_v):
     hor_wspd = np.sqrt((sonics3d[comp_u])**2+(sonics3d[comp_v])**2)
     return hor_wspd
 
-def filters1b_sonics3d():
+def filters1b_sonics3d(sonics3d):
     #If y=1 means we delete the extreme values if not y=0
     y=1
 
@@ -214,64 +212,82 @@ def filters1b_sonics3d():
 
     return sonics3d
 
-sonics3d =filters1b_sonics3d()
 
-#We calculate the horizontal wind from u and v components
-sonics3d['wspd01']=np.sqrt(sonics3d['u01']**2+sonics3d['v01']**2)
-sonics3d['wspd03']=np.sqrt(sonics3d['u03']**2+sonics3d['v03']**2)
+dust_events_start_psd =['2019-09-04 18:00:00', '2019-09-06 15:00:00', '2019-09-17 19:00:00', '2019-09-19 16:00:00','2019-09-26 15:00:00','2019-09-29 16:00:00']
+dust_events_end_psd =['2019-09-04 23:00:00', '2019-09-06 17:00:00', '2019-09-18 04:00:00', '2019-09-19 20:00:00','2019-09-26 18:00:00','2019-09-29 19:00:00']
 
-#We do a 15-min average
-sonics3d_avg15min = sonics3d.resample('15min').mean() #from 00:00:00.00 to 00:14:59.98
+interval_of_study_start_psd = dust_events_start_psd[nb_dust_event]
+interval_of_study_end_psd = dust_events_end_psd[nb_dust_event]
 
-def first_rotation():
-    sonics3d_first_rotation = pd.DataFrame()
+date_time_s = (datetime.strptime(interval_of_study_start_psd, "%Y-%m-%d %H:%M:%S")) - timedelta(
+    minutes=15)  # 15min in advance compared to the interval of psd
+date_time_e = (datetime.strptime(interval_of_study_end_psd, "%Y-%m-%d %H:%M:%S")) - timedelta(
+    seconds=1)  # 1s less compared to the interval of psd
+interval_of_study_start = date_time_s.strftime("%Y-%m-%d %H:%M:%S")
+interval_of_study_end = date_time_e.strftime("%Y-%m-%d %H:%M:%S")
 
-    theta_1m = np.arctan2(sonics3d_avg15min.v01, sonics3d_avg15min.u01)
-    theta_1m.loc[theta_1m.index[-1]+1]=np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
-    theta_1m= theta_1m.resample('20L').pad() #pad method: propagate last valid observation forward to next valid
-    theta_1m = theta_1m[:-1]
-    theta_3m = np.arctan2(sonics3d_avg15min.v03, sonics3d_avg15min.u03)
-    theta_3m.loc[theta_3m.index[-1]+1]=np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
-    theta_3m = theta_3m.resample('20L').pad()
-    theta_3m = theta_3m[:-1]
+for nb_dust_event in range(1):#range(len(dust_events_start_psd)):
 
-    sonics3d_first_rotation['u01'] = sonics3d.u01*np.cos(theta_1m)+sonics3d.v01*np.sin(theta_1m)
-    sonics3d_first_rotation['v01'] = -sonics3d.u01*np.sin(theta_1m)+sonics3d.v01*np.cos(theta_1m)
-    sonics3d_first_rotation['w01'] = sonics3d.w01
+    sonics3d = sonics3d_original.loc[interval_of_study_start:interval_of_study_end]
 
-    sonics3d_first_rotation['u03'] = sonics3d.u03*np.cos(theta_3m)+sonics3d.v03*np.sin(theta_3m)
-    sonics3d_first_rotation['v03'] = -sonics3d.u03*np.sin(theta_3m)+sonics3d.v03*np.cos(theta_3m)
-    sonics3d_first_rotation['w03'] = sonics3d.w03
-    return sonics3d_first_rotation
+    sonics3d =filters1b_sonics3d(sonics3d)
 
-def second_rotation():
-    sonics3d_second_rotation = pd.DataFrame()
+    #We calculate the horizontal wind from u and v components
+    sonics3d['wspd01']=np.sqrt(sonics3d['u01']**2+sonics3d['v01']**2)
+    sonics3d['wspd03']=np.sqrt(sonics3d['u03']**2+sonics3d['v03']**2)
 
-    phi_1m = np.arctan2(sonics3d_avg15min.w01, sonics3d_first_rotation_avg15min.u01)
-    phi_1m.loc[phi_1m.index[-1]+1]=np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
-    phi_1m = phi_1m.resample('20L').pad()  # pad method: propagate last valid observation forward to next valid
-    phi_1m  = phi_1m [:-1]
-    phi_3m = np.arctan2(sonics3d_avg15min.w03, sonics3d_first_rotation_avg15min.u03)
-    phi_3m.loc[phi_3m.index[-1] + 1] = np.nan  # We need to add a nan in the last timestep to later propagate the theta_1m until the last value
-    phi_3m = phi_3m.resample('20L').pad()
-    phi_3m  = phi_3m [:-1]
+    #We do a 15-min average
+    sonics3d_avg15min = sonics3d.resample('15min', label='right').mean() #from 00:00:00.00 to 00:14:59.98 we assign 00:15:00
 
-    sonics3d_second_rotation['u01'] = sonics3d_first_rotation.u01*np.cos(phi_1m)+sonics3d_first_rotation.w01*np.sin(phi_1m)
-    sonics3d_second_rotation['v01'] = sonics3d_first_rotation.v01
-    sonics3d_second_rotation['w01'] = -sonics3d_first_rotation.u01*np.sin(phi_1m)+sonics3d_first_rotation.w01*np.cos(phi_1m)
+    def first_rotation(sonics3d_avg15min, sonics3d):
+        sonics3d_first_rotation = pd.DataFrame()
 
-    sonics3d_second_rotation['u03'] = sonics3d_first_rotation.u03*np.cos(phi_3m)+sonics3d_first_rotation.w03*np.sin(phi_3m)
-    sonics3d_second_rotation['v03'] = sonics3d_first_rotation.v03
-    sonics3d_second_rotation['w03'] = -sonics3d_first_rotation.u03*np.sin(phi_3m)+sonics3d_first_rotation.w03*np.cos(phi_3m)
-    return sonics3d_second_rotation
+        theta_1m = np.arctan2(sonics3d_avg15min.v01, sonics3d_avg15min.u01)
+        theta_1m.loc[theta_1m.index[-1]+1] = np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
+        theta_1m = theta_1m.resample('20L').pad() #pad method: propagate last valid observation forward to next valid
+        theta_1m = theta_1m[:-1]
+        theta_3m = np.arctan2(sonics3d_avg15min.v03, sonics3d_avg15min.u03)
+        theta_3m.loc[theta_3m.index[-1]+1] = np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
+        theta_3m = theta_3m.resample('20L').pad()
+        theta_3m = theta_3m[:-1]
+
+        sonics3d_first_rotation['u01'] = sonics3d.u01*np.cos(theta_1m)+sonics3d.v01*np.sin(theta_1m)
+        sonics3d_first_rotation['v01'] = -sonics3d.u01*np.sin(theta_1m)+sonics3d.v01*np.cos(theta_1m)
+        sonics3d_first_rotation['w01'] = sonics3d.w01
+
+        sonics3d_first_rotation['u03'] = sonics3d.u03*np.cos(theta_3m)+sonics3d.v03*np.sin(theta_3m)
+        sonics3d_first_rotation['v03'] = -sonics3d.u03*np.sin(theta_3m)+sonics3d.v03*np.cos(theta_3m)
+        sonics3d_first_rotation['w03'] = sonics3d.w03
+        return sonics3d_first_rotation
+
+    def second_rotation(sonics3d_avg15min, sonics3d_first_rotation, sonics3d_first_rotation_avg15min):
+        sonics3d_second_rotation = pd.DataFrame()
+
+        phi_1m = np.arctan2(sonics3d_avg15min.w01, sonics3d_first_rotation_avg15min.u01)
+        phi_1m.loc[phi_1m.index[-1]+1]=np.nan #We need to add a nan in the last timestep to later propagate the theta_1m until the last value
+        phi_1m = phi_1m.resample('20L').pad()  # pad method: propagate last valid observation forward to next valid
+        phi_1m = phi_1m[:-1]
+        phi_3m = np.arctan2(sonics3d_avg15min.w03, sonics3d_first_rotation_avg15min.u03)
+        phi_3m.loc[phi_3m.index[-1] + 1] = np.nan  # We need to add a nan in the last timestep to later propagate the theta_1m until the last value
+        phi_3m = phi_3m.resample('20L').pad()
+        phi_3m = phi_3m[:-1]
+
+        sonics3d_second_rotation['u01'] = sonics3d_first_rotation.u01*np.cos(phi_1m)+sonics3d_first_rotation.w01*np.sin(phi_1m)
+        sonics3d_second_rotation['v01'] = sonics3d_first_rotation.v01
+        sonics3d_second_rotation['w01'] = -sonics3d_first_rotation.u01*np.sin(phi_1m)+sonics3d_first_rotation.w01*np.cos(phi_1m)
+
+        sonics3d_second_rotation['u03'] = sonics3d_first_rotation.u03*np.cos(phi_3m)+sonics3d_first_rotation.w03*np.sin(phi_3m)
+        sonics3d_second_rotation['v03'] = sonics3d_first_rotation.v03
+        sonics3d_second_rotation['w03'] = -sonics3d_first_rotation.u03*np.sin(phi_3m)+sonics3d_first_rotation.w03*np.cos(phi_3m)
+        return sonics3d_second_rotation
 
 
-sonics3d_first_rotation = first_rotation()
-sonics3d_first_rotation_avg15min = sonics3d_first_rotation.resample('15min').mean()  # from 00:00:00.00 to 00:14:59.98
-sonics3d_second_rotation = second_rotation()
-sonics3d_second_rotation_avg15min = sonics3d_second_rotation.resample('15min').mean()  # from 00:00:00.00 to 00:14:59.98
-sonics3d_second_rotation['tson01'] = sonics3d['tson01']
-sonics3d_second_rotation['tson03'] = sonics3d['tson01']
+    sonics3d_first_rotation = first_rotation()
+    sonics3d_first_rotation_avg15min = sonics3d_first_rotation.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
+    sonics3d_second_rotation = second_rotation()
+    sonics3d_second_rotation_avg15min = sonics3d_second_rotation.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
+    sonics3d_second_rotation['tson01'] = sonics3d['tson01']
+    sonics3d_second_rotation['tson03'] = sonics3d['tson01']
 
 
 x=1

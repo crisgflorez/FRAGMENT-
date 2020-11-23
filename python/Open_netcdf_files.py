@@ -1,0 +1,320 @@
+##Functions to open the different netcdf files
+# psd_upper_ .nc-->contains particle size distribution data
+# op_par_upper_.nc -->contains the operating parameters data of the fidas
+
+#!/usr/bin/env python
+
+#Libraries to import
+import pandas as pd
+import numpy as np
+import netCDF4 as nc4
+from netCDF4 import Dataset as nc
+import matplotlib.pyplot as plt
+import numpy.ma as ma
+import datetime
+from datetime import datetime
+import matplotlib.pyplot as plt
+import matplotlib.dates as md
+import matplotlib.ticker as mticker
+from matplotlib.ticker import AutoMinorLocator
+import numpy as np
+import matplotlib.cm as cm
+from scipy import stats
+import math
+from metpy.units import units
+import metpy.calc
+import time
+import glob
+
+
+#We create a function to read the psd_ .nc netcdf file and convert it into a dataframe
+def open_psd_netcdf(path):
+
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[15:34],'%Y-%m-%d %H:%M:%S')
+
+    #Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+    date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: psd_up, diam_min, diam_mean and diam_max
+    diameters= pd.DataFrame()
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        if ncvar_name=='psd_upper' or ncvar_name == 'psd_lower':
+            ncvar_val = f.variables[ncvar_name][:]
+            # Removing the mask
+            ncvar_val = ma.getdata(ncvar_val)
+            psd_dataframe=pd.DataFrame(ncvar_val)
+            psd_dataframe.index = date_time # setting 'date' as index
+        else:
+            ncvar_val = f.variables[ncvar_name][:]
+            diameters[ncvar_name]=ncvar_val
+
+    #Close the netcdf file
+    f.close()
+
+    return psd_dataframe, diameters
+
+#We create a function to read the psd_ .nc netcdf file and convert it into a dataframe
+def open_psd_level2_netcdf(path):
+
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[15:34],'%Y-%m-%d %H:%M:%S')
+
+    #Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+    date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: psd_up, diam_min, diam_mean and diam_max
+    diameters= pd.DataFrame()
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg':
+            ncvar_val = f.variables[ncvar_name][:]
+            # Removing the mask
+            ncvar_val = ma.getdata(ncvar_val)
+            psd_dataframe=pd.DataFrame(ncvar_val)
+            psd_dataframe.index = date_time # setting 'date' as index
+        else:
+            ncvar_val = f.variables[ncvar_name][:]
+            diameters[ncvar_name]=ncvar_val
+
+    #Close the netcdf file
+    f.close()
+
+    return psd_dataframe, diameters
+
+
+#We create a function to read the op_par_ .nc netcdf file and convert it into a dataframe
+def open_op_par_netcdf(path):
+
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[15:34],'%Y-%m-%d %H:%M:%S')
+
+    #Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+    date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: psd_up, diam_min, diam_mean and diam_max
+    op_par_dataframe= pd.DataFrame()
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+            ncvar_val = f.variables[ncvar_name][:]
+            ncvar_val = ma.getdata(ncvar_val) # Removing the mask
+            op_par_dataframe[ncvar_name]=ncvar_val
+            op_par_dataframe.index = date_time # setting 'date' as index
+    #Close the netcdf file
+    f.close()
+
+    return op_par_dataframe
+
+
+def open_all_files_fidas1_upper():
+    #We specify the path where we have the netcdf file we want to open
+    # List of psd_upper files
+    name_files_psd_upper = []
+    for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas1_upper/[p]*.nc'):
+        name_files_psd_upper.append(name)
+
+    # List of op_par_upper files
+    name_files_op_upper = []
+    for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas1_upper/[o]*.nc'):
+        name_files_op_upper.append(name)
+
+    # Sort names alphabetically
+    name_files_psd_upper = sorted(name_files_psd_upper)
+    name_files_op_upper=sorted(name_files_op_upper)
+
+    psd_upper_dataframes = list(range(len(name_files_psd_upper)))
+    for idx, i in enumerate(name_files_psd_upper):
+        path= i #Path where it is the file
+        psd_dataframe, diameters = open_psd_netcdf(path)
+        psd_dataframe = psd_dataframe.replace(-9999, np.nan) #This is to replace all the -9999 by nans
+        psd_upper_dataframes[idx]=psd_dataframe
+
+    op_upper_dataframes = list(range(len(name_files_op_upper)))
+    for idx, i in enumerate(name_files_op_upper):
+        path= i #Path where it is the file
+        op_par_dataframe = open_op_par_netcdf(path)
+        op_par_dataframe = op_par_dataframe.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+        op_upper_dataframes[idx] = op_par_dataframe
+
+    return psd_upper_dataframes, op_upper_dataframes, name_files_psd_upper, name_files_op_upper, diameters
+
+
+
+def open_all_files_fidas2_lower():
+    # We specify the path where we have the netcdf file we want to open
+    # List of psd_lower files
+    name_files_psd_lower = []
+    for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas2_lower/[p]*.nc'):
+        name_files_psd_lower.append(name)
+
+    # List of op_par_lower files
+    name_files_op_lower = []
+    for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas2_lower/[o]*.nc'):
+        name_files_op_lower.append(name)
+
+    #Sort names alphabetically
+    name_files_psd_lower = sorted(name_files_psd_lower)
+    name_files_op_lower = sorted(name_files_op_lower)
+
+    psd_lower_dataframes = list(range(len(name_files_psd_lower)))
+    for idx, i in enumerate(name_files_psd_lower):
+        path = i  # Path where it is the file
+        psd_dataframe, diameters = open_psd_netcdf(path)
+        psd_dataframe = psd_dataframe.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+        psd_lower_dataframes[idx] = psd_dataframe
+
+    op_lower_dataframes = list(range(len(name_files_op_lower)))
+    for idx, i in enumerate(name_files_op_lower):
+        path = i  # Path where it is the file
+        op_par_dataframe = open_op_par_netcdf(path)
+        op_par_dataframe = op_par_dataframe.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+        op_lower_dataframes[idx] = op_par_dataframe
+
+    return psd_lower_dataframes, op_lower_dataframes, name_files_psd_lower, name_files_op_lower, diameters
+
+#We create a function to read the netcdf file and convert it into a dataframe
+def open_datalogger_netcdf(path, Freq, dat_nb):
+    """This function allows to open any file saved by datalogger 1 and datalogger 2"""
+    #Freq = '1S' for datalogger1 and Freq = '20L' for datalogger2
+    # dat_nb=1 for datalogger1 and dat_nb=2 for datalogger2
+
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    if dat_nb==1:
+        time_start = time_metadata.getncattr('units')[14:34]
+    else:
+        time_start = time_metadata.getncattr('units')[26:48]
+
+    #Accessing data from time, latitude, longitude and altitude
+    time = ma.getdata(f.variables['time'][:])
+    date_time = pd.date_range(time_start, periods= time.shape[0], tz='UTC', freq=Freq)
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    dataframe=pd.DataFrame()
+    dataframe['date_time']=date_time
+
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        ncvar = f.variables[ncvar_name][:]
+        # Removing the mask
+        ncvar = ma.getdata(ncvar)
+        dataframe[ncvar_name]=ncvar
+
+    dataframe = dataframe.set_index('date_time', inplace=False)  # setting column 'date' as index column
+    #Close the netcdf file
+    f.close()
+
+    return dataframe
+
+    # Open netcdf file from datalogger 1
+    # List of instruments connected to datalogger 1: rtd_temp, barometer, logger, radiometer, raingauge, temp_RH, 2dsonics, reflectometers
+    # List of variables: t, p015, battan, tan, battlog, tlog, rswin, rswout, trad, rlwin, radout, prec, t005, rh005,  wspd, sdir,  smcv, smch1, smch2,
+    # List of instruments connected to datalogger 2: 3dsonics
+    # List of variables: u, v, w, tson, diag
+
+#We create a function to read the psd_ .nc netcdf file and convert it into a dataframe
+def open_friction_vel_netcdf(path):
+
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[15:34],'%Y-%m-%d %H:%M:%S')
+
+    #Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+    date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: u_star_1m
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        ncvar_val = f.variables[ncvar_name][:]
+        # Removing the mask
+        ncvar_val = ma.getdata(ncvar_val)
+        dataframe=pd.DataFrame(ncvar_val)
+        dataframe.index = date_time # setting 'date' as index
+        dataframe.columns= [ncvar_name]
+
+
+    #Close the netcdf file
+    f.close()
+
+    return dataframe

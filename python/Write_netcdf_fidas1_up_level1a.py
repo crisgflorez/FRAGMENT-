@@ -53,14 +53,14 @@ class fidas1_up_level1a(object):
         self.lon = None
         self.lat = None
         self.alt = None
-        self.psd_up = None
+        self.psd_upper = None
         self.diam_min = None
         self.diam_mean = None
         self.diam_max = None
-        self.pvel_up = None
-        self.puperf_up = None
-        self.tled_up = None
-        self.flor_up = None
+        self.pvel_upper = None
+        self.puperf_upper = None
+        self.tled_upper = None
+        self.flor_upper = None
 
 
         self.time = None
@@ -91,17 +91,17 @@ class fidas1_up_level1a(object):
     # We will create a netcdf file for psd_up and another one for operating parameters
     def _nc_vars(self):
         return {
-            'psd_up': {
+            'psd_upper': {
                 'dims': ('time', 'nb_size_intervals'),
                 'dtype': 'f',
                 'attrs': {
                     'missing_value': self.fillval,
-                    'units': 'Pcm-3',
+                    'units': 'cm-3',
                     'height_above_ground_level': '3.47 m',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "2-minute average particle size distribution",
+                    'long_name': "2-minute average particle size distribution of number concentration",
                 },
-                'val': self.psd_up,
+                'val': self.psd_upper,
             },
             'diam_min': {
                 'dims': ('nb_size_intervals'),
@@ -110,7 +110,7 @@ class fidas1_up_level1a(object):
                     'missing_value': self.fillval,
                     'units': 'µm',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "lower limits (in terms of particle diameter) of the size intervals",
+                    'long_name': "lower limit (in terms of particle diameter) of the size interval",
                 },
                 'val': self.diam_min,
             },
@@ -121,7 +121,7 @@ class fidas1_up_level1a(object):
                     'missing_value': self.fillval,
                     'units': 'µm',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "Mean value (in terms of particle diameter) of the size intervals",
+                    'long_name': "mean value (in terms of particle diameter) of the size interval",
                 },
                 'val': self.diam_mean,
             },
@@ -132,57 +132,57 @@ class fidas1_up_level1a(object):
                     'missing_value': self.fillval,
                     'units': 'µm',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "Upper ends (in terms of particle diameter) of the size intervals",
+                    'long_name': "upper limit (in terms of particle diameter) of the size interval",
                 },
                 'val': self.diam_max,
             },
-            'pvel_up': {
+            'pvel_upper': {
                 'dims': ('time'),
                 'dtype': 'f',
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '3.47 m',
+                    'height_above_ground_level': '3.47 m',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "2-minute average particle velocity",
+                    'long_name': "instantaneous particle velocity",
                 },
-                'val': self.pvel_up,
+                'val': self.pvel_upper,
             },
-            'puperf_up': {
+            'puperf_upper': {
                 'dims': ('time'),
                 'dtype': 'f',
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': '%',
-                    'height_above_ground level': '3.47 m',
+                    'height_above_ground_level': '3.47 m',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "2-minute average suction pump performance",
+                    'long_name': "instantaneous suction pump performance",
                 },
-                'val': self.puperf_up,
+                'val': self.puperf_upper,
             },
-            'tled_up': {
+            'tled_upper': {
                 'dims': ('time'),
                 'dtype': 'f',
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '3.47 m',
+                    'height_above_ground_level': '3.47 m',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "2-minute average led temperature",
+                    'long_name': "instantaneous led temperature",
                 },
-                'val': self.tled_up,
+                'val': self.tled_upper,
             },
-            'flor_up': {
+            'flor_upper': {
                 'dims': ('time'),
                 'dtype': 'f',
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'lmin-1',
-                    'height_above_ground level': '3.47 m',
+                    'height_above_ground_level': '3.47 m',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
-                    'long_name': "2-minute average flow rate",
+                    'long_name': "instantaneous flow rate",
                 },
-                'val': self.flor_up,
+                'val': self.flor_upper,
             },
         }
 
@@ -212,7 +212,7 @@ class fidas1_up_level1a(object):
                 'dtype': 'f',
                 'attrs': {
                     'standard_name': "altitude above sea level",
-                    'units': "meters",
+                    'units': "m",
                 },
                 'val': self.alt,
             },
@@ -221,7 +221,7 @@ class fidas1_up_level1a(object):
                 'dtype': 'f',
                 'attrs': {
                     'units': "seconds since '%s' UTC",
-                    'long_name': "end time of average period",
+                    'long_name': "end of time interval",
                 },
                 'val': self.time,
             },
@@ -261,11 +261,11 @@ class fidas1_up_level1a(object):
         cm_vars['time']['attrs']['units'] = cm_vars['time']['attrs']['units']\
                 % (self.initial_datetime.strftime('%Y-%m-%d %H:%M:%S'))  #This is for 1 file for each subperiod
 
-        if (ncvar == 'psd_up'):
+        if (ncvar == 'psd_upper'):
             # output file name
             fname = os.path.join(outdir, "%s_%s.nc" % (ncvar,self.initial_datetime.strftime('%Y%m%d_%H%M%S')))
-        elif (ncvar == 'pvel_up'):
-            fname = os.path.join(outdir, "op_par_up_%s.nc" % (self.initial_datetime.strftime('%Y%m%d_%H%M%S')))
+        elif (ncvar == 'pvel_upper'):
+            fname = os.path.join(outdir, "op_par_upper_%s.nc" % (self.initial_datetime.strftime('%Y%m%d_%H%M%S')))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -300,10 +300,10 @@ class fidas1_up_level1a(object):
                 var.setncatts(cm_vars[varname]['attrs'])
                 var[:] = cm_vars[varname]['val']
 
-        if (ncvar == 'psd_up'): #this is to save psd_up, diam_min, diam_mean and diam_max in the same file
+        if (ncvar == 'psd_upper'): #this is to save psd_up, diam_min, diam_mean and diam_max in the same file
             psd_vars = list(nc_vars.keys())[0:4]
             for var_psd in psd_vars:
-                if var_psd != 'psd_up':
+                if var_psd != 'psd_upper':
                     # Now we record the desirable variable in the netcdf example: psd_up and we transform the nans in the fillval value
                     var = fout.createVariable(var_psd, nc_vars[var_psd]['dtype'], nc_vars[var_psd]['dims'],
                                               zlib=True)
@@ -324,7 +324,7 @@ class fidas1_up_level1a(object):
             fout.close()
 
 
-        elif (ncvar == 'pvel_up'): #this is to save all the operating parameters in the same file
+        elif (ncvar == 'pvel_upper'): #this is to save all the operating parameters in the same file
             op_vars = list(nc_vars.keys())[4:8]
             for var_op in op_vars:
                 # Now we record the desirable variable in the netcdf
@@ -356,14 +356,14 @@ class fidas1_up_level1a(object):
     def write_netcdf(self):
         """ Write NetCDF4 zipped files according to department standards plus CF-1.6 """
         #We specify the path of the folder where we save the files
-        outdir = os.path.join(self.out_dir, 'fidas1_up')
+        outdir = os.path.join(self.out_dir, 'fidas1_upper')
         if not os.path.exists(outdir):
             os.makedirs(outdir)
 
         #Variables of the netcdf are specified at the beginning inside _nc_vars()
         #All the netcdf files are in: /esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a and inside this folder we create one folder per instrument
         for ncvar in self._nc_vars():
-            if (ncvar == 'diam_min' or ncvar == 'diam_mean' or ncvar == 'diam_max' or ncvar == 'puperf_up' or ncvar == 'tled_up' or ncvar == 'flor_up'):
+            if (ncvar == 'diam_min' or ncvar == 'diam_mean' or ncvar == 'diam_max' or ncvar == 'puperf_upper' or ncvar == 'tled_upper' or ncvar == 'flor_upper'):
                 continue
             #ncvar are declared in _nc_vars
             self.retrieve_stations(ncvar,st_file=self.st_file)
@@ -413,7 +413,8 @@ class fidas1_up_level1a(object):
             if (fidas1_up.index.minute[0]%2 !=0):
                 m="odd"
                 print("Period with odd(impar) minutes")
-                mask_stmin= (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 ==0)
+                mask_stmin = (fidas1_up.index.minute % 2 == 0)
+                #mask_stmin= (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 ==0)
                 min_even = fidas1_up[mask_stmin]# even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 if (len(min_even) !=0):
                     print('Take care there are ' +str(len(min_even))+ ' even minutes in this period')
@@ -421,7 +422,8 @@ class fidas1_up_level1a(object):
             else:
                 m="even"
                 print("Period with even(par) minutes")
-                mask_stmin = (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 !=0)
+                mask_stmin = (fidas1_up.index.minute%2 !=0)
+                #mask_stmin = (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 !=0)
                 min_odd = fidas1_up[mask_stmin]# even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 odd = np.where(min_dif % 2 != 0)  # even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 if (len(min_odd) !=0):
@@ -582,7 +584,8 @@ class fidas1_up_level1a(object):
             if (fidas1_up.index.minute[0]%2 !=0):
                 m="odd"
                 print("Period with odd(impar) minutes")
-                mask_stmin= (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 ==0)
+                mask_stmin= (fidas1_up.index.minute%2 ==0)
+                #mask_stmin= (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 ==0)
                 min_even = fidas1_up[mask_stmin]# even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 if (len(min_even) !=0):
                     print('Take care there are ' +str(len(min_even))+ ' even minutes in this period')
@@ -590,7 +593,8 @@ class fidas1_up_level1a(object):
             else:
                 m="even"
                 print("Period with even(par) minutes")
-                mask_stmin = (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 !=0)
+                mask_stmin = (fidas1_up.index.minute%2 !=0)
+                #mask_stmin = (fidas1_up.index.second != sec1) & (fidas1_up.index.second != sec2) & (fidas1_up.index.minute%2 !=0)
                 min_odd = fidas1_up[mask_stmin]# even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 odd = np.where(min_dif % 2 != 0)  # even=par --> num%2 == 0    odd=impar --> num%2 != 0
                 if (len(min_odd) !=0):
@@ -780,12 +784,12 @@ class fidas1_up_level1a(object):
             #We put a mask to differentiate nan values
             self.timesteps = len(self.time) #number of timesteps
             self.nb_size_intervals = psd_up.shape[1]
-            self.psd_up = np.ma.masked_where(np.isnan(psd_up), psd_up)
-            self.pvel_up = np.ma.masked_where(np.isnan(pvel_up), pvel_up)
-            self.puperf_up = np.ma.masked_where(np.isnan(puperf_up), puperf_up)
-            self.tled_up = np.ma.masked_where(np.isnan(tled_up), tled_up)
-            self.flor_up = np.ma.masked_where(np.isnan(flor_up), flor_up)
-            print(self.psd_up.shape)
+            self.psd_upper = np.ma.masked_where(np.isnan(psd_up), psd_up)
+            self.pvel_upper = np.ma.masked_where(np.isnan(pvel_up), pvel_up)
+            self.puperf_upper = np.ma.masked_where(np.isnan(puperf_up), puperf_up)
+            self.tled_upper = np.ma.masked_where(np.isnan(tled_up), tled_up)
+            self.flor_upper = np.ma.masked_where(np.isnan(flor_up), flor_up)
+            print(self.psd_upper.shape)
             self.write_netcdf()
 
 
