@@ -700,11 +700,21 @@ psd_lower_above_threshold_avg_dlogd_morning, psd_lower_above_threshold_avg_dlogd
 psd_upper_mass_above_threshold_avg_dlogd_morning, psd_upper_mass_above_threshold_avg_dlogd_norm_morning = PSD_mean(psd_dataframe_upper_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
 psd_lower_mass_above_threshold_avg_dlogd_morning, psd_lower_mass_above_threshold_avg_dlogd_norm_morning = PSD_mean(psd_dataframe_lower_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
 
+dust_fluxes_above_threshold_avg_dlogd_morning, dust_fluxes_above_threshold_avg_dlogd_norm_morning = PSD_mean(dust_fluxes_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
+dust_fluxes_mass_above_threshold_avg_dlogd_morning, dust_fluxes_mass_above_threshold_avg_dlogd_norm_morning = PSD_mean(dust_fluxes_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
+
+
+
 psd_upper_above_threshold_avg_dlogd_haboob, psd_upper_above_threshold_avg_dlogd_norm_haboob = PSD_mean(psd_dataframe_upper_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 psd_lower_above_threshold_avg_dlogd_haboob, psd_lower_above_threshold_avg_dlogd_norm_haboob = PSD_mean(psd_dataframe_lower_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 
 psd_upper_mass_above_threshold_avg_dlogd_haboob, psd_upper_mass_above_threshold_avg_dlogd_norm_haboob = PSD_mean(psd_dataframe_upper_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 psd_lower_mass_above_threshold_avg_dlogd_haboob, psd_lower_mass_above_threshold_avg_dlogd_norm_haboob = PSD_mean(psd_dataframe_lower_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+
+dust_fluxes_above_threshold_avg_dlogd_haboob, dust_fluxes_above_threshold_avg_dlogd_norm_haboob = PSD_mean(dust_fluxes_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+dust_fluxes_mass_above_threshold_avg_dlogd_haboob, dust_fluxes_mass_above_threshold_avg_dlogd_norm_haboob = PSD_mean(dust_fluxes_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+
+
 
 #median
 psd_upper_above_threshold_median_dlogd_morning, psd_upper_above_threshold_median_dlogd_norm_morning = PSD_median(psd_dataframe_upper_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
@@ -713,11 +723,19 @@ psd_lower_above_threshold_median_dlogd_morning, psd_lower_above_threshold_median
 psd_upper_mass_above_threshold_median_dlogd_morning, psd_upper_mass_above_threshold_median_dlogd_norm_morning = PSD_median(psd_dataframe_upper_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
 psd_lower_mass_above_threshold_median_dlogd_morning, psd_lower_mass_above_threshold_median_dlogd_norm_morning = PSD_median(psd_dataframe_lower_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
 
+dust_fluxes_above_threshold_median_dlogd_morning, dust_fluxes_above_threshold_median_dlogd_norm_morning = PSD_median(dust_fluxes_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
+dust_fluxes_mass_above_threshold_median_dlogd_morning, dust_fluxes_mass_above_threshold_median_dlogd_norm_morning = PSD_median(dust_fluxes_mass_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
+
+
 psd_upper_above_threshold_median_dlogd_haboob, psd_upper_above_threshold_median_dlogd_norm_haboob = PSD_median(psd_dataframe_upper_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 psd_lower_above_threshold_median_dlogd_haboob, psd_lower_above_threshold_median_dlogd_norm_haboob = PSD_median(psd_dataframe_lower_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 
 psd_upper_mass_above_threshold_median_dlogd_haboob, psd_upper_mass_above_threshold_median_dlogd_norm_haboob = PSD_median(psd_dataframe_upper_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
 psd_lower_mass_above_threshold_median_dlogd_haboob, psd_lower_mass_above_threshold_median_dlogd_norm_haboob = PSD_median(psd_dataframe_lower_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+
+dust_fluxes_above_threshold_median_dlogd_haboob, dust_fluxes_above_threshold_median_dlogd_norm_haboob = PSD_median(dust_fluxes_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+dust_fluxes_mass_above_threshold_median_dlogd_haboob, dust_fluxes_mass_above_threshold_median_dlogd_norm_haboob = PSD_median(dust_fluxes_mass_above_threshold['2019-09-06 15:00:00':'2019-09-06 17:00:00'], dlogd)
+
 
 #percentile 10
 psd_upper_above_threshold_p10_dlogd_morning, psd_upper_above_threshold_p10_dlogd_norm_morning = PSD_P10(psd_dataframe_upper_above_threshold['2019-09-06 08:00:00':'2019-09-06 12:00:00'], dlogd)
@@ -860,7 +878,7 @@ def plot_PSD_together_upper_lower():
     fig2.savefig(path_folder + name)
 
 
-def plot_PSD_together_upper_lower_6thsept_mean_median():
+def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_threshold_avg_dlogd_morning,psd_lower_above_threshold_median_dlogd_morning,psd_lower_above_threshold_avg_dlogd_haboob, psd_lower_above_threshold_median_dlogd_haboob, psd_lower_above_threshold_avg_dlogd_norm_morning,psd_lower_above_threshold_median_dlogd_norm_morning,psd_lower_above_threshold_avg_dlogd_norm_haboob,psd_lower_above_threshold_median_dlogd_norm_haboob,psd_lower_mass_above_threshold_avg_dlogd_morning,psd_lower_mass_above_threshold_median_dlogd_morning,psd_lower_mass_above_threshold_avg_dlogd_haboob, psd_lower_mass_above_threshold_median_dlogd_haboob, psd_lower_mass_above_threshold_avg_dlogd_norm_morning,psd_lower_mass_above_threshold_median_dlogd_norm_morning,psd_lower_mass_above_threshold_avg_dlogd_norm_haboob,psd_lower_mass_above_threshold_median_dlogd_norm_haboob ):
 
     fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
 
@@ -1156,9 +1174,9 @@ def plot_PSD_together_dust_fluxes(dust_fluxes_above_threshold_avg_dlogd,dust_flu
 
     # Subplot particles
     ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax1.set_ylabel('dN/dlogd', fontsize=16)
@@ -1173,9 +1191,9 @@ def plot_PSD_together_dust_fluxes(dust_fluxes_above_threshold_avg_dlogd,dust_flu
 
     # Subplot particles
     ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
@@ -1190,9 +1208,9 @@ def plot_PSD_together_dust_fluxes(dust_fluxes_above_threshold_avg_dlogd,dust_flu
 
     # Subplot mass
     ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax3.set_ylabel('dM/dlogd', fontsize=16)
@@ -1207,9 +1225,9 @@ def plot_PSD_together_dust_fluxes(dust_fluxes_above_threshold_avg_dlogd,dust_flu
 
     # Subplot mass
     ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
-    #ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
-    #ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
-    #ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
@@ -1228,7 +1246,7 @@ def plot_PSD_together_dust_fluxes(dust_fluxes_above_threshold_avg_dlogd,dust_flu
 
 
 ####First plot of the poster "Total number and mass concentrations from fidas at two heights"
-path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/AGU_2020/definitive_figures'
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/AGU_2020'
 plot_total_nb_and_mass_concent_two_heights(psd_dataframe_upper, psd_dataframe_lower, psd_dataframe_upper_mass, psd_dataframe_lower_mass, x=2)
 
 ####Second plot of the poster: Top (bottom) panel: Temporal variability of friction velocity (dust mass fluxes)
@@ -1244,6 +1262,7 @@ plot_PSD_together_upper_lower()
 plot_PSD_together_upper_lower_6thsept_mean_median()
 
 
+#plot_PSD_together_upper_lower_6thsept_mean_median(diameters,dust_fluxes_above_threshold_avg_dlogd_morning,dust_fluxes_above_threshold_median_dlogd_morning,dust_fluxes_above_threshold_avg_dlogd_haboob, dust_fluxes_above_threshold_median_dlogd_haboob, dust_fluxes_above_threshold_avg_dlogd_norm_morning,dust_fluxes_above_threshold_median_dlogd_norm_morning,dust_fluxes_above_threshold_avg_dlogd_norm_haboob,dust_fluxes_above_threshold_median_dlogd_norm_haboob,dust_fluxes_mass_above_threshold_avg_dlogd_morning,dust_fluxes_mass_above_threshold_median_dlogd_morning,dust_fluxes_mass_above_threshold_avg_dlogd_haboob, dust_fluxes_mass_above_threshold_median_dlogd_haboob, dust_fluxes_mass_above_threshold_avg_dlogd_norm_morning,dust_fluxes_mass_above_threshold_median_dlogd_norm_morning,dust_fluxes_mass_above_threshold_avg_dlogd_norm_haboob,dust_fluxes_mass_above_threshold_median_dlogd_norm_haboob )
 
 
 #prueba=dust_fluxes[dust_fluxes.apply(lambda x: x>0).any(axis=1)]

@@ -67,6 +67,8 @@ class friction_velocity_level2_15min(object):
         self.u_star_3m = None
         self.L_1m = None
         self.L_3m = None
+        self.buoy_1m = None
+        self.buoy_3m = None
 
         self.time = None
         self.station_name = 'El_Bour'
@@ -152,6 +154,30 @@ class friction_velocity_level2_15min(object):
                     'long_name': "15-minute Obukhov length at 3m calculated through eddy covariance method",
                 },
                 'val': self.L_3m,
+            },
+            'buoy_1m': {
+                'dims': ('time'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': 'J m⁻2 s⁻1',
+                    'height_above_ground_level': '1m',
+                    'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific)',
+                    'long_name': "15-minute buoyancy flux at 1m calculated through eddy covariance method assuming rho=1.2 kg m⁻3 and cp=1004 J kg⁻1K",
+                },
+                'val': self.buoy_1m,
+            },
+            'buoy_3m': {
+                'dims': ('time'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': 'J m⁻2 s⁻1',
+                    'height_above_ground_level': '3m',
+                    'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific)',
+                    'long_name': "15-minute buoyancy flux at 3m calculated through eddy covariance method assuming rho=1.2 kg m⁻3 and cp=1004 J kg⁻1K",
+                },
+                'val': self.buoy_3m,
             },
         }
 
@@ -311,10 +337,12 @@ class friction_velocity_level2_15min(object):
         """ This function calls the functions defined above, assign values to the netcdf variables and creating netcdf files """
 
         ### We open all the netcdf files of the campaign and save each one in one element of a list (array of arrays)
-        friction_velocities, L_1m_total, L_3m_total = friction_vel_calc() #this function calculates friction velocities through eddy covariance method for whole campaign
+        friction_velocities, L_1m_total, L_3m_total, buoyancy_fluxes = friction_vel_calc() #this function calculates friction velocities through eddy covariance method for whole campaign
         u_star_1m = friction_velocities['u_star_1m'].to_numpy()
         u_star_3m = friction_velocities['u_star_3m'].to_numpy()
         u_star_surf = friction_velocities['u_star_surf'].to_numpy()
+        buoy_1m = buoyancy_fluxes['buoy_01'].to_numpy()
+        buoy_3m = buoyancy_fluxes['buoy_03'].to_numpy()
         L_1m = L_1m_total['L_1m'].to_numpy()
         L_3m = L_3m_total['L_3m'].to_numpy()
         time_vector = [(friction_velocities.index[idx + 1] - friction_velocities.index[0]).total_seconds() for idx
@@ -330,12 +358,16 @@ class friction_velocity_level2_15min(object):
         self.u_star_surf = np.ma.masked_where(np.isnan(u_star_surf), u_star_surf)
         self.L_1m = np.ma.masked_where(np.isnan(L_1m), L_1m)
         self.L_3m = np.ma.masked_where(np.isnan(L_3m), L_3m)
+        self.buoy_1m = np.ma.masked_where(np.isnan(buoy_1m), buoy_1m)
+        self.buoy_3m = np.ma.masked_where(np.isnan(buoy_3m), buoy_3m)
         print("Setting variables ...")
         print(self.u_star_1m.shape)
         print(self.u_star_3m.shape)
         print(self.u_star_surf.shape)
         print(self.L_1m.shape)
         print(self.L_3m.shape)
+        print(self.buoy_1m.shape)
+        print(self.buoy_3m.shape)
         self.write_netcdf()
 
 

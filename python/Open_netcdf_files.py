@@ -117,6 +117,50 @@ def open_psd_level2_netcdf(path):
 
     return psd_dataframe, diameters
 
+#We create a function to read any .nc netcdf file and convert it into a dataframe
+def open_any_netcdf(path, var_nam):
+    #var_name is the name of the main variable in netcdf file
+    #Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    #First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+    #Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[15:34],'%Y-%m-%d %H:%M:%S')
+
+    #Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+    date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
+    latitude = ma.getdata(f.variables['latitude'][:])
+    longitude = ma.getdata(f.variables['longitude'][:])
+    altitude = ma.getdata(f.variables['altitude'][:])
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: psd_up, diam_min, diam_mean and diam_max
+    diameters= pd.DataFrame()
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        if ncvar_name== var_nam:
+            ncvar_val = f.variables[ncvar_name][:]
+            # Removing the mask
+            ncvar_val = ma.getdata(ncvar_val)
+            psd_dataframe=pd.DataFrame(ncvar_val)
+            psd_dataframe.index = date_time # setting 'date' as index
+        else:
+            ncvar_val = f.variables[ncvar_name][:]
+            diameters[ncvar_name]=ncvar_val
+
+    #Close the netcdf file
+    f.close()
+
+    return psd_dataframe, diameters
 
 #We create a function to read the op_par_ .nc netcdf file and convert it into a dataframe
 def open_op_par_netcdf(path):

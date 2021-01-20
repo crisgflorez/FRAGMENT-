@@ -18,6 +18,7 @@ def friction_vel_calc():
         #path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/netcdf_files/tson.nc'  # Path where it is the sonic temperature file
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/3dsonics/tson.nc'  # Path where it is the sonic temperature file
         tson = open_datalogger_netcdf(path, Freq, dat_nb)
+        #tson = tson['2019-09-04 00:00:00':'2019-09-06 00:00:00']
         tson = tson.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
         sonics3d_tson01_mean = tson.tson01.mean()
         sonics3d_tson03_mean = tson.tson03.mean()
@@ -25,16 +26,19 @@ def friction_vel_calc():
         #path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/netcdf_files/u.nc'  # Path where it is u file
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/3dsonics/u.nc'  # Path where it is u file
         u = open_datalogger_netcdf(path, Freq, dat_nb)
+        #u = u['2019-09-04 00:00:00':'2019-09-06 00:00:00']
         u = u.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
         #path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/netcdf_files/v.nc'  # Path where it is v file
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/3dsonics/v.nc'  # Path where it is v file
         v = open_datalogger_netcdf(path, Freq, dat_nb)
+        #v = v['2019-09-04 00:00:00':'2019-09-06 00:00:00']
         v = v.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
         #path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/netcdf_files/w.nc'  # Path where it is w file
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/3dsonics/w.nc'  # Path where it is w file
         w = open_datalogger_netcdf(path, Freq, dat_nb)
+        #w = w['2019-09-04 00:00:00':'2019-09-06 00:00:00']
         w = w.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
         days_campaign = list(OrderedDict.fromkeys(list(u.index.day)))
@@ -99,10 +103,15 @@ def friction_vel_calc():
         friction_velocity_3m_total = pd.DataFrame()
         L_1m = list(range(len(days_campaign)))
         L_3m = list(range(len(days_campaign)))
+        buoy_flux01 = list(range(len(days_campaign)))
+        buoy_flux03 = list(range(len(days_campaign)))
+        buoy_flux01_total = pd.DataFrame()
+        buoy_flux03_total = pd.DataFrame()
         L_1m_total = pd.DataFrame()
         L_3m_total = pd.DataFrame()
 
-        for i in range(len(days_campaign)):
+        for i in range(len(days_campaign)):  #We calculate friction velocity to each day (for memory issues it is not possible to do everything in the same loop)
+
             ################################### EDDY COVARIANCE METHOD TO CALCULATE FRICTION VELOCITY##########################################
             # function cov of python calculate the covariance by dividing per n-1 instead of n
             # when there is a nan automatically cov deletes that pair of data
@@ -133,32 +142,46 @@ def friction_vel_calc():
                 lambda x: x['tson03'].cov(x['w03'], min_periods=30000))
             g = 9.8
             k = 0.4
+            rho = 1.2  # air density; constant?
+            cp = 1004  # [J kg-1 K-1] = [W s kg-1 K-1] = [m2 s-2 K-1]
             L01 = -(sonics3d_avg15min[i].tson01 * (u_star_1m) ** 3) / (k * g * w01T01)
             L03 = -(sonics3d_avg15min[i].tson03 * (u_star_3m) ** 3) / (k * g * w03T03)
+            buoy_flux01[i] = (rho * cp * w01T01).to_frame()
+            buoy_flux03[i] = (rho * cp * w03T03).to_frame()
             L_1m[i] = L01.to_frame()
             L_3m[i] = L03.to_frame()
 
+        print('first step done')
         for i in range(len(days_campaign)):
             val = friction_velocity_surface[i]
             val2 = friction_velocity_1m[i]
             val3 = friction_velocity_3m[i]
             val_L1 = L_1m[i]
             val_L3 = L_3m[i]
+            val_buoy01 = buoy_flux01[i]
+            val_buoy03 = buoy_flux03[i]
             friction_velocity_surface_total = friction_velocity_surface_total.append(val)
             friction_velocity_1m_total = friction_velocity_1m_total.append(val2)
             friction_velocity_3m_total = friction_velocity_3m_total.append(val3)
+            buoy_flux01_total = buoy_flux01_total.append(val_buoy01)
+            buoy_flux03_total = buoy_flux03_total.append(val_buoy03)
             L_3m_total = L_3m_total.append(val_L3)
             L_1m_total = L_1m_total.append(val_L1)
 
+        print('second step done')
         friction_velocity_1m_total.columns = ['u_star_1m']
         friction_velocity_3m_total.columns = ['u_star_3m']
         L_1m_total.columns = ['L_1m']
         L_3m_total.columns = ['L_3m']
+        buoy_flux01_total.columns = ['buoy_01']
+        buoy_flux03_total.columns = ['buoy_03']
 
         friction_velocities = pd.concat(
             [friction_velocity_surface_total, friction_velocity_1m_total, friction_velocity_3m_total], axis=1)
-        del friction_velocity_1m, friction_velocity_3m, friction_velocity_surface, friction_velocity_1m_total, friction_velocity_3m_total, L_1m, L_3m, friction_velocity_surface_total
-        return friction_velocities, L_1m_total, L_3m_total
+
+        buoyancy_fluxes = pd.concat([buoy_flux01_total, buoy_flux03_total], axis=1)
+        del buoy_flux01_total, buoy_flux03_total, friction_velocity_1m, friction_velocity_3m, friction_velocity_surface, friction_velocity_1m_total, friction_velocity_3m_total, L_1m, L_3m, friction_velocity_surface_total
+        return friction_velocities, L_1m_total, L_3m_total, buoyancy_fluxes
 
     sonics3d, sonics3d_tson01_mean, sonics3d_tson03_mean, days_campaign = open_sonics3d()
     sonics3d_filtered = filter_sonics3d(sonics3d, sonics3d_tson01_mean, sonics3d_tson03_mean, days_campaign)
@@ -167,9 +190,9 @@ def friction_vel_calc():
     sonics3d_second_rotation, sonics3d_avg15min = rotations_sonics3d(sonics3d_filtered, days_campaign)
     del sonics3d_filtered
     print('rotations done')
-    friction_velocities, L_1m_total, L_3m_total = friction_vel_ec(sonics3d_second_rotation, days_campaign, sonics3d_avg15min )
+    friction_velocities, L_1m_total, L_3m_total, buoyancy_fluxes = friction_vel_ec(sonics3d_second_rotation, days_campaign, sonics3d_avg15min )
     print('friction velocities and L calculated')
     del sonics3d_second_rotation, sonics3d_avg15min
 
-    return friction_velocities, L_1m_total, L_3m_total
+    return friction_velocities, L_1m_total, L_3m_total, buoyancy_fluxes
 

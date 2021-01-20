@@ -45,6 +45,8 @@ def filters1b_sonics3d(sonics3d,sonics3d_tson01_mean,sonics3d_tson03_mean):
     sonics3d['v03'] = wind_comp_03['V']
     sonics3d['u03'] = wind_comp_03['U']
 
+    del wind_comp_01, wind_comp_03
+
     # We calculate the difference between the instantaneous temperature value and the mean
     sonics3d['tson01_rest'] = sonics3d['tson01'] - sonics3d_tson01_mean
     sonics3d['tson03_rest'] = sonics3d['tson03'] - sonics3d_tson03_mean

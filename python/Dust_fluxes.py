@@ -9,8 +9,12 @@ import matplotlib.dates as md
 import matplotlib.ticker as mticker
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
-from Open_netcdf_files import open_friction_vel_netcdf, open_psd_level2_netcdf, open_datalogger_netcdf
+from Open_netcdf_files import open_friction_vel_netcdf, open_psd_level2_netcdf, open_datalogger_netcdf, open_any_netcdf
 import math
+
+path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/dust_fluxes/dif_conc_nb_20190903_111500.nc'
+dif_conc_nb, diameters = open_any_netcdf(path,'dif_conc_nb')
+
 
 ############## NETCDF FILES FIDAS1_UPPER AND FIDAS2_LOWER ################################
 #Specify the path of the file that you want to open
@@ -35,6 +39,11 @@ psd_dataframe_lower = psd_dataframe_lower.reindex(pd.date_range(start=psd_datafr
 #We replace -9999 values by nans
 psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
 psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)
+
+
+#Difference between upper and lower concentrations
+dif_conc_nb = psd_dataframe_lower - psd_dataframe_upper
+
 
 ############## NETCDF FILES FRICTION VELOCITY AND L AT 3M ################################
 ###We load friction velocity data

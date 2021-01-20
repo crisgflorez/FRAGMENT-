@@ -14,9 +14,10 @@ from datetime import datetime
 from datetime import timedelta
 from calendar import monthrange
 
-def read_hdf5_fidas1_up():
+def read_hdf5_fidas(path_dia_fidas1):
     ###FIDAS 1_UP_ hdf5 data (1 value every second)
-    path_dia_fidas1 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/161120_F1_UP.h5'
+    #path_dia_fidas1 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/161120_F1_UP.h5'
+    print(path_dia_fidas1)
     fidas1_object = h5py.File(path_dia_fidas1)  # Open the object h5 (my file)
     fidas1_object.visititems(lambda name,obj:print(name, obj)) #this is to explore the content of h5 file
     groups = list(fidas1_object.keys())   #list of groups contained in my file. In our case only ['FIDAS 1 UP']
@@ -94,10 +95,19 @@ def read_hdf5_fidas1_up():
     Range_FIDAS1_dataset= group_fidas1.get("Range")  #Access to a dataset called Range contained in group FIDAS 1 UP
     Attr_range_fidas1=list(Range_FIDAS1_dataset.attrs.keys()) #Name of the attributes contained in the dataset Range. In our case: intervals and legend
     Intervals_fidas1 = Range_FIDAS1_dataset.attrs.get(Attr_range_fidas1[0])
-    diameters_range0=Intervals_fidas1[0,]
-    diameters_range0_mean_val=[((diameters_range0[idx+1]-diameters_range0[idx])/2+diameters_range0[idx]) for idx in range(len(diameters_range0)-1)]
-    diameters_range1=Intervals_fidas1[1,]
-    diameters_range1_mean_val=[((diameters_range1[idx+1]-diameters_range1[idx])/2+diameters_range1[idx]) for idx in range(len(diameters_range1)-1)]
+
+    if size_dist_values_FIDAS1.Range[0] == 0:  #If this value is 0 means we are in range 0.18-18// if values is 1 range 0.4-40
+        rang = 0 #First row of Intervals_fidas1 --> Range 0.18-18
+    else:
+        rang = 1 #Second row of Intervals_fidas1 --> Range 0.4-40
+
+    diameters_fidas1 = pd.DataFrame()
+    diameters_fidas1['diam_min'] = Intervals_fidas1[rang, 0:78]
+    diameters_fidas1['diam_mean'] = [((Intervals_fidas1[rang,idx+1]-Intervals_fidas1[rang,idx])/2+Intervals_fidas1[rang,idx]) for idx in range(len(diameters_fidas1))]
+    diameters_fidas1['diam_max'] = Intervals_fidas1[rang, 1:79]
+
+    if rang == 1:
+        diameters_fidas1.iloc[65:78,] = np.nan
 
     #Fidas 1: PM values
     indexes= list(range(4,11))
@@ -114,16 +124,16 @@ def read_hdf5_fidas1_up():
 
     PM_values_FIDAS1.index=Timestamp_FIDAS1
 
-    return status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, Intervals_fidas1
+    return status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, diameters_fidas1
 
-status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, Intervals_fidas1 = read_hdf5_fidas1_up()
+#status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, Intervals_fidas1 = read_hdf5_fidas1_up('/home/Earth/cgonzal6/Documents/Cristina/testTCA/post19nov2020/fidas1/11/231120_F1_UP.h5')
 
 ####################################################
 ####################################################
 
-def read_hdf5_fidas2_down():
+def read_hdf5_fidas2_down(path_dia_fidas2):
     ###FIDAS 2_DOWN_ hdf5 data (1 value every second)
-    path_dia_fidas2 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/031020_F2_DOWN.h5'
+    #path_dia_fidas2 = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/241120_F2_DOWN.h5'
     fidas2_object = h5py.File(path_dia_fidas2)  # Open the object h5 (my file)
     fidas2_object.visititems(lambda name,obj:print(name, obj)) #this is to explore the content of h5 file
     groups = list(fidas2_object.keys())   #list of groups contained in my file. In our case only ['FIDAS 2 DOWN']
@@ -223,16 +233,16 @@ def read_hdf5_fidas2_down():
     return status_and_op_values_FIDAS2, meteo_values_FIDAS2, size_dist_values_FIDAS2, PM_values_FIDAS2, Intervals_fidas2
 
 
-status_and_op_values_FIDAS2, meteo_values_FIDAS2, size_dist_values_FIDAS2, PM_values_FIDAS2, Intervals_fidas2 = read_hdf5_fidas2_down()
+#status_and_op_values_FIDAS2, meteo_values_FIDAS2, size_dist_values_FIDAS2, PM_values_FIDAS2, Intervals_fidas2 = read_hdf5_fidas2_down()
 
 
 
 ####################################################
 ####################################################
 
-def read_hdf5_promo():
+def read_hdf5_promo(path_dia_promo):
     ###PROMO hdf5 data (1 value every second)
-    path_dia_promo = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/161120_PROMO.h5'
+    #path_dia_promo = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/new_files/241120_PROMO.h5'
     promo_object = h5py.File(path_dia_promo)  # Open the object h5 (my file)
     promo_object.visititems(lambda name,obj:print(name, obj)) #this is to explore the content of h5 file
     groups = list(promo_object.keys())   #list of groups contained in my file. In our case only ['FIDAS 2 DOWN']
@@ -264,11 +274,14 @@ def read_hdf5_promo():
     Size_dist_values_PROMO.index=Timestamp_PROMO
 
     Intervals_promo = Size_dist_dataset_PROMO.attrs.get(Attr_size_dist_PROMO[0])
-    diameters_mean_val = [((Intervals_promo[idx + 1] - Intervals_promo[idx]) / 2 + Intervals_promo[idx]) for idx in range(len(Intervals_promo) - 1)]
+    diameters_promo = pd.DataFrame()
+    diameters_promo['diam_min'] = Intervals_promo[0:57]
+    diameters_promo['diam_mean'] = [((Intervals_promo[idx + 1] - Intervals_promo[idx]) / 2 + Intervals_promo[idx]) for idx in range(len(diameters_promo))]
+    diameters_promo['diam_max'] = Intervals_promo[1:58]
 
-    return TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo
+    return TCP_values_PROMO, Size_dist_values_PROMO, diameters_promo
 
-TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo = read_hdf5_promo()
+#TCP_values_PROMO, Size_dist_values_PROMO, Intervals_promo = read_hdf5_promo()
 
 
 ########################################################################################################
@@ -319,8 +332,8 @@ def plot_variables(dataframe1,dataframe2,name_var):
     fig.set_size_inches(16, 10)
 
 
-PM_fidas1_hdf5_avg2min = PM_values_FIDAS1.resample('2min').mean() #from 00:00:00.00 to 00:14:59.98
-PM_fidas2_hdf5_avg2min = PM_values_FIDAS2.resample('2min').mean() #from 00:00:00.00 to 00:14:59.98
+#PM_fidas1_hdf5_avg2min = PM_values_FIDAS1.resample('2min').mean() #from 00:00:00.00 to 00:14:59.98
+#PM_fidas2_hdf5_avg2min = PM_values_FIDAS2.resample('2min').mean() #from 00:00:00.00 to 00:14:59.98
 #PM_promo_hdf5_avg2min = PM_values_FIDAS2.resample('2min').mean() #from 00:00:00.00 to 00:14:59.98
 
 def plot_PM_values_fidas1(PM_fidas1_hdf5):
@@ -370,12 +383,16 @@ def plot_PM_movavg_values_fidas1(PM_fidas1_hdf5):
     #plt.scatter(PM_fidas1.index, PM_fidas1['PM4'],  marker='.',s=2, color='blue', label='PM4')
     #plt.scatter(PM_fidas1.index, PM_fidas1['PM10'],  marker='.',s=2, color='magenta',label='PM10')
     #plt.scatter(PM_fidas1.index, PM_fidas1['PMtot'],  marker='.',s=2, color='grey',label='PMtot')
-    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM1 (movavg)'], '.-', markersize=2, color='red', label='PM1 (movavg)_fidas1_hdf5')
-    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM2.5 (movavg)'], '.-', markersize=2, color='orange',label='PM2.5 (movavg)_fidas1_hdf5')
+    #Size_dist_values_PROMO[18]
+    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5[18], '.-', markersize=2, color='red',
+             label='channel_18')
+
+    #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM1 (movavg)'], '.-', markersize=2, color='red', label='PM1 (movavg)_fidas1_hdf5')
+    #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM2.5 (movavg)'], '.-', markersize=2, color='orange',label='PM2.5 (movavg)_fidas1_hdf5')
     #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM?']*1000, '.-', markersize=2,color='blue', label='PM?_fidas1_hdf5_1min_avg*1000')
-    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM4 (movavg)'], '.-', markersize=2, color='blue',label='PM4 (movavg)_fidas1_hdf5')
-    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM10(movavg)'], '.-', markersize=2, color='magenta',label='PM10(movavg)_fidas1_hdf5')
-    plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PMtot (movavg)'], '.-', markersize=2, color='grey',label='PMtot (movavg)_fidas1_hdf5')
+    #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM4 (movavg)'], '.-', markersize=2, color='blue',label='PM4 (movavg)_fidas1_hdf5')
+    #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PM10(movavg)'], '.-', markersize=2, color='magenta',label='PM10(movavg)_fidas1_hdf5')
+    #plt.plot(PM_fidas1_hdf5.index, PM_fidas1_hdf5['PMtot (movavg)'], '.-', markersize=2, color='grey',label='PMtot (movavg)_fidas1_hdf5')
     #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
     #plt.ylim(-10, 10) #the maximum is around 27m/s
     plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
@@ -467,7 +484,7 @@ def plot_PM_movavg_values_fidas2(PM_fidas2_hdf5):
     fig.set_size_inches(16, 10)
 
 
-Size_dist_FIDAS1_avg = Size_dist_FIDAS1.mean()
+#Size_dist_FIDAS1_avg = Size_dist_FIDAS1.mean()
 def plot_size_dist(Size_dist_FIDAS1_avg,diameters_range0_mean_val):
     diameters_range0_mean_val=diameters_range0_mean_val[0:64]
     Size_dist_FIDAS1_avg=Size_dist_FIDAS1_avg[0:64]

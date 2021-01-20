@@ -11,6 +11,7 @@ def wind_components(wspd,sdir):
     coseno =np.cos(np.radians(sdir))
     wind_comp['U']=-wspd*seno
     wind_comp['V']=-wspd*coseno
+    del seno, coseno
     return wind_comp
 
 #We create a function to calculate the wind direction from components u and v
@@ -29,6 +30,7 @@ def mean_sdir(wind_comp):
     wind_dir_mean_10= wind_direction(wind_comp_mean,'U_10','V_10')
     sdir_mean = pd.concat([wind_dir_mean_004,wind_dir_mean_008,wind_dir_mean_02,wind_dir_mean_05,wind_dir_mean_10],axis=1)
     sdir_mean.columns = ['sdir004','sdir008','sdir02','sdir05','sdir10']
+    del wind_dir_mean_004, wind_dir_mean_008, wind_dir_mean_02, wind_dir_mean_05, wind_dir_mean_10
     return sdir_mean
 
 #We create a function to calculate horizontal wind speed from u and v
