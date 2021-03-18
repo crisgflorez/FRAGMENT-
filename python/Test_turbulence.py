@@ -14,8 +14,8 @@ import matplotlib.dates as md
 import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 import matplotlib.cm as cm
-from windrose import WindroseAxes
-from windrose import WindAxes
+from mywindrose import WindroseAxes
+from mywindrose import WindAxes
 
 
 #Open netcdf file

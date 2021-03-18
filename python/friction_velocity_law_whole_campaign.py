@@ -18,52 +18,66 @@ from scipy import stats
 import math
 from sklearn.linear_model import LinearRegression
 from Open_netcdf_files import open_datalogger_netcdf
-from plots import plot_variables, type_plot, plot_twovariables
+from plots import plot_variables, type_plot, plot_twovariables, plot_two_general_variables
 from Open_netcdf_files import open_friction_vel_netcdf, open_psd_level2_netcdf, open_datalogger_netcdf, open_any_netcdf
+from windrose import WindroseAxes, clean
+from windrose import WindAxes
+from wind_direction_mean_functions import wind_components, mean_sdir
 
-#We load temperature (t), wind speed (wspd), wind direction (sdir), pressure (p), long-wave out (radout)
-t = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/rtd_temp/t.nc', Freq='1S', dat_nb=1)
+#We load temperature (t)
+t = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/rtd_temp/t.nc', Freq='1S', dat_nb=1)
 t = t.replace(-9999, np.nan)
-t = t.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#t = t.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#t = t.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
 
 #We do a 15-min average
 t_avg15min = t.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
 
-p = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/barometer/p015.nc', Freq='1S', dat_nb=1)
+#We load pressure (p)
+p = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/barometer/p015.nc', Freq='1S', dat_nb=1)
 p = p.replace(-9999, np.nan)
-p = p.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#p = p.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#p = p.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
 #We do a 15-min average
 p_avg15min = p.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
 
-wspd = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/2dsonics/wspd.nc', Freq='1S', dat_nb=1)
+#We load wind speed (wspd)
+wspd = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/wspd.nc', Freq='1S', dat_nb=1)
 wspd = wspd.replace(-9999, np.nan)
-wspd = wspd.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#wspd = wspd.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#wspd = wspd.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
 #We do a 15-min average
 wspd_avg15min = wspd.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
 
-sdir = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/2dsonics/sdir.nc', Freq='1S', dat_nb=1)
+#We load wind direction (sdir)
+sdir = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/sdir.nc', Freq='1S', dat_nb=1)
 sdir = sdir.replace(-9999, np.nan)
-sdir = sdir.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#sdir = sdir.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#sdir = sdir.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
 
-radout = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/radiometer/radout.nc', Freq='1S', dat_nb=1)
+#We calculate the wind components for each height at 1s resolution
+wind_comp_004=wind_components(wspd.wspd004,sdir.sdir004)
+wind_comp_008=wind_components(wspd.wspd008,sdir.sdir008)
+wind_comp_02=wind_components(wspd.wspd02,sdir.sdir02)
+wind_comp_05=wind_components(wspd.wspd05,sdir.sdir05)
+wind_comp_10=wind_components(wspd.wspd10,sdir.sdir10)
+
+wind_comp = pd.concat([wind_comp_004,wind_comp_008,wind_comp_02,wind_comp_05,wind_comp_10], axis=1)
+wind_comp.columns=['U_004','V_004','U_008','V_008','U_02','V_02','U_05','V_05','U_10','V_10']
+del wind_comp_02, wind_comp_008, wind_comp_004, wind_comp_10, wind_comp_05
+sdir_avg15min = mean_sdir(wind_comp) #We calculate 15min avg wind direction of 2 sonics
+
+
+#We load long-wave out (radout)
+radout = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/radiometer/radout.nc', Freq='1S', dat_nb=1)
 radout = radout.replace(-9999, np.nan)
-radout = radout.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#radout = radout.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#radout = radout.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
 
 #We calculate skin temperature from radiometer data
 tground =(radout/(5.67*10**(-8)))**(1/4) #surface temperature [K] using radiometer equation from manual https://s.campbellsci.com/documents/us/manuals/nr01.pdf
 tground = tground.rename(columns = {'radout':'Tsurf'})
 tground_avg15min = tground.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
-
-path_folder='/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/radiometer_surf_temp/'
-plot_variables(tground_avg15min,'Tsurf','[ºC]',2,path_folder,'surf_temp_whole_campaign.png')
-
-##Check all variables first
-path_folder='/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/friction_velocity/iterative_procedure/'
-plot_variables(p_avg15min,'p015','[hPa]',2,path_folder,'p_avg_15min_whole_campaign.png')
-plot_variables(t_avg15min,'t02','[ºC]',2,path_folder,'t02_avg_15min_whole_campaign.png')
-plot_variables(tground,'Tsurf','[K]',2,path_folder,'t_ground_avg_15min_whole_campaign.png')
-plot_variables(wspd_avg15min,'wspd02','[m/s]',2,path_folder,'wspd02_avg_15min_whole_campaign.png')
-
 
 
 ########## LAW OF THE WALL  METHOD TO CALCULATE FRICTION VELOCITY ##########################################
@@ -166,16 +180,15 @@ def psi_m_and_psi_h(z, L, z0,sim_type):
 
     return psi_m, psi_h
 
-
 #constants for wst calculation
 rho = 1.2                              # air density [kg/m³]; constant? --> I have calculated it with data from campaign
 cp = 1004                            #[J kg-1 K-1] = [W s kg-1 K-1] = [m2 s-2 K-1]
 heights_wind = [0.4, 0.8, 2, 5, 10]          #Heights for wind sensors
 heights_temp = [1,2,4,8]                     #Heights for temp sensors
 kappa = 0.4
-Rd = 287  #universal gas contant for dry air, [J kg-1 K-1]
+Rd = 287  #universal gas constant for dry air, [J kg-1 K-1]
 g = 9.81 #Gravity
-zref = heights_temp[1]   #I chose 2m as reference height as we have both temp and wind data
+zref = heights_temp[1]   #I chose 2m as reference height as we have both temp and wind data and we can compare with eddy cov method at 1 and 3m
 tref = t_avg15min['t02']+273.15        #[K] temperature at reference height
 theta = (tref)*(1000/p_avg15min['p015'])**(Rd/cp) #potential temperature at reference height
 theta = pd.DataFrame(theta, columns=['theta'])
@@ -186,85 +199,351 @@ theta = pd.DataFrame(theta, columns=['theta'])
 ust = [None]*(wspd_avg15min.shape[0])
 z0 = [None]*(wspd_avg15min.shape[0])
 wth = [None]*(wspd_avg15min.shape[0])
+wth_old = [None]*(wspd_avg15min.shape[0])
 hfx = [None]*(wspd_avg15min.shape[0])
 L = [None]*(wspd_avg15min.shape[0])
+zeta_ref = [None]*(wspd_avg15min.shape[0])
 psi_m = pd.DataFrame(index=wspd_avg15min.index, columns=['0.4','0.8','2','5','10'])
 psi_h = pd.DataFrame(index=wspd_avg15min.index, columns=['0.4','0.8','2','5','10'])
 ust_complete = [[] for _ in range(wspd_avg15min.shape[0])]
-ust_complete_nan = [[] for _ in range(wspd_avg15min.shape[0])]
-z0_complete_nan = [[] for _ in range(wspd_avg15min.shape[0])]
+z0_complete = [[] for _ in range(wspd_avg15min.shape[0])]
+zeta_ref_complete = [[] for _ in range(wspd_avg15min.shape[0])]
+wth_control_group = [[] for _ in range(wspd_avg15min.shape[0])]
 for i in range(wspd_avg15min.shape[0]):
     print(i)
     ust[i] = 0.1 # first guess
-    z0[i] = 0.1 # first guess
+    z0[i] = 0.01 # first guess
     ust_old = 9999
     z0_old = 9999
+    wth[i] = 200 / (rho * cp)  # first guess
     uiterations = 0
     print(ust[i])
+    ust_complete[i].append(ust[i])
+    z0_complete[i].append(z0[i])
 
     while (abs(ust_old - ust[i]) > 0.01*abs(ust_old)) and (abs(z0_old - z0[i]) > 0.01*abs(z0_old)):
         print('first while')
         print(uiterations)
+        if (wspd_avg15min.wspd10[i]>wspd_avg15min.wspd05[i]) and (wspd_avg15min.wspd05[i]>wspd_avg15min.wspd02[i]) and (wspd_avg15min.wspd02[i]>wspd_avg15min.wspd008[i]) and (wspd_avg15min.wspd008[i]>wspd_avg15min.wspd004[i])and (wspd_avg15min.wspd02[i]>1.11):
+            if (uiterations >= 50):
+                print('More than 50 iterations')
+                break
+            #if (abs(ust_old - ust[i]) > 0.01*abs(ust_old)) and (z0[i] < 1*10**(-4) or ust[i] < 0.1) and (uiterations >= 10):
+            #    print('break now')
+            #    break
 
-        if (abs(ust_old - ust[i]) > 0.01*abs(ust_old)) and (z0[i] < 1*10**(-4) or ust[i] < 0.1) and (uiterations >= 10):
-            print('break now')
-            break
+            uiterations = uiterations + 1
+            ust_old = ust[i]
+            z0_old = z0[i]
 
-        uiterations = uiterations + 1
-        ust_old = ust[i]
-        z0_old = z0[i]
-        ust_complete[i].append(ust[i])
+            if (uiterations == 1):
+                x = np.array(np.log(heights_wind)).reshape((-1, 1))
+                y = wspd_avg15min.iloc[i, 0:5]
+            else:
+                x = np.array(np.log(heights_wind)-np.array(psi_m.iloc[i,0:5])).reshape((-1, 1))
+                y = wspd_avg15min.iloc[i, 0:5]
 
-        if (uiterations == 1):
-            x = np.array(np.log(heights_wind)).reshape((-1, 1))
-            y = wspd_avg15min.iloc[i, 0:5]
-        else:
-            x = np.array(np.log(heights_wind)-np.array(psi_m.iloc[i,0:5])).reshape((-1, 1))
-            y = wspd_avg15min.iloc[i, 0:5]
+            if np.count_nonzero(np.isnan(y)) == 0 and np.count_nonzero(np.isnan(x.astype(float))) == 0:
+                model = LinearRegression().fit(x, y)
+                intercept = model.intercept_  # intercept
+                slope = (model.coef_).item()  # slope
+                ust[i] = kappa * slope
+                z0[i] = np.exp(-intercept / slope)
+            else:
+                ust[i] = np.nan
+                z0[i] = np.nan
 
-        if np.count_nonzero(np.isnan(y)) == 0 and np.count_nonzero(np.isnan(x.astype(float))) == 0:
-            model = LinearRegression().fit(x, y)
-            intercept = model.intercept_  # intercept
-            slope = (model.coef_).item()  # slope
-            ust[i] = kappa * slope
-            z0[i] = np.exp(-intercept / slope)
+            print(ust[i])
+            print(z0[i])
+
+
+            ust_complete[i].append(ust[i])
+            z0_complete[i].append(z0[i])
+
+            #Now we compute hfx (wth) and L using ust
+            iterations = 0
+            wth_old[i] = 9999
+            wth_control = []
+            wth_control.append(wth[i])
+            while abs(wth_old[i]-wth[i]) > 0.01*abs(wth_old[i]):
+                if (iterations >= 50):
+                    print('More than 50 iterations')
+                    break
+
+                print('second while')
+                iterations = iterations + 1
+                wth_old[i] = wth[i]
+                L[i] = (-theta['theta'][i]*ust[i]**3)/(kappa*g*wth[i])
+                zeta_ref[i] = 2/L[i]
+                sim_type = 'Högstrom' #Similarity function type it can be 'Businger' or 'Högstrom'
+                psi_m['0.4'][i], psi_h['0.4'][i] = psi_m_and_psi_h(0.4, L[i], z0[i],sim_type)
+                psi_m['0.8'][i], psi_h['0.8'][i] = psi_m_and_psi_h(0.8, L[i], z0[i],sim_type)
+                psi_m['2'][i], psi_h['2'][i] = psi_m_and_psi_h(2, L[i], z0[i],sim_type)
+                psi_m['5'][i], psi_h['5'][i] = psi_m_and_psi_h(5, L[i], z0[i],sim_type)
+                psi_m['10'][i], psi_h['10'][i] = psi_m_and_psi_h(10, L[i], z0[i],sim_type)
+
+                Ch = (kappa**2)/((np.log(zref/z0[i])-psi_m['2'][i])*(np.log(zref/z0[i])-psi_h['2'][i]))
+                aerres = 1/(Ch*wspd_avg15min['wspd02'][i])
+                wth[i] = (tground_avg15min['Tsurf'][i]-tref[i])/aerres
+                wth_control.append(wth[i])
+                print(iterations)
+                print(wth[i])
+                print(abs(wth_old[i]-wth[i]))
+                print(0.01*abs(wth_old[i]))
+                #if (L[i]>1 or L[i]<-0.2 ):
+                #    print('L is >1 or <-0.2')
+                #    break
+
+            wth_control_group[i].append(wth_control)
+
+            hfx[i] = rho * cp * wth_old[i]
+
         else:
             ust[i] = np.nan
             z0[i] = np.nan
+            wth_old[i] = np.nan
+            hfx[i] = np.nan
 
 
-        #if z0[i] < (10**(-6)):
-        #    z0[i] = np.nan
-        #    ust[i] = np.nan
+    hfx[i] = rho*cp*wth_old[i]
 
-        ust_complete_nan[i].append(ust[i])
-        z0_complete_nan[i].append(z0[i])
 
-        #Now we compute hfx (wth) and L using ust
-        wth[i] = 200/(rho*cp)
-        wth_old = 9999
-        iterations = 0
-        while abs(wth_old-wth[i]) > 0.01*abs(wth_old):
-            if (iterations >= 100):
-                print('More than 100 iterations')
-                break
-            print('second while')
-            print(iterations)
-            iterations = iterations + 1
-            wth_old = wth[i]
-            L[i] = (-theta['theta'][i]*ust[i]**3)/(kappa*g*wth[i])
-            sim_type = 'Businger' #Similarity function type it can be 'Businger' or 'Högstrom'
-            psi_m['0.4'][i], psi_h['0.4'][i] = psi_m_and_psi_h(0.4, L[i], z0[i],sim_type)
-            psi_m['0.8'][i], psi_h['0.8'][i] = psi_m_and_psi_h(0.8, L[i], z0[i],sim_type)
-            psi_m['2'][i], psi_h['2'][i] = psi_m_and_psi_h(2, L[i], z0[i],sim_type)
-            psi_m['5'][i], psi_h['5'][i] = psi_m_and_psi_h(5, L[i], z0[i],sim_type)
-            psi_m['10'][i], psi_h['10'][i] = psi_m_and_psi_h(10, L[i], z0[i],sim_type)
+plt.plot(wspd_avg15min.index, L, label='LW_method', color='magenta')
+plt.plot(friction_velocities.index, L_1m_total.L_1m, label='EC_method_1m', color='red')
+plt.plot(friction_velocities.index, L_3m_total.L_3m, label='EC_method_3m', color='orange')
 
-            Ch = (kappa**2)/((np.log(zref/z0[i])-psi_m['2'][i])*(np.log(zref/z0[i])-psi_h['2'][i]))
-            aerres = 1/(Ch*wspd_avg15min['wspd02'][i])
-            wth[i] = (tground_avg15min['Tsurf'][i]-tref[i])/aerres
+plt.plot(wspd_avg15min.index, -hfx, label='LW_method', color='magenta')
 
-    hfx[i] = rho*cp*wth[i]
+
+###Test when there are too many iterations
+for i in range(2745):
+    plt.plot(ust_complete[i])
+
+plt.ylabel('u*', fontsize=20)
+plt.xlabel('Number of iterations')
+plt.ylim(0,25)
+
+plt.ylim(0,0.4)
+plt.ylabel('z0')
+plt.xlabel('Time')
+
+plt.plot(wspd_avg15min.index, ust, label='LW_method', color='magenta')
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.HourLocator(byhour=[12])
+hours = md.DayLocator(interval=1)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.xticks(rotation=30)
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+plt.ylabel('u*', fontsize=32)
+plt.rc('ytick', labelsize=12)
+plt.rc('xtick', labelsize=12)
+plt.yticks(fontsize=16)
+plt.xticks(fontsize=16)
+plt.legend(framealpha=0.3, frameon=True, fontsize=28, markerscale=8)
+
+
+#Check the initial wind friction values assuming logarithmic profile
+#wspd_avg15min.index[np.where(wspd_avg15min.wspd008<wspd_avg15min.wspd004 and wspd)]
+heights_wind = [0.4, 0.8, 2, 5, 10]   #Heights for wind sensors
+kappa=0.4
+ust = [None]*(wspd_avg15min.shape[0])
+z0 = [None]*(wspd_avg15min.shape[0])
+for i in range(wspd_avg15min.shape[0]):
+    x = np.array(np.log(heights_wind)).reshape((-1, 1))
+    y = wspd_avg15min.iloc[i, 0:5]
+
+    if np.count_nonzero(np.isnan(y)) == 0 and np.count_nonzero(np.isnan(x.astype(float))) == 0:
+        model = LinearRegression().fit(x, y)
+        intercept = model.intercept_  # intercept
+        slope = (model.coef_).item()  # slope
+        ust[i] = kappa * slope
+        z0[i] = np.exp(-intercept / slope)
+    else:
+        ust[i] = np.nan
+        z0[i] = np.nan
+
+ust=pd.DataFrame(ust, columns=['ust'])
+ust.index=wspd_avg15min.index
+
+neg_val=ust.iloc[np.where(ust.ust<0)] #Find negative friction velocity values
+
+wspd_neg=wspd_avg15min.loc[neg_val.index] # Find wind speeds associated to these negative friction velocity values
+con1= wspd_neg.iloc[np.where(wspd_neg.wspd004>wspd_neg.wspd008)]
+con2 =wspd_neg.iloc[np.where(wspd_neg.wspd008>wspd_neg.wspd02)]
+con3 =wspd_neg.iloc[np.where(wspd_neg.wspd02>wspd_neg.wspd05)]
+con4 =wspd_neg.iloc[np.where(wspd_neg.wspd05>wspd_neg.wspd10)]
+
+
+#Plot an example of wind profile
+i=neg_val.index[2]
+x = np.array(np.log(heights_wind)).reshape((-1, 1))
+y = wspd_avg15min.loc[i]
+
+plt.scatter(x,y)
+# plot regression line
+plt.plot(x, slope * x + intercept, color='brown', linewidth=2)
+# regression equations
+plt.text(y.min(), y.max(), 'y={:.2f}*x+{:.2f} '.format(slope, intercept),
+         color='brown', fontweight='bold',
+         size=15)
+plt.xlabel('ln(z)')
+plt.ylabel('wspd_avg15min (m/s)')
+
+
+path_folder='/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/radiometer_surf_temp/'
+plot_variables(tground_avg15min,'Tsurf','[ºC]',2,path_folder,'surf_temp_whole_campaign.png')
+
+##Check all variables first
+path_folder='/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/friction_velocity/iterative_procedure/'
+plot_variables(p_avg15min,'p015','[hPa]',2,path_folder,'p_avg_15min_whole_campaign.png')
+plot_variables(t_avg15min,'t02','[ºC]',2,path_folder,'t02_avg_15min_whole_campaign.png')
+plot_variables(tground,'Tsurf','[K]',2,path_folder,'t_ground_avg_15min_whole_campaign.png')
+plot_variables(wspd_avg15min,'wspd02','[m/s]',2,path_folder,'wspd02_avg_15min_whole_campaign.png')
+
+
+#We first check the differences between psi_m and psi_h for a range of zeta=z/L values
+heights = [0.2,0.4,2,5,10]
+u_start = 0.1
+kappa = 0.4
+z0 = 0.1
+u_tot_ins = []
+for i in heights:
+    x = (1 - (19.3*i/1))**(1/4)
+    u = (u_start/kappa)*(np.log(i/z0)-2*np.log((1+x)/2)-np.log((1+x**2)/2)+2*(np.arctan(x))-(np.pi)/2)
+    u_tot_ins.append(u)
+
+#plt.plot(u_tot,heights)
+#plt.plot(u_tot_ins,heights)
+#plt.yscale('log')
+
+
+
+zeta = np.linspace(-10,2,10000)
+z = 2
+L = z/zeta
+z0 = 0.01
+zeta0 = z0/L
+
+def test_psi_m_and_psi_h(sim_type):
+    psi_m_complete = []
+    psi_h_complete = []
+    for l in L:
+        psi_m, psi_h = psi_m_and_psi_h(z, l, z0,sim_type)
+        psi_m_complete.append(psi_m)
+        psi_h_complete.append(psi_h)
+
+    return psi_m_complete, psi_h_complete
+
+psi_m_complete_hogstrom, psi_h_complete_hogstrom = test_psi_m_and_psi_h('Högstrom')
+psi_m_complete_businger, psi_h_complete_businger = test_psi_m_and_psi_h('Businger')
+dat= pd.DataFrame({'zeta':zeta, 'psi_m_hog': psi_m_complete_hogstrom, 'psi_h_hog': psi_h_complete_hogstrom, 'psi_m_bus': psi_m_complete_businger, 'psi_h_bus':psi_h_complete_businger})
+path_folder='/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/friction_velocity/'
+#plot_two_general_variables(dat,'zeta','psi_m_hog','psi_m_bus', 'psi_m',path_folder,-12,5,'psi_m_busvshogs.png')
+#plot_two_general_variables(dat,'zeta','psi_h_hog','psi_h_bus', 'psi_h',path_folder,-12,5,'psi_h_busvshogs.png')
+
+
+
+
+#Let's explore now the wind direction for each friction velocity value
+ust=pd.DataFrame(ust, columns=['ust'])
+ust.index=wspd_avg15min.index
+
+z0=pd.DataFrame(z0, columns=['z0'])
+z0.index=wspd_avg15min.index
+
+index_ust_nan = ust['ust'].index[ust['ust'].apply(np.isnan)]
+sdir_avg15min_without_nan = sdir_avg15min
+sdir_avg15min_without_nan.loc[index_ust_nan] = np.nan
+sdir_avg15min_without_nan = sdir_avg15min_without_nan.dropna()
+ust_without_nans = ust.dropna()
+
+
+index_z0_nan = z0['z0'].index[z0['z0'].apply(np.isnan)]
+sdir_avg15min_without_nan = sdir_avg15min
+sdir_avg15min_without_nan.loc[index_z0_nan] = np.nan
+sdir_avg15min_without_nan = sdir_avg15min_without_nan.dropna()
+z0_without_nans = z0.dropna()
+
+
+def plot_windrose(dataframe_wspd, dataframe_sdir, wspd_var, sdir_var,lab_height):
+    new_labels = ["E", "NE", "N", "NW", "W", "SW", "S", "SE"]
+    ax = WindroseAxes.from_ax(theta_labels=new_labels)
+    ax.bar(np.array(dataframe_sdir[sdir_var]),np.array(dataframe_wspd[wspd_var]), normed=True, opening=0.8, edgecolor='white')
+    ax.set_legend(title=wspd_var,decimal_places=3)
+    ax.tick_params('both', labelsize=30)
+    plt.setp(ax.get_legend().get_texts(), fontsize='20')  # for legend text
+    plt.setp(ax.get_legend().get_title(), fontsize='20')  # for legend title
+    ax.set_title(lab_height, fontsize=30)
+
+def hist_windrose(dataframe_wspd, dataframe_sdir, wspd_var, sdir_var, lab_height):
+    ax = WindroseAxes.from_ax()
+    ax.bar(np.array(dataframe_sdir[sdir_var]),np.array(dataframe_wspd[wspd_var]), normed=True, nsector=16)
+    table = ax._info['table']
+    wd_freq = np.sum(table, axis=0)
+    direction = ax._info['dir']
+    wd_freq = np.sum(table, axis=0)
+    del ax.bar
+    plt.bar(np.arange(16), wd_freq, align='center')
+    xlabels = ('N', '', 'N-E', '', 'E', '', 'S-E', '', 'S', '', 'S-O', '', 'O', '', 'N-O', '')
+    xticks = arange(16)
+    gca().set_xticks(xticks)
+    draw()
+    gca().set_xticklabels(xlabels)
+    draw()
+
+plot_windrose(ust_without_nans, sdir_avg15min_without_nan, 'ust', 'sdir10','10 m')
+plot_windrose(z0_without_nans, sdir_avg15min_without_nan, 'z0', 'sdir10','2 m')
+hist_windrose(z0_without_nans, sdir_avg15min_without_nan, 'z0', 'sdir10','2 m')
+
+
+def plot_psi_m(psi_m):
+
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #plt.scatter(datalogger1.index, datalogger1['w01'], label='w01 at 1m', marker='.',s=2)
+    plt.plot(psi_m.index, psi_m['0.4'], '.-', markersize=2, color=(252/255, 209/255, 197/255), label='psi_m at 0.4m')
+    plt.plot(psi_m.index, psi_m['0.8'], '.-', markersize=2, color=(112/255, 160/255, 205/255),label='psi_m at 0.8m')
+    plt.plot(psi_m.index, psi_m['2'], '.-', markersize=2,color=(178/255, 178/255, 178/255), label='psi_m at 2m')
+    plt.plot(psi_m.index, psi_m['5'], '.-', markersize=2, color=(128/255, 205/255, 193/255),label='psi_m at 5m')
+    plt.plot(psi_m.index, psi_m['10'], '.-', markersize=2, color=(153/255, 0/255, 2/255),label='psi_m at 10m')
+    #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
+    #plt.ylim(-10, 10) #the maximum is around 27m/s
+    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=13)
+    # plt.title('Info')
+    plt.ylabel('Psi_m',fontsize=16)
+    plt.ylim(-100,100)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax3.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
+
+
+
+
+
+
+plt.xlabel('Date')
+plt.ylim(-0.2,1)
+
+
+plt.plot(z0)
+plt.ylim(-0.2,1)
+plt.ylabel('z0')
+plt.xlabel('Time')
+
+
 
 gradient_method = pd.DataFrame({'ust': ust, 'z0': z0, 'L': L, 'hfx': hfx, 'wth': wth, 'theta':theta})
 gradient_method.index = wspd_avg15min.index

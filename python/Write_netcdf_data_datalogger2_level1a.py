@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-
+#This program creates lev1a from 3dsonics
+#Take into account that u has been already changed by -v and v by u
 import pandas as pd
 import numpy as np
 import netCDF4 as nc4
@@ -30,10 +31,10 @@ class datalogger2_level1a(object):
         #Frequency of the data, in our case 1s
         self.frequency = frequency
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a'
 
         #File that contains the latitude, longitude and atitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
 
         #Name of the variables of the class datalogger2_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -328,10 +329,10 @@ class datalogger2_level1a(object):
         #nc_vars[ncvar]['val'] = nc_vars[ncvar]['val'][ts_slices]
         if (ncvar == 'u01'):
             # output file name
-            fname = os.path.join(outdir, "%s.nc" % (ncvar[0]))
+            fname = os.path.join(outdir, "%s_new.nc" % (ncvar[0]))
         elif (ncvar == 'v01'):
             # output file name
-            fname = os.path.join(outdir, "%s.nc" % (ncvar[0]))
+            fname = os.path.join(outdir, "%s_new.nc" % (ncvar[0]))
         elif (ncvar == 'w01'):
             # output file name
             fname = os.path.join(outdir, "%s.nc" % (ncvar[0]))
@@ -524,7 +525,7 @@ class datalogger2_level1a(object):
             for i in range(day_study_s, (end_day + 1)):
                 dia = "%02d" % (i)
                 dia_int = int(dia)
-                path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER2/2019' + mes + dia
+                path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger2/2019' + mes + dia
                 if (
                         dia_int < 2 and mes_int == 9):  # For 1st field campaign in Morocco only data from 2nd Sept to 1st Oct
                     continue
@@ -551,7 +552,7 @@ class datalogger2_level1a(object):
                         continue
 
                     elif (mes_int == 9 and dia_int == 3 and hora_int == 16):
-                        name2 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER2/20190903/SonicData_2019-09-03_11-36-32.4545.dat'
+                        name2 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger2/20190903/SonicData_2019-09-03_11-36-32.4545.dat'
                         data2_datalogger2 = readTob1.read(name2)
                         data2_datalogger2 = data2_datalogger2[
                                             :-1]  # Remove last line of the file because if not there is a problem with date
@@ -563,7 +564,7 @@ class datalogger2_level1a(object):
                         data_datalogger2 = data_datalogger2.append(data2_datalogger2)
 
                     elif (mes_int == 9 and dia_int == 3 and hora_int == 17):
-                        name3 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER2/20190903/SonicData_2019-09-03_11-36-32.4546.dat'
+                        name3 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger2/20190903/SonicData_2019-09-03_11-36-32.4546.dat'
                         print(name3)
                         data_datalogger2 = readTob1.read(name3)
                         print(data_datalogger2.shape[0])
@@ -709,12 +710,14 @@ class datalogger2_level1a(object):
                     data_datalogger2.index = data_datalogger2.index - timedelta(
                         seconds=0.02)  # This is because there is a delay of 0.02s between the CSAT3B measurement and the output of datalogger
 
+                    #Here we change u by -v and v by u
                     if x == 1:
-                        Ux_CSAT3B_aux = data_datalogger2[['Ux_CSAT3B_1', 'Ux_CSAT3B_2']]
+                        Ux_CSAT3B_aux = pd.DataFrame({"Ux_CSAT3B_1": (data_datalogger2.Uy_CSAT3B_1), "Ux_CSAT3B_2": (data_datalogger2.Uy_CSAT3B_2)})
                         Ux_CSAT3B = Ux_CSAT3B.append(Ux_CSAT3B_aux)
 
+
                     elif x == 2:
-                        Uy_CSAT3B_aux = data_datalogger2[['Uy_CSAT3B_1', 'Uy_CSAT3B_2']]
+                        Uy_CSAT3B_aux = pd.DataFrame({"Uy_CSAT3B_1":(-data_datalogger2.Ux_CSAT3B_1), "Uy_CSAT3B_2":(-data_datalogger2.Ux_CSAT3B_2)})
                         Uy_CSAT3B = Uy_CSAT3B.append(Uy_CSAT3B_aux)
 
                     elif x == 3:
@@ -731,36 +734,81 @@ class datalogger2_level1a(object):
 
                     # datalogger2 = datalogger2.append(data_datalogger2)
 
+        del data_datalogger2
         # I have completed the gaps in the hourly files with nans but I want also to fill with nans the gaps between the different files starting 2nd sept at 00:00:00.00h until 1st october at 23:59:59.98h
         time_2 = pd.date_range('20190902 00:00:00.00', '20191001 23:59:59.98', tz='UTC', freq='20L')
         # time_2 = pd.date_range('20190902 17:59:26.00', '20191001 08:00:00.00', tz='UTC', freq='20L')
+
         if x == 1:
             mydata = Ux_CSAT3B.reindex(
                 pd.date_range(start=time_2[0], end=time_2[-1], freq='20L'))  # Filling the gaps with NaN
+            del Ux_CSAT3B
+            # We look for the timestamps when all the variables are nan, first at 3m and then at 1m
+            timestamp_nan = []
+            timestamp_nan.append((mydata[mydata['Ux_CSAT3B_1'].isna()].index).difference(mydata[mydata['Ux_CSAT3B_2'].isna()].index))
+            timestamp_nan.append((mydata[mydata['Ux_CSAT3B_2'].isna()].index).difference(mydata[mydata['Ux_CSAT3B_1'].isna()].index))
+            # We save timestamps in which at one level the value was a nan but not in the other height
+            all_nan_timestamps = timestamp_nan[0].append(timestamp_nan[1])
+            del timestamp_nan
+            # We put a nan in u01, v01, w01 and tson01 when at 3m there was a nan
+            mydata.loc[all_nan_timestamps] = np.nan
         elif x == 2:
             mydata = Uy_CSAT3B.reindex(
                 pd.date_range(start=time_2[0], end=time_2[-1], freq='20L'))  # Filling the gaps with NaN
+            del Uy_CSAT3B
+            # We look for the timestamps when all the variables are nan, first at 3m and then at 1m
+            timestamp_nan = []
+            timestamp_nan.append((mydata[mydata['Uy_CSAT3B_1'].isna()].index).difference(mydata[mydata['Uy_CSAT3B_2'].isna()].index))
+            timestamp_nan.append((mydata[mydata['Uy_CSAT3B_2'].isna()].index).difference(mydata[mydata['Uy_CSAT3B_1'].isna()].index))
+            # We save timestamps in which at one level the value was a nan but not in the other height
+            all_nan_timestamps = timestamp_nan[0].append(timestamp_nan[1])
+            del timestamp_nan
+            # We put a nan in u01, v01, w01 and tson01 when at 3m there was a nan
+            mydata.loc[all_nan_timestamps] = np.nan
         elif x == 3:
             mydata = Uz_CSAT3B.reindex(
                 pd.date_range(start=time_2[0], end=time_2[-1], freq='20L'))  # Filling the gaps with NaN
+            del Uz_CSAT3B
+            # We look for the timestamps when all the variables are nan, first at 3m and then at 1m
+            timestamp_nan = []
+            timestamp_nan.append((mydata[mydata['Uz_CSAT3B_1'].isna()].index).difference(mydata[mydata['Uz_CSAT3B_2'].isna()].index))
+            timestamp_nan.append((mydata[mydata['Uz_CSAT3B_2'].isna()].index).difference(mydata[mydata['Uz_CSAT3B_1'].isna()].index))
+            # We save timestamps in which at one level the value was a nan but not in the other height
+            all_nan_timestamps = timestamp_nan[0].append(timestamp_nan[1])
+            del timestamp_nan
+            # We put a nan in u01, v01, w01 and tson01 when at 3m there was a nan
+            mydata.loc[all_nan_timestamps] = np.nan
         elif x == 4:
             mydata = SonTemp_CSAT3B.reindex(
                 pd.date_range(start=time_2[0], end=time_2[-1], freq='20L'))  # Filling the gaps with NaN
+            del SonTemp_CSAT3B
+            # We look for the timestamps when all the variables are nan, first at 3m and then at 1m
+            timestamp_nan = []
+            timestamp_nan.append((mydata[mydata['SonTemp_CSAT3B_1'].isna()].index).difference(mydata[mydata['SonTemp_CSAT3B_2'].isna()].index))
+            timestamp_nan.append((mydata[mydata['SonTemp_CSAT3B_2'].isna()].index).difference(mydata[mydata['SonTemp_CSAT3B_1'].isna()].index))
+            # We save timestamps in which at one level the value was a nan but not in the other height
+            all_nan_timestamps = timestamp_nan[0].append(timestamp_nan[1])
+            del timestamp_nan
+            # We put a nan in u01, v01, w01 and tson01 when at 3m there was a nan
+            mydata.loc[all_nan_timestamps] = np.nan
         elif x == 5:
             mydata = Diag_CSAT3B.reindex(
                 pd.date_range(start=time_2[0], end=time_2[-1], freq='20L'))  # Filling the gaps with NaN
+            del Diag_CSAT3B
+
         # datalogger2 = datalogger2.reindex(pd.date_range(start=datalogger2.index[0], end=datalogger2.index[-1], freq='20L'))  #Filling the gaps with NaN
 
         return mydata
 
 
-    def retrieve_datalogger2_level1adata(self, curdate=None):
+    def retrieve_datalogger2_level1adata(self, x, curdate=None):
         """ Read html/csv files daily downloaded from AERONET website """
 
         curdate = curdate or self.curdate
         dataframe = self.load_Tabla_2_sec()
 
-        if x==1:
+
+        if x==1: #This represents u component
             # we fill netcdf variables from those of the dataframe
             u01 = dataframe[self.u01_var].to_numpy()
             u03 = dataframe[self.u03_var].to_numpy()
@@ -768,7 +816,7 @@ class datalogger2_level1a(object):
             self.u01 = np.ma.masked_where(np.isnan(u01), u01)
             self.u03 = np.ma.masked_where(np.isnan(u03), u03)
             ncvar = list(self._nc_vars())[0]
-        elif x==2:
+        elif x==2: #This represents v component
             # we fill netcdf variables from those of the dataframe
             v01 = dataframe[self.v01_var].to_numpy()
             v03 = dataframe[self.v03_var].to_numpy()
@@ -776,7 +824,7 @@ class datalogger2_level1a(object):
             self.v01 = np.ma.masked_where(np.isnan(v01), v01)
             self.v03 = np.ma.masked_where(np.isnan(v03), v03)
             ncvar = list(self._nc_vars())[2]
-        elif x==3:
+        elif x==3: #This represents w component
             # we fill netcdf variables from those of the dataframe
             w01 = dataframe[self.w01_var].to_numpy()
             w03 = dataframe[self.w03_var].to_numpy()
@@ -784,7 +832,7 @@ class datalogger2_level1a(object):
             self.w01 = np.ma.masked_where(np.isnan(w01), w01)
             self.w03 = np.ma.masked_where(np.isnan(w03), w03)
             ncvar = list(self._nc_vars())[4]
-        elif x==4:
+        elif x==4: #This represents tson
             # we fill netcdf variables from those of the dataframe
             tson01 = dataframe[self.tson01_var].to_numpy()
             tson03 = dataframe[self.tson03_var].to_numpy()
@@ -792,7 +840,7 @@ class datalogger2_level1a(object):
             self.tson01 = np.ma.masked_where(np.isnan(tson01), tson01)
             self.tson03 = np.ma.masked_where(np.isnan(tson03), tson03)
             ncvar = list(self._nc_vars())[6]
-        elif x==5:
+        elif x==5:#This represents diag variable
             # we fill netcdf variables from those of the dataframe
             diag01 = dataframe[self.diag01_var].to_numpy()
             diag03 = dataframe[self.diag03_var].to_numpy()
@@ -812,6 +860,6 @@ if __name__ == "__main__":
     current_date = ['20190902']
     y = datalogger2_level1a(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    #for x in range(1, 6):
-    x = 5
-    y.retrieve_datalogger2_level1adata()
+    for x in range(4, 5):
+        #x = 1
+        y.retrieve_datalogger2_level1adata(x)

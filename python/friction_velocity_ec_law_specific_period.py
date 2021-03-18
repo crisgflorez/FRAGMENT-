@@ -29,7 +29,7 @@ def data_choice():
         instrument = '/2dsonics/'
         # List of variables: t, p015, battan, tan, battlog, tlog, rswin, rswout, trad, rlwin, radout, prec, t005, rh005,  wspd, sdir,  smcv, smch1, smch2,
         lev = '/lev1b'
-        path = "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES" + lev + instrument + nc_name + '.nc'
+        path = "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized" + lev + instrument + nc_name + '.nc'
 
     else:
         Freq='20L' #every 0.02 seconds
@@ -38,7 +38,7 @@ def data_choice():
         instrument = '/3dsonics/'
         # List of variables: u, v, w, tson, diag
         lev = '/lev1a'
-        path = "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES" + lev + instrument + nc_name + '.nc'
+        path = "/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized" + lev + instrument + nc_name + '.nc'
     return path, Freq
 
 
@@ -568,7 +568,7 @@ def wind_profile():
 
 ########################################################################################################
 # daily plot x==1; monthly plot x==2; hourly plot x==3
-x = 1
+x = 2
 
 # Select observations between two datetimes
 #datalogger8=datalogger1.loc['2019-09-08 00:00:00':'2019-09-09 00:00:00']
@@ -847,7 +847,7 @@ def plot_sdir(sdir_mean):
     plt.grid(b=True, which='minor', color='grey', linestyle='--')
     ax3.yaxis.set_minor_locator(AutoMinorLocator())
     plt.xticks(rotation=30)
-    ax3.set_xlim(sonics3d_avg15min.index[0], sonics3d_avg15min.index[len(sonics3d_avg15min.index)-1])
+    ax3.set_xlim(sdir_mean.index[0], sdir_mean.index[len(sdir_mean.index)-1])
     ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
@@ -907,6 +907,83 @@ def plot_friction_velocity(friction_velocity_ECandLW):
     ax2.set_ylabel('Friction velocity (km/h)',fontsize=16)
     plt.tight_layout()
     fig.set_size_inches(16, 10)
+
+def plot_friction_velocity_ec_law(u_ec,u_law):
+
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #plt.scatter(datalogger1.index, datalogger1['w01'], label='w01 at 1m', marker='.',s=2)
+    plt.plot(u_ec.index, u_ec, '.-', markersize=2, color='red', label='u*_eddy_cov')
+    plt.plot(u_law.index, u_law, '.-', markersize=2, color='blue',label='u*_law_wall')
+    #plt.plot(friction_velocity_EC.index, friction_velocity_EC['u*_3m_surf'], '.-', markersize=2, label='u*_3m_surf')
+    #plt.ylim(-10, 10) #the maximum is around 27m/s
+    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=13)
+    # plt.title('Info')
+    plt.ylabel('Friction velocity (m/s)',fontsize=16)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.xticks(rotation=30)
+    ax3.set_xlim(u_ec.index[0], u_ec.index[len(u_ec.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
+
+
+u_star_nan=u_star_3m
+u_star_nan.iloc[indices]=np.nan
+indices = list(np.where(u_star_3m.isna()[0]))
+ind=u_star_3m.index[np.where(np.isnan(u_star_3m))[0]]
+
+
+def plot_correlation(dataframe_fidas1,dataframe_fidas2,name_var,label_varx, label_vary, units_var,path_folder,name_plot):
+    #len_dataframe1=len(dataframe_fidas1)
+    #len_dataframe2=len(dataframe_fidas2)
+    #if (len_dataframe1!=len_dataframe2) & (len_dataframe1>len_dataframe2):
+    #    dataframe_fidas1=dataframe_fidas1[0:len_dataframe2]
+    #elif (len_dataframe1!=len_dataframe2) & (len_dataframe2>len_dataframe1):
+    #    dataframe_fidas2 = dataframe_fidas2[0:len_dataframe1]
+    fig, ax3 = plt.subplots()
+    # ax1=plt.subplot(4, 3, 2)
+    #plt.scatter(sdir_mean['sdir008'], sdir_mean['sdir01'], marker='.',s=5)
+    #plt.scatter(sdir_mean['sdir008'], sdir_mean['sdir02'],  marker='.',s=5)
+    #plt.scatter(sdir_mean['sdir01'], sdir_mean['sdir02'],  marker='.',s=5)
+    #plt.scatter(sdir_mean['sdir01'], sdir_mean['sdir03'],  marker='.',s=5)
+
+    plt.scatter(dataframe_fidas1, dataframe_fidas2, marker='.',s=5)
+    #We delete nan values because if not we can't apply linear regression
+    dataframe_fidas1 = dataframe_fidas1.dropna()
+    dataframe_fidas2 = dataframe_fidas2.dropna()
+
+    model = LinearRegression().fit(np.array(dataframe_fidas1).reshape((-1, 1)),
+                                   dataframe_fidas2)
+    intercept = model.intercept_  # intercept
+    slope = (model.coef_).item()  # slope
+    corr, _ = pearsonr(dataframe_fidas1, dataframe_fidas2)
+    # plot regression line
+    plt.plot(dataframe_fidas1, slope * dataframe_fidas1 + intercept, color='brown', linewidth=2)
+
+    # regression equations
+    plt.text(dataframe_fidas2.min(),dataframe_fidas2.max(), 'y={:.2f}*x+{:.2f}  R={:.2f}'.format(slope, intercept, corr), color='brown', fontweight='bold',
+             size=25)
+    #dataframe_fidas1[0], dataframe_fidas2[-1]
+    #plt.ylim(0, 360)
+    #plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=32)
+    plt.title('Correlation')
+    plt.ylabel((label_vary + units_var),fontsize=32)
+    plt.xlabel((label_varx + units_var),fontsize=32)
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    #plt.tight_layout()
+    fig.set_size_inches(16, 10)
+    fig.savefig(path_folder + name_plot)
+
 
 def plot_psi_m(psi_m):
 
@@ -1000,9 +1077,9 @@ def plot_windsonic(datalogger1):
     # ax1=plt.subplot(4, 3, 2)
     plt.plot(datalogger1.index, datalogger1['wspd004'], label='wspd (2d) at 0.4m', color=(252/255, 209/255, 197/255))
     plt.plot(datalogger1.index, datalogger1['wspd008'], label='wspd (2d) at 0.8m', color=(112/255, 160/255, 205/255))
-    plt.plot(datalogger1.index, datalogger1['wspd01'], label='wspd (3d) at 1m', color=(196/255, 121/255, 0/255))
+    #plt.plot(datalogger1.index, datalogger1['wspd01'], label='wspd (3d) at 1m', color=(196/255, 121/255, 0/255))
     plt.plot(datalogger1.index, datalogger1['wspd02'], label='wspd (2d) at 2m', color=(178/255, 178/255, 178/255))
-    plt.plot(datalogger1.index, datalogger1['wspd03'], label='wspd (3d) at 3m', color=(0/255, 52/255, 102/255))
+    #plt.plot(datalogger1.index, datalogger1['wspd03'], label='wspd (3d) at 3m', color=(0/255, 52/255, 102/255))
     plt.plot(datalogger1.index, datalogger1['wspd05'], label='wspd (2d) at 5m', color=(128/255, 205/255, 193/255))
     plt.plot(datalogger1.index, datalogger1['wspd10'], label='wspd (2d) at 10m', color=(153/255, 0/255, 2/255))
     d = datalogger1.index.values

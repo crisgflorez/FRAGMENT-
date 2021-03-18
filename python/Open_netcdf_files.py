@@ -282,8 +282,8 @@ def open_datalogger_netcdf(path, Freq, dat_nb):
 
     for ncvar_name in f.variables:
         # List of name, units and shape of the variables in the netcdf file
-        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
-
+        #print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+        print(ncvar_name, f.variables[ncvar_name].shape)
 
     #Saving the metadata of time
     time_metadata = f.variables['time']

@@ -131,7 +131,7 @@ datalogger1[datalogger1['RH'] < 0]
 datalogger2[datalogger2.isnull()]
 datalogger1[datalogger1.isin([datalogger1['RH'] < 0])].stack()
 
-from windrose import WindroseAxes
+from mywindrose import WindroseAxes
 from matplotlib import pyplot as plt
 import matplotlib.cm as cm
 import numpy as np

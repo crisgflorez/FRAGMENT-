@@ -61,8 +61,8 @@ def type_plot(x):
 
 ############## NETCDF FILES FIDAS1_UPPER AND FIDAS2_LOWER ################################
 #Specify the path of the file that you want to open
-path_lower= ['/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc', '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
-path_upper= ['/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc', '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
+path_lower= ['/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc', '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
+path_upper= ['/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc', '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
 psd_dataframe_upper = pd.DataFrame()
 psd_dataframe_lower = pd.DataFrame()
 
@@ -167,9 +167,9 @@ def plot_total_nb_and_mass_concent_two_heights(psd_dataframe_upper, psd_datafram
 ############## NETCDF FILES FRICTION VELOCITY AND L AT 3M ################################
 ###We load friction velocity data
 #Specify the path of the file that you want to open
-path_u='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/friction_vel/u_star_3m.nc'
-path_L_3m='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/friction_vel/L_3m_new_filter.nc'
-path_L_1m='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/friction_vel/L_1m_new_filter.nc'
+path_u='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_3m.nc'
+path_L_3m='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_3m_new_filter.nc'
+path_L_1m='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_1m_new_filter.nc'
 u_star_3m = open_friction_vel_netcdf(path_u)
 L_3m = open_friction_vel_netcdf(path_L_3m)
 L_1m = open_friction_vel_netcdf(path_L_1m)
@@ -878,8 +878,7 @@ def plot_PSD_together_upper_lower():
     fig2.savefig(path_folder + name)
 
 
-def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_threshold_avg_dlogd_morning,psd_lower_above_threshold_median_dlogd_morning,psd_lower_above_threshold_avg_dlogd_haboob, psd_lower_above_threshold_median_dlogd_haboob, psd_lower_above_threshold_avg_dlogd_norm_morning,psd_lower_above_threshold_median_dlogd_norm_morning,psd_lower_above_threshold_avg_dlogd_norm_haboob,psd_lower_above_threshold_median_dlogd_norm_haboob,psd_lower_mass_above_threshold_avg_dlogd_morning,psd_lower_mass_above_threshold_median_dlogd_morning,psd_lower_mass_above_threshold_avg_dlogd_haboob, psd_lower_mass_above_threshold_median_dlogd_haboob, psd_lower_mass_above_threshold_avg_dlogd_norm_morning,psd_lower_mass_above_threshold_median_dlogd_norm_morning,psd_lower_mass_above_threshold_avg_dlogd_norm_haboob,psd_lower_mass_above_threshold_median_dlogd_norm_haboob ):
-
+def plot_PSD_together_upper_lower_6thsept_mean_median():
     fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
 
     # Subplot particles
@@ -907,6 +906,7 @@ def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax1.set_ylabel('dN/dlogd (m⁻³)', fontsize=18)
     ax1.set_ylim(bottom=1* pow(10, 3), top=4* pow(10, 8))
+    ax1.set_xlim(bottom=0.1, top=7)
     #ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=16)
     ax1.grid(b=True, which='major', color='k', linestyle='-')
@@ -940,6 +940,7 @@ def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax2.set_ylabel('Norm. dN/dlogd', fontsize=18)
+    ax1.set_xlim(bottom=0.1, top=7)
     ax2.set_ylim(bottom=1* pow(10, -5),top=0.2)
     #ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=16)
@@ -975,6 +976,7 @@ def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=18)
     ax3.set_ylim(bottom=1* pow(10, -2), top=50* pow(10, 3))
+    ax1.set_xlim(bottom=0.1, top=7)
     ax3.set_xlabel('Mean diameter (µm)', fontsize=18)
     plt.rc('ytick', labelsize=16)
     ax3.grid(b=True, which='major', color='k', linestyle='-')
@@ -1008,6 +1010,7 @@ def plot_PSD_together_upper_lower_6thsept_mean_median(diameters,psd_lower_above_
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     ax4.legend(framealpha=1, frameon=True, fontsize=14, markerscale=2, loc='best')
     ax4.set_ylim(bottom=0.5* pow(10, -6), top=9* pow(10, -2))
+    ax1.set_xlim(bottom=0.1, top=7)
     ax4.set_ylabel('Norm. dM/dlogd', fontsize=18)
     # ax1.set_ylim(bottom=0, top = 13)
     ax4.set_xlabel('Mean diameter (µm)', fontsize=18)

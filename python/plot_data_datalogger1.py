@@ -9,8 +9,8 @@ import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 import numpy as np
 import matplotlib.cm as cm
-from windrose import WindroseAxes
-from windrose import WindAxes
+from mywindrose import WindroseAxes
+from mywindrose import WindAxes
 
 ########################################################################################################
 # daily plot x==1; monthly plot x==2; hourly plot x==3

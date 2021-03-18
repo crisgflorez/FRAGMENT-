@@ -8,6 +8,25 @@ from sklearn.linear_model import LinearRegression
 from scipy.stats import pearsonr
 import pandas as pd
 import math
+from datetime import datetime
+rang = 1   # rang==1 means range 0.4-40 microns /// rang==0 means range 0.1-18 microns
+path_dia_fidas1_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas1/hdf5/060221_F1_UP.h5'
+path_dia_fidas2_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas2/hdf5/060221_F2_DOWN.h5'
+path_dia_welas_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/promo/hdf5/060221_PROMO.h5'
+
+path_fidas1_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10075_2020_01_30_fidas1_exported.xlsx'
+path_fidas2_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10076_2020_01_30_fidas2_exported.xlsx'
+path_welas_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_7214_2020_01_30_promo_exported.xlsx'
+
+path_fidas1_promo_PM_classic = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10075_2021_02_06_fidas1_PM_classic_exported.xlsx'
+path_fidas1_promo_PM_ambient = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10075_2020_01_30_fidas1_PM_ambient_exported.xlsx'
+path_fidas2_promo_PM_classic = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10076_2021_02_06_fidas2_PM_classic_exported.xlsx'
+path_fidas2_promo_PM_ambient = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10076_2020_01_30_fidas2_PM_ambient_exported.xlsx'
+
+path_welas_promo_PM_ambient = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_7214_2020_01_30_promo_PM_ambient_exported.xlsx'
+
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/fidas_comparation_plots/30jan2020/'
+day_name = '30'
 
 #Function to transform PSD from particles to mass
 def PSD_in_mass(psd_dataframe, diameters,nb_channels):
@@ -391,17 +410,14 @@ def plot_PSD_psd_avg_dlogd_upper_lower(diameters, psd_upper_above_threshold_avg_
 
 ################### HDF5 FILES ##############################
 ### Fidas 1 data HDF5
-path_dia_fidas1_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas1/hdf5/201220_F1_UP.h5'
 status_and_op_values_fidas1_hdf5, meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5 = read_hdf5_fidas(path_dia_fidas1_hdf5)
 
 #diameters_fidas1.to_excel('/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/diameters_fidas_range1.xlsx', na_rep="nan")
 
 ### Fidas 2 data HDF5
-path_dia_fidas2_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas2/hdf5/201220_F2_DOWN.h5'
 status_and_op_values_fidas2_hdf5, meteo_values_fidas2_hdf5, psd_fidas2_hdf5, PM_values_fidas2_hdf5, diameters_fidas2_hdf5 = read_hdf5_fidas(path_dia_fidas2_hdf5)
 
 ### welas data HDF5
-path_dia_welas_hdf5 = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/promo/hdf5/201220_PROMO.h5'
 TCP_values_promo_hdf5, psd_welas_hdf5, diameters_welas_hdf5 = read_hdf5_promo(path_dia_welas_hdf5)
 
 #We convert PSD to mass
@@ -452,11 +468,9 @@ def extract_diameters_promo_files(path, instrument, rang):
 
     return diameters_fidas1_promo
 
-path_fidas = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10075_2020_12_20_fidas1_exported.xlsx'
-path_welas = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_7214_2020_12_20_promo_exported.xlsx'
 
-diameters_fidas1_promo = extract_diameters_promo_files(path_fidas,'fidas', rang=0)
-diameters_welas_promo = extract_diameters_promo_files(path_welas,'welas', '')
+diameters_fidas1_promo = extract_diameters_promo_files(path_fidas1_promo,'fidas', rang)
+diameters_welas_promo = extract_diameters_promo_files(path_welas_promo,'welas', '')
 
 def read_promo_files_extracted(path,diameters,instrument,rang):
     #instrument= fidas or instrument=welas
@@ -514,20 +528,59 @@ def read_promo_files_extracted(path,diameters,instrument,rang):
     return fidas1_promo
 
 
-path_fidas1_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10075_2020_12_20_fidas1_exported.xlsx'
-psd_fidas1_promo = read_promo_files_extracted(path_fidas1_promo,diameters_fidas1_promo,'fidas',rang=0)
+def read_promo_files_PM_extracted(path,instrument, PM_type):
+    #instrument= fidas or instrument=welas
+    #For fidas there are two ranges, for welas only one
+    if instrument == 'fidas':
+        fidas1_promo = pd.read_excel(path, header=0, skiprows=[0, 1, 2, 3], parse_dates=[['date end', 'time end']])
+        fidas1_promo.rename(columns={'date end_time end': 'Date'},inplace=True)  # change the name of the columns
+        cols_drop=list(range(1,4))
+        fidas1_promo.drop(fidas1_promo.iloc[:, cols_drop], axis=1, inplace=True)  # Delete first three columns
+        fidas1_promo = fidas1_promo[:-6] #Delete last row of the daily file whose timestamp is 11:59:00PM
+        fidas1_promo.Date = fidas1_promo.Date.map(lambda x: x.replace('00:00:00', ''))
+        fidas1_promo.Date = fidas1_promo.Date.apply(lambda x: datetime.strptime(x, '%Y-%m-%d %H:%M:%S'))
+        fidas1_promo.set_index('Date', inplace=True)  # set column 'date' to index
+        if PM_type == 'ambient':
+            fidas1_promo.columns = ['PM1_ambient','PM2.5_ambient','PM4_ambient','PM10_ambient']
+        if PM_type == 'classic':
+            fidas1_promo.columns = ['PM1_classic','PM2.5_classic','PM4_classic','PM10_classic']
+
+    if instrument == 'welas':
+        fidas1_promo = pd.read_excel(path, header=0, skiprows=[0, 1, 2, 3], parse_dates=[['date end', 'time end']])
+        fidas1_promo.rename(columns={'date end_time end': 'Date'},inplace=True)  # change the name of the columns
+        cols_drop=list(range(1,4))
+        fidas1_promo.drop(fidas1_promo.iloc[:, cols_drop], axis=1, inplace=True)  # Delete first three columns
+        fidas1_promo = fidas1_promo[:-6] #Delete last row of the daily file whose timestamp is 11:59:00PM
+        fidas1_promo.Date = fidas1_promo.Date.map(lambda x: x.replace('00:00:00', ''))
+        fidas1_promo.Date = fidas1_promo.Date.apply(lambda x: datetime.strptime(x, '%Y-%m-%d %H:%M:%S'))
+        fidas1_promo.set_index('Date', inplace=True)  # set column 'date' to index
+        if PM_type == 'ambient':
+            fidas1_promo.columns = ['PM1_ambient','PM2.5_ambient','PM4_ambient','PM10_ambient']
+        if PM_type == 'classic':
+            fidas1_promo.columns = ['PM1_classic','PM2.5_classic','PM4_classic','PM10_classic']
+
+    return fidas1_promo
+
+psd_fidas1_promo = read_promo_files_extracted(path_fidas1_promo,diameters_fidas1_promo,'fidas',rang)
 nb_int_fidas = psd_fidas1_promo.shape[1]
 psd_fidas1_promo['Cn'] = psd_fidas1_promo.iloc[:, 0:nb_int_fidas].sum(axis=1)
 
-path_fidas2_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_10076_2020_12_20_fidas2_exported.xlsx'
-psd_fidas2_promo = read_promo_files_extracted(path_fidas2_promo,diameters_fidas1_promo,'fidas',rang=0)
+
+psd_fidas2_promo = read_promo_files_extracted(path_fidas2_promo,diameters_fidas1_promo,'fidas',rang)
 psd_fidas2_promo['Cn'] = psd_fidas2_promo.iloc[:, 0:nb_int_fidas].sum(axis=1)
 
-path_welas_promo = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/Data_exported_PDAnalyze/DATA_auto_7214_2020_12_20_promo_exported.xlsx'
+
 psd_welas_promo = read_promo_files_extracted(path_welas_promo,diameters_welas_promo,'welas','')
 nb_int_welas = psd_welas_promo.shape[1]
 psd_welas_promo['Cn'] = psd_welas_promo.iloc[:, 0:nb_int_welas].sum(axis=1)
 
+
+PM_values_fidas1_promo_ambient =read_promo_files_PM_extracted(path_fidas1_promo_PM_ambient,'fidas', 'ambient')
+PM_values_fidas1_promo_classic =read_promo_files_PM_extracted(path_fidas1_promo_PM_classic,'fidas', 'classic')
+PM_values_fidas2_promo_ambient =read_promo_files_PM_extracted(path_fidas2_promo_PM_ambient,'fidas', 'ambient')
+PM_values_fidas2_promo_classic =read_promo_files_PM_extracted(path_fidas2_promo_PM_classic,'fidas', 'classic')
+
+PM_values_welas_promo_ambient =read_promo_files_PM_extracted(path_welas_promo_PM_ambient,'welas', 'ambient')
 
 #We convert PSD to mass
 
@@ -536,8 +589,8 @@ psd_mass_fidas2_promo = PSD_in_mass(psd_fidas2_promo, diameters_fidas1_promo, nb
 psd_mass_welas_promo = PSD_in_mass(psd_welas_promo, diameters_welas_promo, nb_int_welas)
 
 #We calculate dlogd for promo files
-dlogd_fidas_promo = [(math.log(diameters_fidas1_promo.diam_max[idx]* pow(10, -6)) - math.log(diameters_fidas1_promo.diam_min[idx]* pow(10, -6))) for idx in range(len(diameters_fidas1_promo))]
-dlogd_welas_promo = [(math.log(diameters_welas_promo.diam_max[idx]* pow(10, -6)) - math.log(diameters_welas_promo.diam_min[idx]* pow(10, -6))) for idx in range(len(diameters_welas_promo))]
+dlogd_fidas_promo = [(math.log(diameters_fidas1_promo.diam_max[idx] * pow(10, -6)) - math.log(diameters_fidas1_promo.diam_min[idx] * pow(10, -6))) for idx in range(len(diameters_fidas1_promo))]
+dlogd_welas_promo = [(math.log(diameters_welas_promo.diam_max[idx] * pow(10, -6)) - math.log(diameters_welas_promo.diam_min[idx] * pow(10, -6))) for idx in range(len(diameters_welas_promo))]
 
 
 #We calculate mean PSD for promo files
@@ -554,81 +607,130 @@ psd_mass_welas_avg_dlogd_promo, psd_mass_welas_avg_dlogd_norm_promo = PSD_mean(p
 
 
 #######################       AVERAGES TO COMPARE HDF5 AND PROMO FILES        ##############################
-psd_fidas1_avg1min_hdf5 = psd_fidas1_hdf5.resample('60s', label='left', base=40).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_fidas1_avg1min_hdf5 = psd_fidas1_hdf5.resample('60s', label='left', base=18).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_fidas1_avg1min_hdf5 = psd_fidas1_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
-psd_mass_fidas1_avg1min_hdf5 = psd_mass_fidas1_hdf5.resample('60s', label='left', base=40).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_mass_fidas1_avg1min_hdf5 = psd_mass_fidas1_hdf5.resample('60s', label='left', base=18).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_mass_fidas1_avg1min_hdf5 = psd_mass_fidas1_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
 
-psd_fidas2_avg1min_hdf5 = psd_fidas2_hdf5.resample('60s', label='left', base=51).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_fidas2_avg1min_hdf5 = psd_fidas2_hdf5.resample('60s', label='left', base=23).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_fidas2_avg1min_hdf5 = psd_fidas2_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
-psd_mass_fidas2_avg1min_hdf5 = psd_mass_fidas2_hdf5.resample('60s', label='left', base=51).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_mass_fidas2_avg1min_hdf5 = psd_mass_fidas2_hdf5.resample('60s', label='left', base=23).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_mass_fidas2_avg1min_hdf5 = psd_mass_fidas2_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
 
-psd_welas_avg1min_hdf5 = psd_welas_hdf5.resample('60s', label='left', base=17).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_welas_avg1min_hdf5 = psd_welas_hdf5.resample('60s', label='left', base=6).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_welas_avg1min_hdf5 = psd_welas_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
-psd_mass_welas_avg1min_hdf5 = psd_mass_welas_hdf5.resample('60s', label='left', base=17).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
+psd_mass_welas_avg1min_hdf5 = psd_mass_welas_hdf5.resample('60s', label='left', base=6).mean()  #TAKE CARE!!! In this case label='left' to agree with .promo files. This is not common in my scripts!
 psd_mass_welas_avg1min_hdf5 = psd_mass_welas_avg1min_hdf5.iloc[1:-1,:] #We remove first and last value to agree with .promo file
 
+PM_values_fidas1_avg1min_hdf5 = PM_values_fidas1_hdf5.resample('60s', label='right', base=19).mean()  #TAKE CARE!!! In this case label='right' because for PM values timestamp is the end time
+PM_values_fidas2_avg1min_hdf5 = PM_values_fidas2_hdf5.resample('60s', label='right', base=23).mean()  #TAKE CARE!!! In this case label='right' because for PM values timestamp is the end time
+
+PM_values_fidas1_avg5min_promo = PM_values_fidas1_promo_ambient.resample('300s', label='right', base=19).mean()  #TAKE CARE!!! In this case label='right' because for PM values timestamp is the end time
+PM_values_fidas2_avg5min_promo = PM_values_fidas2_promo_ambient.resample('300s', label='right', base=23).mean()  #TAKE CARE!!! In this case label='right' because for PM values timestamp is the end time
 
 
+PM_values_fidas1_promo_ambient.PM1_ambient = pd.to_numeric(PM_values_fidas1_promo_ambient.PM1_ambient)
+PM_values_fidas1_promo_ambient['PM2.5_ambient'] = pd.to_numeric(PM_values_fidas1_promo_ambient['PM2.5_ambient'])
+PM_values_fidas1_promo_ambient['PM4_ambient'] = pd.to_numeric(PM_values_fidas1_promo_ambient['PM4_ambient'])
+PM_values_fidas1_promo_ambient['PM10_ambient'] = pd.to_numeric(PM_values_fidas1_promo_ambient['PM10_ambient'])
 
-path_folder = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/fidas_comparation_plots/20dec2020_rep/'
-day_name= '20'
+
+def plot_PM_values(dataframe1,dataframe2,dataframe3,name_var1,name_var2,name_var3,units_var,x):
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    hours, dateFmt, xlocator = type_plot(x)
+    fig, ax3 = plt.subplots()
+    plt.plot(dataframe1.index, (dataframe1[name_var1]), '.-', markersize=2, label=(name_var1), color='red')
+    plt.plot(dataframe2.index, dataframe2[name_var2], '.-', markersize=2, label=(name_var2), color='blue')
+    plt.plot(dataframe3.index, dataframe3[name_var3], '.-', markersize=2, label=(name_var3), color='pink')
+    ax3.legend(framealpha=1, frameon=True, fontsize=13, markerscale=2, loc='best')
+    ax3.set_ylabel((name_var1+units_var), fontsize=20)
+    plt.rc('ytick', labelsize=16)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.tick_params(axis='x', labelsize=16)
+
+def plot_PM_values_ambient(dataframe1,dataframe2,dataframe3,name_var1,units_var,x):
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    hours, dateFmt, xlocator = type_plot(x)
+    fig, ax3 = plt.subplots()
+    plt.plot(dataframe1.index, (dataframe1[name_var1]), '.-', markersize=2, label=(name_var1+'_fidas1'), color='red')
+    plt.plot(dataframe2.index, (dataframe2[name_var1]), '.-', markersize=2, label=(name_var1+'_fidas2'), color='blue')
+    plt.plot(dataframe3.index, (dataframe3[name_var1]), '.-', markersize=2, label=(name_var1+'_welas'), color='grey')
+    ax3.legend(framealpha=1, frameon=True, fontsize=13, markerscale=2, loc='best')
+    ax3.set_ylabel((name_var1+units_var), fontsize=20)
+    plt.rc('ytick', labelsize=16)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.tick_params(axis='x', labelsize=16)
+
+plot_PM_values_ambient(PM_values_fidas1_promo_ambient,PM_values_fidas2_promo_ambient,PM_values_welas_promo_ambient,'PM1_ambient','µg/m³',1)
+plot_PM_values_ambient(PM_values_fidas1_promo_ambient,PM_values_fidas2_promo_ambient,PM_values_welas_promo_ambient,'PM2.5_ambient','µg/m³',1)
+plot_PM_values_ambient(PM_values_fidas1_promo_ambient,PM_values_fidas2_promo_ambient,PM_values_welas_promo_ambient,'PM4_ambient','µg/m³',1)
+plot_PM_values_ambient(PM_values_fidas1_promo_ambient,PM_values_fidas2_promo_ambient,PM_values_welas_promo_ambient,'PM10_ambient','µg/m³',1)
+
+plot_PM_values(PM_values_fidas1_avg1min_hdf5,PM_values_fidas1_promo_ambient,PM_values_fidas1_promo_classic,'PM1','PM1_ambient','PM1_classic','µg/m³',1)
+plot_PM_values(PM_values_fidas1_avg1min_hdf5,PM_values_fidas1_promo_ambient,PM_values_fidas1_promo_classic,'PM2.5','PM2.5_ambient','PM2.5_classic','µg/m³',1)
+
 
 #####Cn plots between fidas and between hdf5 and promo files in Particles/cm³
-plot_variables(psd_fidas1_avg1min_hdf5,psd_fidas1_promo,'Cn','(cm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas1_promo',path_folder,'Cn_particles_fidas1_promo_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_fidas1_avg1min_hdf5,psd_fidas1_promo,'Cn','Cn_Fidas1_avg1min_hdf5','Cn_Fidas1_promo','(cm⁻3)',path_folder,'Cn_particles_fidas1_promo_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_fidas1_avg1min_hdf5,psd_fidas1_promo,'Cn','(cm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas1_promo',path_folder,'Cn_particles_fidas1_promo_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_fidas1_avg1min_hdf5,psd_fidas1_promo,'Cn','Cn_Fidas1_avg1min_hdf5','Cn_Fidas1_promo','(cm⁻3)',path_folder,'Cn_particles_fidas1_promo_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_fidas2_avg1min_hdf5,psd_fidas2_promo,'Cn','(cm⁻3)',1, '_Fidas2_avg1min_hdf5', '_Fidas2_promo',path_folder,'Cn_particles_fidas2_promo_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_fidas2_avg1min_hdf5,psd_fidas2_promo,'Cn','Cn_Fidas2_avg1min_hdf5','Cn_Fidas2_promo','(cm⁻3)',path_folder,'Cn_particles_fidas2_promo_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_fidas2_avg1min_hdf5,psd_fidas2_promo,'Cn','(cm⁻3)',1, '_Fidas2_avg1min_hdf5', '_Fidas2_promo',path_folder,'Cn_particles_fidas2_promo_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_fidas2_avg1min_hdf5,psd_fidas2_promo,'Cn','Cn_Fidas2_avg1min_hdf5','Cn_Fidas2_promo','(cm⁻3)',path_folder,'Cn_particles_fidas2_promo_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_fidas1_avg1min_hdf5,psd_fidas2_avg1min_hdf5,'Cn','(cm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas2_avg1min_hdf5',path_folder,'Cn_particles_hdf5_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_fidas1_avg1min_hdf5,psd_fidas2_avg1min_hdf5,'Cn','Cn_Fidas1_avg1min_hdf5','Cn_Fidas2_avg1min_hdf5','(cm⁻3)',path_folder,'Cn_particles_hdf5_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_fidas1_avg1min_hdf5,psd_fidas2_avg1min_hdf5,'Cn','(cm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas2_avg1min_hdf5',path_folder,'Cn_particles_hdf5_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_fidas1_avg1min_hdf5,psd_fidas2_avg1min_hdf5,'Cn','Cn_Fidas1_avg1min_hdf5','Cn_Fidas2_avg1min_hdf5','(cm⁻3)',path_folder,'Cn_particles_hdf5_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_fidas1_promo,psd_fidas2_promo,'Cn','(cm⁻3)',1, '_Fidas1_promo', '_Fidas2_promo',path_folder,'Cn_particles_promo_vs_promo_'+ day_name+'jan2021.png')
-plot_correlation(psd_fidas1_promo,psd_fidas2_promo,'Cn','Cn_Fidas1_promo','Cn_Fidas2_promo','(cm⁻3)',path_folder,'Cn_particles_promo_vs_promo_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_fidas1_promo,psd_fidas2_promo,'Cn','(cm⁻3)',1, '_Fidas1_promo', '_Fidas2_promo',path_folder,'Cn_particles_promo_vs_promo_'+ day_name+'feb2021.png')
+plot_correlation(psd_fidas1_promo,psd_fidas2_promo,'Cn','Cn_Fidas1_promo','Cn_Fidas2_promo','(cm⁻3)',path_folder,'Cn_particles_promo_vs_promo_corr_'+ day_name+'feb2021.png')
 
 #####Cn plots between fidas and between hdf5 and promo files in microgram/m³
-plot_variables(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas1_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas1_promo',path_folder,'Cn_mass_fidas1_promo_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas1_promo,'Cn_mass','Cn_Fidas1_avg1min_hdf5','Cn_Fidas1_promo','(μgm⁻3)',path_folder,'Cn_mass_fidas1_promo_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas1_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas1_promo',path_folder,'Cn_mass_fidas1_promo_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas1_promo,'Cn_mass','Cn_Fidas1_avg1min_hdf5','Cn_Fidas1_promo','(μgm⁻3)',path_folder,'Cn_mass_fidas1_promo_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_mass_fidas2_avg1min_hdf5,psd_mass_fidas2_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas2_avg1min_hdf5', '_Fidas2_promo',path_folder,'Cn_mass_fidas2_promo_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_mass_fidas2_avg1min_hdf5,psd_mass_fidas2_promo,'Cn_mass','Cn_Fidas2_avg1min_hdf5','Cn_Fidas2_promo','(μgm⁻3)',path_folder,'Cn_mass_fidas2_promo_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_mass_fidas2_avg1min_hdf5,psd_mass_fidas2_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas2_avg1min_hdf5', '_Fidas2_promo',path_folder,'Cn_mass_fidas2_promo_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_mass_fidas2_avg1min_hdf5,psd_mass_fidas2_promo,'Cn_mass','Cn_Fidas2_avg1min_hdf5','Cn_Fidas2_promo','(μgm⁻3)',path_folder,'Cn_mass_fidas2_promo_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas2_avg1min_hdf5,'Cn_mass','(μgm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas2_avg1min_hdf5',path_folder,'Cn_mass_hdf5_vs_hdf5_'+ day_name+'jan2021.png')
-plot_correlation(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas2_avg1min_hdf5,'Cn_mass','Cn_Fidas1_avg1min_hdf5','Cn_Fidas2_avg1min_hdf5','(μgm⁻3)',path_folder,'Cn_mass_hdf5_vs_hdf5_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas2_avg1min_hdf5,'Cn_mass','(μgm⁻3)',1, '_Fidas1_avg1min_hdf5', '_Fidas2_avg1min_hdf5',path_folder,'Cn_mass_hdf5_vs_hdf5_'+ day_name+'feb2021.png')
+plot_correlation(psd_mass_fidas1_avg1min_hdf5,psd_mass_fidas2_avg1min_hdf5,'Cn_mass','Cn_Fidas1_avg1min_hdf5','Cn_Fidas2_avg1min_hdf5','(μgm⁻3)',path_folder,'Cn_mass_hdf5_vs_hdf5_corr_'+ day_name+'feb2021.png')
 
-plot_variables(psd_mass_fidas1_promo,psd_mass_fidas2_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas1_promo', '_Fidas2_promo',path_folder,'Cn_mass_promo_vs_promo_'+ day_name+'jan2021.png')
-plot_correlation(psd_mass_fidas1_promo,psd_mass_fidas2_promo,'Cn_mass','Cn_Fidas1_promo','Cn_Fidas2_promo','(μgm⁻3)',path_folder,'Cn_mass_promo_vs_promo_corr_'+ day_name+'jan2021.png')
+plot_variables(psd_mass_fidas1_promo,psd_mass_fidas2_promo,'Cn_mass','(μgm⁻3)',1, '_Fidas1_promo', '_Fidas2_promo',path_folder,'Cn_mass_promo_vs_promo_'+ day_name+'feb2021.png')
+plot_correlation(psd_mass_fidas1_promo,psd_mass_fidas2_promo,'Cn_mass','Cn_Fidas1_promo','Cn_Fidas2_promo','(μgm⁻3)',path_folder,'Cn_mass_promo_vs_promo_corr_'+ day_name+'feb2021.png')
 
 ### PSD fidas 1 hdf5 vs fidas 2 hdf5
-plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas1_hdf5','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas1_vs_fidas2_hdf5'+ day_name+'jan2021.png')
-plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas1_hdf5','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas1_vs_fidas2_hdf5'+ day_name+'jan2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas1_hdf5','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas1_vs_fidas2_hdf5'+ day_name+'feb2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas1_hdf5','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas1_vs_fidas2_hdf5'+ day_name+'feb2021.png')
 
 ### PSD fidas 1 hdf5 vs welas hdf5
-plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_welas_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_welas_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_welas_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_welas_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_welas_avg_dlogd_norm_hdf5,'Fidas1_hdf5','welas_hdf5', path_folder,'PSD_agrupation_fidas1_vs_welas_hdf5'+ day_name+'jan2021.png')
-plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_welas_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_welas_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_welas_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_welas_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_welas_avg_dlogd_norm_hdf5,'Fidas1_hdf5','welas_hdf5', path_folder,'PSD_agrupation_fidas1_vs_welas_hdf5'+ day_name+'jan2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_welas_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_welas_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_welas_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_welas_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_welas_avg_dlogd_norm_hdf5,'Fidas1_hdf5','welas_hdf5', path_folder,'PSD_agrupation_fidas1_vs_welas_hdf5'+ day_name+'feb2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_hdf5,diameters_welas_hdf5, psd_fidas1_avg_dlogd_hdf5, psd_welas_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_hdf5, psd_welas_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_welas_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_hdf5, psd_mass_welas_avg_dlogd_norm_hdf5,'Fidas1_hdf5','welas_hdf5', path_folder,'PSD_agrupation_fidas1_vs_welas_hdf5'+ day_name+'feb2021.png')
 
 ### PSD fidas 1 promo vs fidas 2 promo
-plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_fidas1_promo, psd_fidas1_avg_dlogd_promo, psd_fidas2_avg_dlogd_promo, psd_fidas1_avg_dlogd_norm_promo, psd_fidas2_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_norm_promo,'Fidas1_promo','Fidas2_promo', path_folder,'PSD_agrupation_fidas1_vs_fidas2_promo'+ day_name+'jan2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_fidas1_promo, psd_fidas1_avg_dlogd_promo, psd_fidas2_avg_dlogd_promo, psd_fidas1_avg_dlogd_norm_promo, psd_fidas2_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_norm_promo,'Fidas1_promo','Fidas2_promo', path_folder,'PSD_agrupation_fidas1_vs_fidas2_promo'+ day_name+'feb2021.png')
 
 ### PSD fidas 1 promo vs fidas 1 hdf5
-plot_PSD_together_promo_vs_hdf5(diameters_fidas1_promo,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_promo, psd_fidas1_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_promo, psd_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_norm_hdf5,'Fidas1_promo','Fidas1_hdf5', path_folder,'PSD_agrupation_fidas1_promo_vs_fidas1_hdf5'+ day_name+'jan2021.png')
+plot_PSD_together_promo_vs_hdf5(diameters_fidas1_promo,diameters_fidas1_hdf5, psd_fidas1_avg_dlogd_promo, psd_fidas1_avg_dlogd_hdf5, psd_fidas1_avg_dlogd_norm_promo, psd_fidas1_avg_dlogd_norm_hdf5, psd_mass_fidas1_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_hdf5, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_norm_hdf5,'Fidas1_promo','Fidas1_hdf5', path_folder,'PSD_agrupation_fidas1_promo_vs_fidas1_hdf5'+ day_name+'feb2021.png')
 
 ### PSD fidas 2 promo vs fidas 2 hdf5
-plot_PSD_together_promo_vs_hdf5(diameters_fidas1_promo,diameters_fidas2_hdf5, psd_fidas2_avg_dlogd_promo, psd_fidas2_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_norm_promo, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas2_promo','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas2_promo_vs_fidas2_hdf5'+ day_name+'jan2021.png')
+plot_PSD_together_promo_vs_hdf5(diameters_fidas1_promo,diameters_fidas2_hdf5, psd_fidas2_avg_dlogd_promo, psd_fidas2_avg_dlogd_hdf5, psd_fidas2_avg_dlogd_norm_promo, psd_fidas2_avg_dlogd_norm_hdf5, psd_mass_fidas2_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_hdf5, psd_mass_fidas2_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_norm_hdf5,'Fidas2_promo','Fidas2_hdf5', path_folder,'PSD_agrupation_fidas2_promo_vs_fidas2_hdf5'+ day_name+'feb2021.png')
 
 
 ### PSD fidas 1 promo vs welas promo
-plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_welas_promo,psd_fidas1_avg_dlogd_promo, psd_welas_avg_dlogd_promo, psd_fidas1_avg_dlogd_norm_promo, psd_welas_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_promo, psd_mass_welas_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_welas_avg_dlogd_norm_promo,'Fidas1_promo','Welas_promo', path_folder,'PSD_agrupation_fidas1_vs_welas_promo'+ day_name+'jan2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_welas_promo,psd_fidas1_avg_dlogd_promo, psd_welas_avg_dlogd_promo, psd_fidas1_avg_dlogd_norm_promo, psd_welas_avg_dlogd_norm_promo, psd_mass_fidas1_avg_dlogd_promo, psd_mass_welas_avg_dlogd_promo, psd_mass_fidas1_avg_dlogd_norm_promo, psd_mass_welas_avg_dlogd_norm_promo,'Fidas1_promo','Welas_promo', path_folder,'PSD_agrupation_fidas1_vs_welas_promo'+ day_name+'feb2021.png')
 
 ### PSD fidas 2 promo vs welas promo
-plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_welas_promo,psd_fidas2_avg_dlogd_promo, psd_welas_avg_dlogd_promo, psd_fidas2_avg_dlogd_norm_promo, psd_welas_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_promo, psd_mass_welas_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_norm_promo, psd_mass_welas_avg_dlogd_norm_promo,'Fidas2_promo','Welas_promo', path_folder,'PSD_agrupation_fidas2_vs_welas_promo'+ day_name+'jan2021.png')
+plot_PSD_together_upper_lower(diameters_fidas1_promo,diameters_welas_promo,psd_fidas2_avg_dlogd_promo, psd_welas_avg_dlogd_promo, psd_fidas2_avg_dlogd_norm_promo, psd_welas_avg_dlogd_norm_promo, psd_mass_fidas2_avg_dlogd_promo, psd_mass_welas_avg_dlogd_promo, psd_mass_fidas2_avg_dlogd_norm_promo, psd_mass_welas_avg_dlogd_norm_promo,'Fidas2_promo','Welas_promo', path_folder,'PSD_agrupation_fidas2_vs_welas_promo'+ day_name+'feb2021.png')
+
+### PSD welas promo vs welas hdf5
+plot_PSD_together_promo_vs_hdf5(diameters_welas_promo,diameters_welas_hdf5, psd_welas_avg_dlogd_promo, psd_welas_avg_dlogd_hdf5, psd_welas_avg_dlogd_norm_promo, psd_welas_avg_dlogd_norm_hdf5, psd_mass_welas_avg_dlogd_promo, psd_mass_welas_avg_dlogd_hdf5, psd_mass_welas_avg_dlogd_norm_promo, psd_mass_welas_avg_dlogd_norm_hdf5,'Welas_promo','Welas_hdf5', path_folder,'PSD_agrupation_welas_promo_vs_welas_hdf5'+ day_name+'feb2021.png')
 
 
 
@@ -647,15 +749,13 @@ psd_mass_fidas2_avg15min = psd_mass_fidas2.resample('15min', label='right').mean
 
 
 
-path_folder = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/fidas_comparation/26nov2020/'
-day_name= '26'
 plot_variables(meteo_values_fidas1,meteo_values_fidas2,'Temperature','(ºC)',1,path_folder,'temperature_'+ day_name+'nov2020.png')
 plot_variables(meteo_values_fidas1,meteo_values_fidas2,'Air Pressure','(hPa)',1, path_folder,'air_pressure_'+ day_name+'nov2020.png')
 plot_variables(meteo_values_fidas1,meteo_values_fidas2,'Relative Humidity','(%)',1, path_folder, 'RH_'+ day_name+'nov2020.png')
-plot_variables(PM_values_fidas1,PM_values_fidas2,'PM1 (movavg)','(μgm⁻³)',1,path_folder,'PM1movavg_'+ day_name+'nov2020.png')
-plot_variables(PM_values_fidas1,PM_values_fidas2,'PM2.5 (movavg)','(μgm⁻³)',1, path_folder,'PM2_5movavg_'+ day_name+'nov2020.png')
-plot_variables(PM_values_fidas1,PM_values_fidas2,'PM4 (movavg)','(μgm⁻³)',1, path_folder,'PM4movavg_'+ day_name+'nov2020.png')
-plot_variables(PM_values_fidas1,PM_values_fidas2,'PM10(movavg)','(μgm⁻³)',1, path_folder, 'PM10movavg_'+ day_name+'nov2020.png')
+plot_variables(PM_values_fidas1_hdf5,PM_values_fidas2_hdf5,'PM1 (movavg)','(μgm⁻³)',1,'PM1(movavg)_fidas1','PM1(movavg)_fidas2',path_folder,'PM1movavg_'+ day_name+'feb2021.png')
+plot_variables(PM_values_fidas1_hdf5,PM_values_fidas2_hdf5,'PM2.5 (movavg)','(μgm⁻³)',1,'PM2.5(movavg)_fidas1','PM2.5(movavg)_fidas2', path_folder,'PM2_5movavg_'+ day_name+'feb2021.png')
+plot_variables(PM_values_fidas1_hdf5,PM_values_fidas2_hdf5,'PM4 (movavg)','(μgm⁻³)',1, 'PM4(movavg)_fidas1','PM4(movavg)_fidas2',path_folder,'PM4movavg_'+ day_name+'feb2021.png')
+plot_variables(PM_values_fidas1_hdf5,PM_values_fidas2_hdf5,'PM10(movavg)','(μgm⁻³)',1, 'PM10(movavg)_fidas1','PM10(movavg)_fidas2',path_folder, 'PM10movavg_'+ day_name+'feb2021.png')
 plot_variables(psd_fidas1,psd_fidas2,'Cn','(cm⁻³)',1, path_folder, 'Total_cn_particles_'+ day_name+'nov2020.png')
 plot_variables(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','(μgm⁻³)',1, path_folder, 'Total_cn_mass_'+ day_name+'nov2020.png')
 

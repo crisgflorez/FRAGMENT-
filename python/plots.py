@@ -54,6 +54,31 @@ def plot_twovariables(dataframe1,dataframe2,name_var1,name_var2,units_var,x,path
     fig.set_size_inches(16, 10)
     fig.savefig(path_folder + name_plot)
 
+def plot_two_general_variables(dataframe1,name_var1,name_var2,name_var3, gen_var,path_folder,bot,top,name_plot):
+    fig, ax3 = plt.subplots()
+    #plt.scatter(L01.index, L01, label='L at 1m', marker='.',s=2, color='red')
+    #plt.scatter(L03.index, L03, label='L at 3m', marker='.',s=2, color='orange')
+    plt.plot(dataframe1[name_var1], dataframe1[name_var2], '.-', markersize=2, label=(name_var2), color='red')
+    plt.plot(dataframe1[name_var1], dataframe1[name_var3], '.-', markersize=2, label=(name_var3), color='blue')
+    #plt.plot(dataframe.index, L03, '.-', markersize=2, label='L at 3m', color='orange')
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    plt.legend(framealpha=1, frameon=True, fontsize=28, markerscale=4)
+    # plt.title('Info')
+    plt.ylabel((gen_var),fontsize=32)
+    #plt.xlabel('Time')
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_ylim(bot,top)
+    ax3.tick_params(axis='both', labelsize=32)
+    plt.xticks(rotation=30)
+    #plt.tight_layout()
+    fig.set_size_inches(16, 10)
+    fig.savefig(path_folder + name_plot)
+
+
+
+
 def plot_variables(dataframe1,name_var,units_var,x,path_folder,name_plot):
     # daily plot x==1; monthly plot x==2; hourly plot x==3
     hours, dateFmt, xlocator = type_plot(x)
