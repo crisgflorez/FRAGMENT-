@@ -7,6 +7,15 @@ import numpy as np
 import datetime
 from datetime import datetime
 from datetime import timedelta
+import matplotlib.pyplot as plt
+# fit a second degree polynomial to the economic data
+from numpy import arange
+from pandas import read_csv
+from scipy.optimize import curve_fit
+from matplotlib import pyplot
+import matplotlib.dates as md
+import matplotlib.ticker as mticker
+import matplotlib.ticker as mtick
 
 def friction_vel_calc():
 
@@ -201,7 +210,69 @@ uw.to_pickle("~/Documents/Cristina/M_HAMID/uw.pkl")
 vw.to_pickle("~/Documents/Cristina/M_HAMID/vw.pkl")
 wT.to_pickle("~/Documents/Cristina/M_HAMID/wT.pkl")
 
-L_1m = pd.read_pickle("/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/L_1m.pkl")
+L_total = pd.read_pickle("~/Documents/Cristina/M_HAMID/L_total.pkl")
+buoyancy_fluxes = pd.read_pickle("~/Documents/Cristina/M_HAMID/buoyancy_fluxes.pkl")
+uw =pd.read_pickle("~/Documents/Cristina/M_HAMID/uw.pkl")
+vw =pd.read_pickle("~/Documents/Cristina/M_HAMID/vw.pkl")
+wT =pd.read_pickle("~/Documents/Cristina/M_HAMID/wT.pkl")
+ust_law_2 =pd.read_pickle("~/Documents/Cristina/M_HAMID/ust_law_2.pkl")
+z0_law_2 =pd.read_pickle("~/Documents/Cristina/M_HAMID/z0_law_2.pkl")
+ust_law_1 =pd.read_pickle("~/Documents/Cristina/M_HAMID/ust_law_1.pkl")
+z0_law_1 =pd.read_pickle("~/Documents/Cristina/M_HAMID/z0_law_1.pkl")
+friction_velocities =pd.read_pickle("~/Documents/Cristina/M_HAMID/friction_velocities.pkl")
+
+friction_velocities['diff_3_1']=friction_velocities.u_star_3m-friction_velocities.u_star_1m
+vw['diff_3_1']=vw.v03w03-vw.v01w01
+uw['diff_3_1']=uw.u03w03-uw.u01w01
+wT['diff_3_1']=wT.w03T03-wT.w01T01
+
+Freq = '20L'
+dat_nb = 2  # dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/3dsonics/u.nc'  # Path where it is u file
+u = open_datalogger_netcdf(path, Freq, dat_nb)
+#u = u['2019-09-06 00:00:00':'2019-09-09 00:00:00']
+u = u.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+# path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/netcdf_files/v.nc'  # Path where it is v file
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/3dsonics/v.nc'  # Path where it is v file
+v = open_datalogger_netcdf(path, Freq, dat_nb)
+#v = v['2019-09-06 00:00:00':'2019-09-09 00:00:00']
+v = v.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+
+def wind_direction_3dsonics(wind_comp_daily_comp_u, wind_comp_daily_comp_v):
+    wind_dir = (np.degrees(np.arctan2(wind_comp_daily_comp_u, wind_comp_daily_comp_v)))+ 180
+    return wind_dir
+
+def mean_sdir_3dsonics(wind_comp_u, wind_comp_v):
+    #For wind direction we CAN'T apply directly the mean because we are averaging angles. That's why we first calculate the average for each wind component and then we calculate the mean wind direction
+    wind_comp_mean_u= wind_comp_u.resample('15min', label='right').mean()
+    wind_comp_mean_v= wind_comp_v.resample('15min', label='right').mean()
+    wind_dir_mean_01=wind_direction_3dsonics(wind_comp_mean_u.u01, wind_comp_mean_v.v01)
+    wind_dir_mean_03=wind_direction_3dsonics(wind_comp_mean_u.u03, wind_comp_mean_v.v03)
+    sdir_mean = pd.concat([wind_dir_mean_01,wind_dir_mean_03],axis=1)
+    sdir_mean.columns = ['sdir01','sdir03']
+    del wind_dir_mean_01, wind_dir_mean_03
+    return sdir_mean
+
+sdir_3d_avg15=mean_sdir_3dsonics(u,v)
+sdir_3d_avg15['diff_3_1']=sdir_3d_avg15.sdir03-sdir_3d_avg15.sdir01
+
+def plot_windrose(dataframe_wspd, dataframe_sdir, wspd_var, sdir_var,lab_height):
+    new_labels = ["E", "N-E", "N", "N-W", "W", "S-W", "S", "S-E"]
+    ax = WindroseAxes.from_ax(theta_labels=new_labels)
+    ax.bar(np.array(dataframe_sdir[sdir_var]),np.array(dataframe_wspd[wspd_var]), bins=[-0.4,-0.3,-0.2,-0.1,0,0.1,0.2,0.3,0.4], normed=True, opening=0.8, edgecolor='white')
+    #bins=np.arange(0, 12, 1)
+    ax.set_legend()
+    plt.setp(ax.get_legend().get_texts(), fontsize='20')  # for legend text
+    ax.set_title(lab_height, fontsize=20)
+    plt.rc('both', labelsize=12)
+
+plot_windrose(friction_velocities, sdir_3d_avg15, 'diff_3_1', 'sdir01','1m')
+
+z_L=pd.DataFrame(pd.concat([(1/(L_total.L_1m)),(3/(L_total.L_3m))],axis=1))
+z_L_positive=pd.DataFrame(z_L.iloc[np.where(z_L.L_1m>0)])
+wT_positive=wT.loc[z_L_positive.index]
 
 plt.plot(friction_velocities.index, friction_velocities.u_star_1m, label='EC_method_1m', color='red')
 plt.plot(friction_velocities.index, friction_velocities.u_star_3m, label='EC_method_3m', color='orange')
@@ -211,3 +282,40 @@ plt.plot(buoyancy_fluxes.index, -buoyancy_fluxes.buoy_01, label='EC_method_1m', 
 plt.plot(buoyancy_fluxes.index, -buoyancy_fluxes.buoy_03, label='EC_method_3m', color='orange')
 plt.plot(friction_velocities.index, friction_velocities.u_star_3m, label='EC_method_3m', color='orange')
 plt.plot(friction_velocities.index, friction_velocities.u_star_surf,label='EC_method_surf', color='blue')
+
+def plot_vars(dataframe,var1,var2,lab_var):
+    plt.figure()
+    plt.plot(dataframe.index, (dataframe[var1]), label='EC_method_1m', color='red')
+    plt.plot(dataframe.index, (dataframe[var2]), label='EC_method_3m', color='orange')
+    dateFmt = md.DateFormatter('%d%b')
+    xlocator = md.HourLocator(byhour=[12])
+    hours = md.DayLocator(interval=1)  # mark every day at 00min
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    plt.gca().set_xlim(dataframe.index[0], dataframe.index[len(dataframe.index) - 1])
+    plt.xticks(rotation=30)
+    plt.gca().xaxis.set_major_formatter(dateFmt)
+    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    plt.ylabel(lab_var, fontsize=32)
+    plt.rc('ytick', labelsize=12)
+    plt.rc('xtick', labelsize=12)
+    plt.yticks(fontsize=16)
+    plt.xticks(fontsize=16)
+    plt.legend()
+
+plot_vars(L_total,'L_1m','L_3m','L')
+plot_vars(uw,'u01w01','u03w03','u\'w\'')
+plot_vars(vw,'v01w01','v03w03','v\'w\'')
+plot_vars(wT,'w01T01','w03T03','w\'T\'')
+plot_vars(friction_velocities,'u_star_1m','u_star_3m','u*')
+
+plt.gca().set_xlim(uw.index[0], uw.index[24*4*3])
+plot_vars(L_total,'L_1m','L_3m','z/L')
+
+
+from scipy.io import savemat
+u01_dict={"u01":np.array(u.u01)}
+savemat("u01.mat", u01_dict)
+u03_dict={"u03":np.array(u.u03)}
+savemat("u03.mat", u03_dict)

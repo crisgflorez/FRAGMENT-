@@ -6,4 +6,5 @@
 *.ods
 *__pycache__*
 */.*
+*.mat
 

@@ -20,7 +20,7 @@ from Open_netcdf_files import open_datalogger_netcdf
 
 #We create a netcdf file for the whole campaign
 
-class datalogger2_level1a(object):
+class datalogger2_level1b(object):
     """ Class to format data from the campaigns in FRAGMENT """
 
     #magic method to initiate object
@@ -47,14 +47,12 @@ class datalogger2_level1a(object):
         self.v03_var = 'v03'
         self.w03_var = 'w03'
         self.tson03_var = 'tson03'
-        self.diag03_var = 'diag01'
 
         ###CSAT3B_2 1180 height:1m SDM connection
         self.u01_var = 'u01'
         self.v01_var = 'v01'
         self.w01_var = 'w01'
         self.tson01_var = 'tson01'
-        self.diag01_var = 'diag01'
 
         #Initialization of the value of each variable
         self.lon = None
@@ -64,12 +62,10 @@ class datalogger2_level1a(object):
         self.v03 = None
         self.w03 = None
         self.tson03 = None
-        self.diag03 = None
         self.u01 = None
         self.v01 = None
         self.w01 = None
         self.tson01 = None
-        self.diag01 = None
 
         self.time = None
         self.station_name = 'El_Bour'
@@ -199,30 +195,6 @@ class datalogger2_level1a(object):
                 },
                 'val': self.tson03,
             },
-            'diag01': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'Meaning_value': '1: Low Amplitude; 2: High Amplitude; 4: Tracking; 8: High Delta C; 16: Acquiring; 32: Low voltage; 64: Trigger error; 128: Internal humidity warning; 256: Memory error',
-                    'height_above_ground level': '1 m',
-                    'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
-                    'long_name': "Diagnostic word",
-                },
-                'val': self.diag01,
-            },
-            'diag03': {
-                'dims': ('time'),
-                'dtype': 'f',
-                'attrs': {
-                    'missing_value': self.fillval,
-                    'Meaning_value': '1: Low Amplitude; 2: High Amplitude; 4: Tracking; 8: High Delta C; 16: Acquiring; 32: Low voltage; 64: Trigger error; 128: Internal humidity warning; 256: Memory error',
-                    'height_above_ground level': '3 m',
-                    'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
-                    'long_name': "Diagnostic word",
-                },
-                'val': self.diag03,
-            },
         }
 
     # Here we define the variables associated to the location where measurements were taken (latitude, longitude, altitude and time)
@@ -339,9 +311,6 @@ class datalogger2_level1a(object):
         elif (ncvar == 'tson01'):
             # output file name
             fname = os.path.join(outdir, "%s.nc" % (ncvar[0:4]))
-        elif (ncvar == 'diag01'):
-            # output file name
-            fname = os.path.join(outdir, "%s.nc" % (ncvar[0:4]))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -429,19 +398,6 @@ class datalogger2_level1a(object):
                       (var_tson, var.shape, tmp[~tmp.mask].shape, tmp.shape))
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
-        if (ncvar == 'diag01'): #this is to save u component of both CSAT3B in the same file
-            diag_vars = list(nc_vars.keys())[8:10]
-            for var_diag in diag_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_diag, nc_vars[var_diag]['dtype'], nc_vars[var_diag]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_diag]['attrs'])
-                tmp = nc_vars[var_diag]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_diag, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
 
     def retrieve_stations(self, ncvar, st_file=None):
         """ Read txt file and load coords, to be called after the AERONET """
@@ -491,7 +447,6 @@ class datalogger2_level1a(object):
         ############## NETCDF FILES DATALOGGER 2 ################################
         # We specify the frequency of the data (for 3dsonics is '20L' #every 0.02 seconds) and the path where we have the netcdf files
 
-        path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/3D_sonics/'
         Freq = '20L'
         dat_nb = 2  # dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
 
@@ -564,14 +519,6 @@ class datalogger2_level1a(object):
             self.tson01 = np.ma.masked_where(np.isnan(tson01), tson01)
             self.tson03 = np.ma.masked_where(np.isnan(tson03), tson03)
             ncvar = list(self._nc_vars())[6]
-        elif x==5:#This represents diag variable
-            # we fill netcdf variables from those of the dataframe
-            diag01 = dataframe[self.diag01_var].to_numpy()
-            diag03 = dataframe[self.diag03_var].to_numpy()
-            #We put a mask to differentiate nan values
-            self.diag01 = np.ma.masked_where(np.isnan(diag01), diag01)
-            self.diag03 = np.ma.masked_where(np.isnan(diag03), diag03)
-            ncvar = list(self._nc_vars())[8]
 
         print(x)
         print("Setting variables ...")
@@ -584,6 +531,6 @@ if __name__ == "__main__":
     current_date = ['20190902']
     y = datalogger2_level1a(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    for x in range(3, 4):
+    for x in range(1, 2):
         #x = 1
         y.retrieve_datalogger2_level1adata(x)

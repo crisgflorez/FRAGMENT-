@@ -12,11 +12,87 @@ import datetime
 from datetime import datetime
 from datetime import timedelta
 from Open_netcdf_files import open_psd_level2_netcdf
+from plots_PSD import plot_total_nb_15min1h2h, plot_PSD_together_upper_lower
+from calculations_PSD import PSD_in_mass, PSD_mean
 
-path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc'
-psd_dataframe_upper_aux, diameters = open_psd_level2_netcdf(path)
-del psd_dataframe_upper_aux
 
+##Fidas1 2min
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas1_upper/psd_fidas1_20191001_000350.nc'
+psd_fidas1_2min, diameters = open_psd_level2_netcdf(path)
+#psd_fidas1_2min = psd_fidas1_2min*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas1_2min['Cn'] = psd_fidas1_2min.iloc[:, 0:(psd_fidas1_2min.shape[1])].sum(axis=1)
+psd_fidas1_2min_mass = PSD_in_mass(psd_fidas1_2min, diameters)
+psd_fidas1_2min_10UTC = psd_fidas1_2min['2019-10-01 10:00:00':'2019-10-02 07:58:00'] #07:58
+psd_fidas1_2min_10UTC_mass = psd_fidas1_2min_mass['2019-10-01 10:00:00':'2019-10-02 07:58:00'] #07:58
+psd_fidas1_2min_17UTC = psd_fidas1_2min['2019-10-01 17:00:00':'2019-10-02 07:58:00'] #07:58
+psd_fidas1_2min_17UTC_mass = psd_fidas1_2min_mass['2019-10-01 17:00:00':'2019-10-02 07:58:00'] #07:58
+psd_fidas1_2min_13UTC = psd_fidas1_2min['2019-10-01 13:00:00':'2019-10-01 16:58:00'] #07:58
+psd_fidas1_2min_13UTC_mass = psd_fidas1_2min_mass['2019-10-01 13:00:00':'2019-10-01 16:58:00'] #07:58
+
+##Fidas1 15min avg
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_003000.nc'
+psd_fidas1_avg15, diameters = open_psd_level2_netcdf(path)
+#psd_fidas1_avg15 = psd_fidas1_avg15*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1)
+psd_fidas1_avg15_mass = PSD_in_mass(psd_fidas1_avg15, diameters)
+psd_fidas1_avg15_10UTC = psd_fidas1_avg15['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg15_10UTC_mass = psd_fidas1_avg15_mass['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg15_17UTC = psd_fidas1_avg15['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg15_17UTC_mass = psd_fidas1_avg15_mass['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg15_13UTC = psd_fidas1_avg15['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+psd_fidas1_avg15_13UTC_mass = psd_fidas1_avg15_mass['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+
+##Fidas1 30min avg
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_30avg_20191001_010000.nc'
+psd_fidas1_avg30, diameters = open_psd_level2_netcdf(path)
+#psd_fidas1_avg30 = psd_fidas1_avg30*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas1_avg30['Cn'] = psd_fidas1_avg30.iloc[:, 0:(psd_fidas1_avg30.shape[1])].sum(axis=1)
+psd_fidas1_avg30_mass = PSD_in_mass(psd_fidas1_avg30, diameters)
+psd_fidas1_avg30_10UTC = psd_fidas1_avg30['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg30_10UTC_mass = psd_fidas1_avg30_mass['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg30_17UTC = psd_fidas1_avg30['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg30_17UTC_mass = psd_fidas1_avg30_mass['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas1_avg30_13UTC = psd_fidas1_avg30['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+psd_fidas1_avg30_13UTC_mass = psd_fidas1_avg30_mass['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+
+##Fidas2 2min
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas2_lower/psd_fidas2_20191001_000412.nc'
+psd_fidas2_2min, diameters = open_psd_level2_netcdf(path)
+#psd_fidas2_2min = psd_fidas2_2min*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas2_2min['Cn'] = psd_fidas2_2min.iloc[:, 0:(psd_fidas2_2min.shape[1])].sum(axis=1)
+psd_fidas2_2min_mass = PSD_in_mass(psd_fidas2_2min, diameters)
+psd_fidas2_2min_10UTC = psd_fidas2_2min['2019-10-01 10:02:00':'2019-10-02 08:00:00'] #17:02
+psd_fidas2_2min_10UTC_mass = psd_fidas2_2min_mass['2019-10-01 10:02:00':'2019-10-02 08:00:00'] #17:02
+psd_fidas2_2min_17UTC = psd_fidas2_2min['2019-10-01 17:02:00':'2019-10-02 08:00:00'] #17:02
+psd_fidas2_2min_17UTC_mass = psd_fidas2_2min_mass['2019-10-01 17:02:00':'2019-10-02 08:00:00'] #17:02
+psd_fidas2_2min_13UTC = psd_fidas2_2min['2019-10-01 13:02:00':'2019-10-01 17:00:00'] #17:02
+psd_fidas2_2min_13UTC_mass = psd_fidas2_2min_mass['2019-10-01 13:02:00':'2019-10-01 17:00:00'] #17:02
+
+##Fidas2 15min avg
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_15avg_20191001_003000.nc'
+psd_fidas2_avg15, diameters = open_psd_level2_netcdf(path)
+#psd_fidas2_avg15 = psd_fidas2_avg15*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1)
+psd_fidas2_avg15_mass = PSD_in_mass(psd_fidas2_avg15, diameters)
+psd_fidas2_avg15_10UTC = psd_fidas2_avg15['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg15_10UTC_mass = psd_fidas2_avg15_mass['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg15_17UTC = psd_fidas2_avg15['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg15_17UTC_mass = psd_fidas2_avg15_mass['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg15_13UTC = psd_fidas2_avg15['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+psd_fidas2_avg15_13UTC_mass = psd_fidas2_avg15_mass['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+
+##Fidas2 30min avg
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_30avg_20191001_010000.nc'
+psd_fidas2_avg30, diameters = open_psd_level2_netcdf(path)
+#psd_fidas2_avg30 = psd_fidas2_avg30*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+psd_fidas2_avg30['Cn'] = psd_fidas2_avg30.iloc[:, 0:(psd_fidas2_avg30.shape[1])].sum(axis=1)
+psd_fidas2_avg30_mass = PSD_in_mass(psd_fidas2_avg30, diameters)
+psd_fidas2_avg30_10UTC = psd_fidas2_avg30['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg30_10UTC_mass = psd_fidas2_avg30_mass['2019-10-01 10:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg30_17UTC = psd_fidas2_avg30['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg30_17UTC_mass = psd_fidas2_avg30_mass['2019-10-01 17:00:00':'2019-10-02 08:00:00']
+psd_fidas2_avg30_13UTC = psd_fidas2_avg30['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+psd_fidas2_avg30_13UTC_mass = psd_fidas2_avg30_mass['2019-10-01 13:00:00':'2019-10-01 17:00:00']
 
 ####We read .promo data that have been exported with PDAnalyze PMalternative values (recalibrated data)
 
@@ -29,74 +105,51 @@ del psd_dataframe_upper_aux
 #diameters.index = ['d_min', 'd_cent', 'd_max']
 #diameters.columns = [('Int_' + str(i)) for i in range(78)]
 
-def read_promo_files_extracted(path):
-    fidas1_up = pd.read_excel(path,
-                              header=0, skiprows=range(1,69),
-                              parse_dates=[['date (begin of interval)', 'time (begin of interval)']])
 
-    fidas1_up.rename(columns={'date (begin of interval)_time (begin of interval)': 'Date'},
-                     inplace=True)  # change the name of the columns
-    fidas1_up = fidas1_up.drop(fidas1_up.columns[1:5], axis=1)  # Delete the 3rd and 4th columns
-    fidas1_up = fidas1_up.drop(fidas1_up.columns[79:162],
-                               axis=1)  # Delete last columns containing accumulated sum of psd
-    fidas1_up.set_index('Date', inplace=True)  # set column 'date' to index
-    fidas1_up = fidas1_up.iloc[:,:-1]
-    aux_date = pd.to_datetime(fidas1_up.index, format='%Y-%m-%d %H:%M:%S').strftime('%Y-%d-%m %H:%M:%S')
-    fidas1_up.index = pd.to_datetime(aux_date)
+#def read_promo_files_extracted(path):
+#    fidas1_up = pd.read_excel(path,
+#                              header=0, skiprows=range(1,69),
+#                              parse_dates=[['date (begin of interval)', 'time (begin of interval)']])
+
+#    fidas1_up.rename(columns={'date (begin of interval)_time (begin of interval)': 'Date'},
+#                     inplace=True)  # change the name of the columns
+#    fidas1_up = fidas1_up.drop(fidas1_up.columns[1:5], axis=1)  # Delete the 3rd and 4th columns
+#    fidas1_up = fidas1_up.drop(fidas1_up.columns[79:162],
+#                               axis=1)  # Delete last columns containing accumulated sum of psd
+#    fidas1_up.set_index('Date', inplace=True)  # set column 'date' to index
+#    fidas1_up = fidas1_up.iloc[:,:-1]
+    # Dropping last n rows using drop
+#    fidas1_up.drop(fidas1_up.tail(1).index,inplace=True)
+#    aux_date = pd.to_datetime(fidas1_up.index, format='%Y-%m-%d %H:%M:%S').strftime('%Y-%d-%m %H:%M:%S')
+#    fidas1_up.reset_index(drop=True, inplace=True)
+#    fidas1_up.index= pd.to_datetime(aux_date,format='%Y-%m-%d %H:%M:%S')
     #fidas1_up.columns.values[2:80] = list(diameters.columns)
-    return fidas1_up
-
-path_fidas1_promo = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/Data_fidas_extracted_pdanalyzer/FIDAS_UP/FIDAS_UP/FIDAS1_Sinc.xlsx'
-fidas1_up = read_promo_files_extracted(path_fidas1_promo)
-fidas1_up['Cn'] = fidas1_up.iloc[:, 2:70].sum(axis=1)
-fidas1_up.index = fidas1_up.index - timedelta(seconds=2)  # Substract 2s
-fidas1_up = fidas1_up['2019-10-01 17:00:00':'2019-10-02 07:58:00']
-
-path_fidas2_promo = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/Data_fidas_extracted_pdanalyzer/FIDAS_DOWN/FIDAS_DOWN/FIDAS2_Sinc.xlsx'
-fidas2_down = read_promo_files_extracted(path_fidas2_promo)
-fidas2_down['Cn'] = fidas2_down.iloc[:, 2:70].sum(axis=1)
-fidas2_down.index = fidas2_down.index + timedelta(seconds=55)  # Add 55s
-fidas2_down = fidas2_down['2019-10-01 17:02:00':'2019-10-02 08:00:00']
+#    return fidas1_up
 
 
+#path_fidas1_promo = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/Data_fidas_extracted_pdanalyzer/FIDAS_UP/FIDAS_UP/FIDAS1_Sinc.xlsx'
+#fidas1_up = read_promo_files_extracted(path_fidas1_promo)
+#fidas1_up['Cn'] = fidas1_up.iloc[:, 0:78].sum(axis=1)
+#fidas1_up.index = fidas1_up.index - timedelta(seconds=2)  # Substract 2s
+#fidas1_up = fidas1_up['2019-10-01 17:00:00':'2019-10-02 07:58:00']
 
-def PSD_in_mass(psd_dataframe, diameters):
-    #As input we put directly the whole dataframe size_dist_values_FIDAS1
-    '''We calculate mass in micrograms/m³ from dN (P/cm³) for each interval'''
-    #We cut our dataframe to remove Cn and Range (last columns of size_dist_values_FIDAS1)
-    psd_dataframe = psd_dataframe.iloc[:,0:78]
-    rho = 2.5 * pow(10, 12)  # dust density=2.5g/cm³=2.5*10¹2 microgramos/m³
-    print('here')
-    psd_dataframe_mass = pd.DataFrame(index=psd_dataframe.index)
-    print('there')
-    for idx, i in enumerate(diameters.diam_mean):
-        print(i, idx)
-        psd_dataframe_mass[idx] = (psd_dataframe.iloc[:,idx]).apply(
-            lambda x: x * 1 * pow(10, 6) * math.pi * rho * (1 / 6) * ((i * pow(10, -6)) ** 3))
+#path_fidas2_promo = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/Data_fidas_extracted_pdanalyzer/FIDAS_DOWN/FIDAS_DOWN/FIDAS2_Sinc.xlsx'
+#fidas2_down = read_promo_files_extracted(path_fidas2_promo)
+#fidas2_down['Cn'] = fidas2_down.iloc[:, 0:78].sum(axis=1)
+#fidas2_down.index = fidas2_down.index + timedelta(seconds=55)  # Add 55s
+#fidas2_down = fidas2_down['2019-10-01 17:02:00':'2019-10-02 08:00:00']
 
-    # We calculate total mass concentration in the selected range (0.18 to 18) or (0.4 to 40)
-    psd_dataframe_mass['Cn_mass'] = psd_dataframe_mass.iloc[:, 0:78].sum(axis=1)
-    return psd_dataframe_mass
-
-
-psd_mass_fidas1 = PSD_in_mass(fidas1_up, diameters)
-psd_mass_fidas2 = PSD_in_mass(fidas2_down, diameters)
 
 #We calculate dlogd
 dlogd = [(math.log(diameters.diam_max[idx]* pow(10, -6)) - math.log(diameters.diam_min[idx]* pow(10, -6))) for idx in range(len(diameters))]
 
-####Average -->Mean
-def PSD_mean(dust_fluxes_above_threshold, dlogd):
-    dust_fluxes_above_threshold_avg = dust_fluxes_above_threshold.iloc[:, 0:78].mean(axis=0)
-    dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold_avg / dlogd
-    dust_fluxes_above_threshold_avg_dlogd_norm = dust_fluxes_above_threshold_avg_dlogd/dust_fluxes_above_threshold_avg_dlogd.sum()
-    return dust_fluxes_above_threshold_avg_dlogd, dust_fluxes_above_threshold_avg_dlogd_norm
+#We calculate the mean of PSD in terms of particle number and mass and normalized
+psd_fidas1_avg15_10UTC_dlogd, psd_fidas1_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC, dlogd)
+psd_fidas1_mass_avg15_10UTC_dlogd, psd_fidas1_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC_mass, dlogd)
 
-psd_fidas1_avg_dlogd, psd_fidas1_avg_dlogd_norm = PSD_mean(fidas1_up, dlogd)
-psd_mass_fidas1_avg_dlogd, psd_mass_fidas1_avg_dlogd_norm = PSD_mean(psd_mass_fidas1, dlogd)
+psd_fidas2_avg15_10UTC_dlogd, psd_fidas2_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC, dlogd)
+psd_fidas2_mass_avg15_10UTC_dlogd, psd_fidas2_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC_mass, dlogd)
 
-psd_fidas2_avg_dlogd, psd_fidas2_avg_dlogd_norm = PSD_mean(fidas2_down, dlogd)
-psd_mass_fidas2_avg_dlogd, psd_mass_fidas2_avg_dlogd_norm = PSD_mean(psd_mass_fidas2, dlogd)
 
 ###Comparison between fidas
 ############## SELECT TYPE OF PLOT ################################
@@ -195,117 +248,7 @@ def plot_correlation(dataframe_fidas1,dataframe_fidas2,name_var,label_var, units
     fig.savefig(path_folder + name_plot)
 
 
-def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd, psd_lower_above_threshold_avg_dlogd,psd_upper_above_threshold_avg_dlogd_norm, psd_lower_above_threshold_avg_dlogd_norm,psd_upper_mass_above_threshold_avg_dlogd, psd_lower_mass_above_threshold_avg_dlogd,psd_upper_mass_above_threshold_avg_dlogd_norm, psd_lower_mass_above_threshold_avg_dlogd_norm, path_folder, name):
-
-    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
-
-    # Subplot particles
-    ax1.plot(diameters.diam_mean,psd_upper_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
-
-    ax1.plot(diameters.diam_mean, psd_lower_above_threshold_avg_dlogd, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
-
-    #plt.ylim(-20, 40) #the maximum is around 27m/s
-    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
-    ax1.set_ylabel('dN/dlogd (m⁻³)', fontsize=18)
-    #ax1.set_ylim(bottom=1* pow(10, 3), top=4* pow(10, 8))
-    #ax1.set_xlabel('Mean diameter', fontsize=16)
-    plt.rc('ytick', labelsize=16)
-    ax1.grid(b=True, which='major', color='k', linestyle='-')
-    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
-    ax1.yaxis.set_minor_locator(AutoMinorLocator())
-    ax1.set_xscale('log')
-    ax1.set_yscale('log')
-
-    # Subplot particles
-    ax2.plot(diameters.diam_mean,psd_upper_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
-
-    ax2.plot(diameters.diam_mean, psd_lower_above_threshold_avg_dlogd_norm, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd_norm, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd_norm, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd_norm, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
-    # plt.ylim(-20, 40) #the maximum is around 27m/s
-    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
-    ax2.set_ylabel('Norm. dN/dlogd', fontsize=18)
-    #ax2.set_ylim(bottom=1* pow(10, -5),top=0.2)
-    # ax1.set_ylim(bottom=0, top = 13)
-    #ax1.set_xlabel('Mean diameter', fontsize=16)
-    plt.rc('ytick', labelsize=16)
-    ax2.grid(b=True, which='major', color='k', linestyle='-')
-    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
-    ax2.yaxis.set_minor_locator(AutoMinorLocator())
-    ax2.set_xscale('log')
-    ax2.set_yscale('log')
-
-    # Subplot mass
-    ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
-
-    ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_avg_dlogd, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
-    # plt.ylim(-20, 40) #the maximum is around 27m/s
-    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
-    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=18)
-    #ax3.set_ylim(bottom=1* pow(10, -2), top=50* pow(10, 3))
-    # ax1.set_ylim(bottom=0, top = 13)
-    ax3.set_xlabel('Mean diameter (µm)', fontsize=18)
-    plt.rc('ytick', labelsize=16)
-    ax3.grid(b=True, which='major', color='k', linestyle='-')
-    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
-    ax3.yaxis.set_minor_locator(AutoMinorLocator())
-    ax3.xaxis.set_minor_locator(AutoMinorLocator())
-    ax3.set_xscale('log')
-    ax3.set_yscale('log')
-    ax3.tick_params(axis='x', labelsize=16)
-
-    # Subplot mass
-    ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_avg_dlogd_norm, '.-', markersize=4,
-             label='Mean fidas 1', color='red')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_median_dlogd_norm, '.-', markersize=4,
-    #         label='Median fidas 1', color='green')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4,
-    #         label='Percentile 10 fidas 1', color='blue')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4,
-    #         label='Percentile 90 fidas 1', color='purple')
-
-    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_avg_dlogd_norm, '*--', markersize=4, label='Mean fidas 2', color='darkred')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd_norm, '*--', markersize=4,
-    #         label='Median fidas 2', color='darkgreen')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd_norm, '*--', markersize=4,
-    #         label='Percentile 10 fidas 2', color='darkblue')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd_norm, '*--', markersize=4,
-    #         label='Percentile 90 fidas 2', color='violet')
-
-    # plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax4.legend(framealpha=1, frameon=True, fontsize=13, markerscale=2, loc='best')
-    ax4.set_ylabel('Norm. dM/dlogd', fontsize=18)
-    #ax4.set_ylim(bottom=0.5* pow(10, -6), top=9* pow(10, -2))
-    # ax1.set_ylim(bottom=0, top = 13)
-    ax4.set_xlabel('Mean diameter (µm)', fontsize=18)
-    plt.rc('ytick', labelsize=16)
-    ax4.grid(b=True, which='major', color='k', linestyle='-')
-    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
-    ax4.yaxis.set_minor_locator(AutoMinorLocator())
-    ax4.set_xscale('log')
-    ax4.set_yscale('log')
-    ax4.tick_params(axis='x', labelsize=16)
-    fig2.set_size_inches(16, 10)
-    fig2.savefig(path_folder + name)
-
-
-path_folder = '/home/Earth/cgonzal6/Documents/Cristina/testTCA/fidas_comparation/1oct2019/'
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/fidas_comparation_plots/1oct2019/'
 day_name= '1'
 plot_variables(fidas1_up,fidas2_down,'Cn','(cm⁻³)',1, path_folder, 'Total_cn_particles_'+ day_name+'oct2019.png')
 plot_variables(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','(μgm⁻³)',1, path_folder, 'Total_cn_mass_'+ day_name+'oct2019.png')
@@ -313,4 +256,396 @@ plot_variables(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','(μgm⁻³)',1, path_f
 plot_correlation(fidas1_up,fidas2_down,'Cn','Cn','(cm⁻³)',path_folder, 'Total_cn_particles_15min_avg_corr_'+ day_name+'oct2019.png')
 plot_correlation(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','Cn_mass','(μgm⁻³)',path_folder, 'Total_cn_mass_15min_avg_corr_'+ day_name+'oct2019.png')
 
-plot_PSD_together_upper_lower(diameters,psd_fidas1_avg_dlogd, psd_fidas2_avg_dlogd, psd_fidas1_avg_dlogd_norm, psd_fidas2_avg_dlogd_norm, psd_mass_fidas1_avg_dlogd, psd_mass_fidas2_avg_dlogd, psd_mass_fidas1_avg_dlogd_norm, psd_mass_fidas2_avg_dlogd_norm, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'nov2020.png')
+plot_PSD_together_upper_lower(diameters,psd_fidas1_avg15_10UTC_dlogd, psd_fidas2_avg15_10UTC_dlogd, psd_fidas1_avg15_10UTC_dlogd_norm, psd_fidas2_avg15_10UTC_dlogd_norm, psd_fidas1_mass_avg15_10UTC_dlogd, psd_fidas2_mass_avg15_10UTC_dlogd, psd_fidas1_mass_avg15_10UTC_dlogd_norm, psd_fidas2_mass_avg15_10UTC_dlogd_norm, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'oct2019.png')
+
+
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/nb_particles/'
+plot_total_nb_15min1h2h(psd_fidas1_2min_10UTC,psd_fidas1_2min_10UTC_mass, psd_fidas1_avg15_10UTC ,psd_fidas1_avg15_10UTC_mass,psd_fidas1_avg30_10UTC,psd_fidas1_avg30_10UTC_mass,diameters,'2min_avg','15min_avg','30min_avg','Fidas_1',2,True,False, path_folder, 'fidas1_nb_mass_2min_15min_30min_sinc_period_log_scale')
+plot_total_nb_15min1h2h(psd_fidas2_2min_10UTC,psd_fidas2_2min_10UTC_mass, psd_fidas2_avg15_10UTC ,psd_fidas2_avg15_10UTC_mass,psd_fidas2_avg30_10UTC,psd_fidas2_avg30_10UTC_mass,diameters,'2min_avg','15min_avg','30min_avg','Fidas_2',2,True,False, path_folder, 'fidas2_nb_mass_2min_15min_30min_sinc_period_log_scale')
+
+
+
+def coef_pearson_between_fidas(fidas1_up,fidas2_down):
+    coef_pearson = []
+    for i in fidas1_up.columns[9:]:
+
+        dataframe_fidas1 = fidas1_up[i]
+        dataframe_fidas2 = fidas2_down[i]
+
+        # We delete nan values because if not we can't apply linear regression
+        dataframe_fidas1 = dataframe_fidas1.dropna()
+        dataframe_fidas2 = dataframe_fidas2.dropna()
+
+        model = LinearRegression().fit(np.array(dataframe_fidas1).reshape((-1, 1)),
+                                       dataframe_fidas2)
+        intercept = model.intercept_  # intercept
+        slope = (model.coef_).item()  # slope
+        corr, _ = pearsonr(dataframe_fidas1, dataframe_fidas2)
+        coef_pearson.append(corr)
+    return coef_pearson
+
+coef_pearson_2min_10UTC=coef_pearson_between_fidas(psd_fidas1_2min_10UTC,psd_fidas2_2min_10UTC)
+coef_pearson_15min_10UTC=coef_pearson_between_fidas(psd_fidas1_avg15_10UTC,psd_fidas2_avg15_10UTC)
+coef_pearson_30min_10UTC=coef_pearson_between_fidas(psd_fidas1_avg30_10UTC,psd_fidas2_avg30_10UTC)
+
+coef_pearson_2min_17UTC=coef_pearson_between_fidas(psd_fidas1_2min_17UTC,psd_fidas2_2min_17UTC)
+coef_pearson_15min_17UTC=coef_pearson_between_fidas(psd_fidas1_avg15_17UTC,psd_fidas2_avg15_17UTC)
+coef_pearson_30min_17UTC=coef_pearson_between_fidas(psd_fidas1_avg30_17UTC,psd_fidas2_avg30_17UTC)
+
+coef_pearson_2min_13UTC=coef_pearson_between_fidas(psd_fidas1_2min_13UTC,psd_fidas2_2min_13UTC)
+coef_pearson_15min_13UTC=coef_pearson_between_fidas(psd_fidas1_avg15_13UTC,psd_fidas2_avg15_13UTC)
+coef_pearson_30min_13UTC=coef_pearson_between_fidas(psd_fidas1_avg30_13UTC,psd_fidas2_avg30_13UTC)
+
+plt.figure()
+plt.plot(coef_pearson_15min_10UTC,label='15min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='magenta')
+plt.plot(coef_pearson_15min_17UTC, label='15min 1/10/2019 17UTC- 2/10/2019 8UTC', color='red')
+plt.plot(coef_pearson_15min_13UTC, label='15min 1/10/2019 13UTC- 1/10/2019 17UTC', color='orange')
+plt.plot(coef_pearson_30min_10UTC,label='30min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='blue')
+plt.plot(coef_pearson_30min_17UTC,label='30min 1/10/2019 17UTC- 2/10/2019 8UTC', color='green')
+plt.plot(coef_pearson_30min_13UTC,label='30min 1/10/2019 13UTC- 1/10/2019 17UTC', color='cyan')
+plt.plot(coef_pearson_2min_10UTC,label='2min 1/10/2019 10UTC- 2/10/2019 8UTC', color='black')
+plt.plot(coef_pearson_2min_17UTC,label='2min 1/10/2019 17UTC- 2/10/2019 8UTC', color='grey')
+plt.plot(coef_pearson_2min_13UTC,label='2min 1/10/2019 13UTC- 1/10/2019 17UTC', color='yellow')
+
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.ylabel('Correlation', fontsize=32)
+plt.xlabel('Fidas_bin', fontsize=32)
+plt.rc('ytick', labelsize=12)
+plt.rc('xtick', labelsize=12)
+plt.yticks(fontsize=16)
+plt.xticks(fontsize=16)
+leg = plt.legend(fontsize=18)
+# get the lines and texts inside legend box
+leg_lines = leg.get_lines()
+plt.setp(leg_lines, linewidth=4)
+
+plt.figure()
+plt.plot(psd_fidas2_2min.index, psd_fidas2_2min.iloc[:,77])
+
+
+
+
+###N1=lambda*N2
+#We calculate lambda for 30min avg for all timesteps and then we calculate the mean
+def labda(psd_fidas1_avg30,psd_fidas2_avg30):
+    labda=pd.DataFrame()
+    j=0
+    for i in psd_fidas1_avg30.columns:
+        print(i)
+        labda[j]=np.array(psd_fidas1_avg30.loc[:,i])/np.array(psd_fidas2_avg30.loc[:,i])
+        j=j+1
+
+    labda.index=psd_fidas1_avg30.index
+    #labda.replace(np.inf, np.nan, inplace=True)
+    return labda
+
+labda_30min_10UTC=(labda(psd_fidas1_avg30_10UTC,psd_fidas2_avg30_10UTC)) #.mean(skipna=True, axis=0)
+labda_15min_10UTC=(labda(psd_fidas1_avg15_10UTC,psd_fidas2_avg15_10UTC)) #.mean(skipna=True, axis=0)
+labda_2min_10UTC=(labda(psd_fidas1_2min_10UTC,psd_fidas2_2min_10UTC)) #.mean(skipna=True, axis=0)
+
+labda_30min_17UTC=(labda(psd_fidas1_avg30_17UTC,psd_fidas2_avg30_17UTC)) #.mean(skipna=True, axis=0)
+labda_15min_17UTC=(labda(psd_fidas1_avg15_17UTC,psd_fidas2_avg15_17UTC)) #.mean(skipna=True, axis=0)
+labda_2min_17UTC=(labda(psd_fidas1_2min_17UTC,psd_fidas2_2min_17UTC)) #.mean(skipna=True, axis=0)
+
+labda_30min_13UTC=(labda(psd_fidas1_avg30_13UTC,psd_fidas2_avg30_13UTC)) #.mean(skipna=True, axis=0)
+labda_15min_13UTC=(labda(psd_fidas1_avg15_13UTC,psd_fidas2_avg15_13UTC)) #.mean(skipna=True, axis=0)
+labda_2min_13UTC=(labda(psd_fidas1_2min_13UTC,psd_fidas2_2min_13UTC)) #.mean(skipna=True, axis=0)
+
+plt.figure()
+plt.scatter(labda_2min_10UTC.iloc[:,11],psd_fidas2_2min_10UTC.iloc[:,11],label='2min 1/10/2019 10UTC- 2/10/2019 8UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_10UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_10UTC.iloc[:,11].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_10UTC.iloc[:,11].dropna()), slope * np.array(labda_2min_10UTC.iloc[:,11].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_10UTC.iloc[:,11],psd_fidas2_avg15_10UTC.iloc[:,11]*7.5,label='15min 1/10/2019 10UTC- 2/10/2019 8UTC', color='magenta')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_15min_10UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_10UTC.iloc[:,11])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_10UTC.iloc[:,11].dropna()), slope * np.array(labda_15min_10UTC.iloc[:,11].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_10UTC.iloc[:,11],psd_fidas2_avg30_10UTC.iloc[:,11]*15,label='30min 1/10/2019 10UTC- 2/10/2019 8UTC', color='blue')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_30min_10UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_10UTC.iloc[:,11])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_10UTC.iloc[:,11].dropna()), slope * np.array(labda_30min_10UTC.iloc[:,11].dropna()) + intercept, color='blue', linewidth=2)
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,45)
+
+
+plt.figure()
+plt.scatter(labda_2min_17UTC.iloc[:,11],psd_fidas2_2min_17UTC.iloc[:,11],label='2min 1/10/2019 17UTC- 2/10/2019 8UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_17UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_17UTC.iloc[:,11].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_17UTC.iloc[:,11].dropna()), slope * np.array(labda_2min_17UTC.iloc[:,11].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_17UTC.iloc[:,11],psd_fidas2_avg15_17UTC.iloc[:,11]*7.5,label='15min 1/10/2019 17UTC- 2/10/2019 8UTC', color='magenta')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_15min_17UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_17UTC.iloc[:,11])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_17UTC.iloc[:,11].dropna()), slope * np.array(labda_15min_17UTC.iloc[:,11].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_17UTC.iloc[:,11],psd_fidas2_avg30_17UTC.iloc[:,11]*15,label='30min 1/10/2019 17UTC- 2/10/2019 8UTC', color='blue')
+model = LinearRegression().fit(np.array(labda_30min_17UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_17UTC.iloc[:,11])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_17UTC.iloc[:,11].dropna()), slope * np.array(labda_30min_17UTC.iloc[:,11].dropna()) + intercept, color='blue', linewidth=2)
+
+
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,45)
+
+plt.figure()
+plt.scatter(labda_2min_13UTC.iloc[:,11],psd_fidas2_2min_13UTC.iloc[:,11],label='2min 1/10/2019 13UTC- 1/10/2019 17UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_13UTC.iloc[:,11].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_2min_13UTC.iloc[:,11].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_13UTC.iloc[:,11],psd_fidas2_avg15_13UTC.iloc[:,11]*7.5,label='15min 1/10/2019 13UTC- 1/10/2019 17UTC', color='magenta')
+model = LinearRegression().fit(np.array(labda_15min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_13UTC.iloc[:,11])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_15min_13UTC.iloc[:,11].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_13UTC.iloc[:,11],psd_fidas2_avg30_13UTC.iloc[:,11]*15,label='30min 1/10/2019 13UTC- 1/10/2019 17UTC', color='blue')
+model = LinearRegression().fit(np.array(labda_30min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_13UTC.iloc[:,11])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_30min_13UTC.iloc[:,11].dropna()) + intercept, color='blue', linewidth=2)
+
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,45)
+
+
+#######
+plt.figure()
+plt.scatter(labda_2min_10UTC.iloc[:,i],psd_fidas2_2min_10UTC_mass.iloc[:,i],label='2min 1/10/2019 10UTC- 2/10/2019 8UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_10UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_10UTC_mass.iloc[:,i].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_10UTC.iloc[:,i].dropna()), slope * np.array(labda_2min_10UTC.iloc[:,i].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_10UTC.iloc[:,i],psd_fidas2_avg15_10UTC_mass.iloc[:,i]*7.5,label='15min 1/10/2019 10UTC- 2/10/2019 8UTC', color='magenta')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_15min_10UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_10UTC_mass.iloc[:,i])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_10UTC.iloc[:,i].dropna()), slope * np.array(labda_15min_10UTC.iloc[:,i].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_10UTC.iloc[:,i],psd_fidas2_avg30_10UTC_mass.iloc[:,i]*15,label='30min 1/10/2019 10UTC- 2/10/2019 8UTC', color='blue')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_30min_10UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_10UTC_mass.iloc[:,i])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_10UTC.iloc[:,i].dropna()), slope * np.array(labda_30min_10UTC.iloc[:,i].dropna()) + intercept, color='blue', linewidth=2)
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2(microg/m³)', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,0.7)
+
+
+plt.figure()
+plt.scatter(labda_2min_17UTC.iloc[:,i],psd_fidas2_2min_17UTC_mass.iloc[:,i],label='2min 1/10/2019 17UTC- 2/10/2019 8UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_17UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_17UTC_mass.iloc[:,i].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_17UTC.iloc[:,i].dropna()), slope * np.array(labda_2min_17UTC.iloc[:,i].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_17UTC.iloc[:,i],psd_fidas2_avg15_17UTC_mass.iloc[:,i]*7.5,label='15min 1/10/2019 17UTC- 2/10/2019 8UTC', color='magenta')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_15min_17UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_17UTC_mass.iloc[:,i])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_17UTC.iloc[:,i].dropna()), slope * np.array(labda_15min_17UTC.iloc[:,i].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_17UTC.iloc[:,i],psd_fidas2_avg30_17UTC_mass.iloc[:,i]*15,label='30min 1/10/2019 17UTC- 2/10/2019 8UTC', color='blue')
+model = LinearRegression().fit(np.array(labda_30min_17UTC.iloc[:,i].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_17UTC_mass.iloc[:,i])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_17UTC.iloc[:,i].dropna()), slope * np.array(labda_30min_17UTC.iloc[:,i].dropna()) + intercept, color='blue', linewidth=2)
+
+
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2(microg/m³)', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,0.7)
+
+plt.figure()
+plt.scatter(labda_2min_13UTC.iloc[:,i],psd_fidas2_2min_13UTC_mass.iloc[:,11],label='2min 1/10/2019 13UTC- 1/10/2019 17UTC', color='black')
+# We delete nan values because if not we can't apply linear regression
+model = LinearRegression().fit(np.array(labda_2min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               psd_fidas2_2min_13UTC_mass.iloc[:,11].dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_2min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_2min_13UTC.iloc[:,11].dropna()) + intercept, color='black', linewidth=2)
+
+plt.scatter(labda_15min_13UTC.iloc[:,11],psd_fidas2_avg15_13UTC_mass.iloc[:,11]*7.5,label='15min 1/10/2019 13UTC- 1/10/2019 17UTC', color='magenta')
+model = LinearRegression().fit(np.array(labda_15min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg15_13UTC_mass.iloc[:,11])*7.5).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_15min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_15min_13UTC.iloc[:,11].dropna()) + intercept, color='magenta', linewidth=2)
+
+plt.scatter(labda_30min_13UTC.iloc[:,11],psd_fidas2_avg30_13UTC_mass.iloc[:,11]*15,label='30min 1/10/2019 13UTC- 1/10/2019 17UTC', color='blue')
+model = LinearRegression().fit(np.array(labda_30min_13UTC.iloc[:,11].dropna()).reshape((-1, 1)),
+                               ((psd_fidas2_avg30_13UTC_mass.iloc[:,11])*15).dropna())
+intercept = model.intercept_  # intercept
+slope = (model.coef_).item()  # slope
+# plot regression line
+plt.plot(np.array(labda_30min_13UTC.iloc[:,11].dropna()), slope * np.array(labda_30min_13UTC.iloc[:,11].dropna()) + intercept, color='blue', linewidth=2)
+
+
+plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+plt.gca().xaxis.set_minor_locator(AutoMinorLocator())
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.ylabel('Cn_fidas2(microg/m³)', fontsize=32)
+plt.xlabel('Lambda', fontsize=32)
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.xlim(0.25,2.1)
+plt.ylim(0,0.7)
+
+
+
+
+plt.figure()
+plt.plot(labda_15min_10UTC.index,labda_15min_10UTC,label='15min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='magenta')
+plt.plot(labda_15min_17UTC.index,labda_15min_17UTC, label='15min 1/10/2019 17UTC- 2/10/2019 8UTC', color='red')
+plt.plot(labda_15min_13UTC.index,labda_15min_13UTC, label='15min 1/10/2019 13UTC- 1/10/2019 17UTC', color='orange')
+plt.plot(labda_30min_10UTC.index,labda_30min_10UTC,label='30min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='blue')
+plt.plot(labda_30min_17UTC.index,labda_30min_17UTC,label='30min 1/10/2019 17UTC- 2/10/2019 8UTC', color='green')
+plt.plot(labda_30min_13UTC.index,labda_30min_13UTC,label='30min 1/10/2019 13UTC- 1/10/2019 17UTC', color='cyan')
+plt.plot(labda_2min_10UTC.index, labda_2min_10UTC,label='2min 1/10/2019 10UTC- 2/10/2019 8UTC', color='black')
+plt.plot(labda_2min_17UTC.index,labda_2min_17UTC,label='2min 1/10/2019 17UTC- 2/10/2019 8UTC', color='grey')
+plt.plot(labda_2min_13UTC.index,labda_2min_13UTC,label='2min 1/10/2019 13UTC- 1/10/2019 17UTC', color='yellow')
+
+
+
+
+
+###Crel=(c1-c2)/c1
+#We calculate Crel for 30min avg for all timesteps and then we calculate the mean
+def crel(psd_fidas1_avg30,psd_fidas2_avg30):
+    crela=pd.DataFrame()
+    for i in psd_fidas1_avg30.columns[9:69]:
+        crela[i]=(np.array(psd_fidas1_avg30.iloc[:,i])-np.array(psd_fidas2_avg30.iloc[:,i]))/(np.array(psd_fidas1_avg30.iloc[:,i]))
+
+    crela.index=psd_fidas1_avg30.index
+    #labda.replace(np.inf, np.nan, inplace=True)
+    return crela
+
+crel_30min = (crel(psd_fidas1_avg30, psd_fidas2_avg30)).mean(skipna=True, axis=0)
+crel_15min=(crel(psd_fidas1_avg15,psd_fidas2_avg15)).mean(skipna=True, axis=0)
+plt.figure()
+plt.plot(crel_30min,label='30min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='blue')
+plt.plot(crel_15min,label='15min avg 1/10/2019 10UTC- 2/10/2019 8UTC', color='magenta')
+
+
+
+
+    # plot regression line
+    plt.plot(dataframe_fidas1, slope * dataframe_fidas1 + intercept, color='brown', linewidth=2)
+
+    # regression equations
+    plt.text(dataframe_fidas2.min(),dataframe_fidas2.max(), 'y={:.2f}*x+{:.2f}  R={:.2f}'.format(slope, intercept, corr), color='brown', fontweight='bold',
+             size=12)
+    #dataframe_fidas1[0], dataframe_fidas2[-1]
+    #plt.ylim(0, 360)
+    #plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.rc('ytick', labelsize=16)
+    plt.title('Correlation')
+    plt.ylabel((i+'_Fidas2'),fontsize=18)
+    plt.xlabel((i+'_Fidas1'),fontsize=18)
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    plt.tight_layout()
+    fig.set_size_inches(16, 10)
+

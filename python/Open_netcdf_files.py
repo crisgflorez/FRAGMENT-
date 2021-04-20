@@ -102,7 +102,7 @@ def open_psd_level2_netcdf(path):
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diameters= pd.DataFrame()
     for idx, ncvar_name in enumerate(list(f.variables)[5:]):
-        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg':
+        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1':
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
             ncvar_val = ma.getdata(ncvar_val)

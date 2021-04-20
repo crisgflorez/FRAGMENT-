@@ -710,7 +710,7 @@ class datalogger2_level1a(object):
                     data_datalogger2.index = data_datalogger2.index - timedelta(
                         seconds=0.02)  # This is because there is a delay of 0.02s between the CSAT3B measurement and the output of datalogger
 
-                    #Here we change u by -v and v by u
+                    #Here we change u by v and v by -u
                     if x == 1:
                         Ux_CSAT3B_aux = pd.DataFrame({"Ux_CSAT3B_1": (data_datalogger2.Uy_CSAT3B_1), "Ux_CSAT3B_2": (data_datalogger2.Uy_CSAT3B_2)})
                         Ux_CSAT3B = Ux_CSAT3B.append(Ux_CSAT3B_aux)

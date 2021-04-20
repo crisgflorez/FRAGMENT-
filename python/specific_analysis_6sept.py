@@ -792,6 +792,38 @@ psd_dataframe_lower_mass['Cn_mass_0.19_0.24']= psd_dataframe_lower_mass.iloc[:,9
 psd_dataframe_upper['Cn_0.19_0.24']= psd_dataframe_upper.iloc[:,9:12].sum(axis=1)
 psd_dataframe_upper_mass['Cn_mass_0.19_0.24']= psd_dataframe_upper_mass.iloc[:,9:12].sum(axis=1)
 
+psd_dataframe_lower['Cn_0.1_1']= psd_dataframe_lower.iloc[:,0:32].sum(axis=1)
+psd_dataframe_lower_mass['Cn_mass_0.1_1']= psd_dataframe_lower_mass.iloc[:,0:32].sum(axis=1)
+psd_dataframe_upper['Cn_0.1_1']= psd_dataframe_upper.iloc[:,0:32].sum(axis=1)
+psd_dataframe_upper_mass['Cn_mass_0.1_1']= psd_dataframe_upper_mass.iloc[:,0:32].sum(axis=1)
+
+psd_dataframe_lower['Cn_0.1_2.5']= psd_dataframe_lower.iloc[:,0:45].sum(axis=1)
+psd_dataframe_lower_mass['Cn_mass_0.1_2.5']= psd_dataframe_lower_mass.iloc[:,0:45].sum(axis=1)
+psd_dataframe_upper['Cn_0.1_2.5']= psd_dataframe_upper.iloc[:,0:45].sum(axis=1)
+psd_dataframe_upper_mass['Cn_mass_0.1_2.5']= psd_dataframe_upper_mass.iloc[:,0:45].sum(axis=1)
+
+psd_dataframe_lower['Cn_0.1_10']= psd_dataframe_lower.iloc[:,0:64].sum(axis=1)
+psd_dataframe_lower_mass['Cn_mass_0.1_10']= psd_dataframe_lower_mass.iloc[:,0:64].sum(axis=1)
+psd_dataframe_upper['Cn_0.1_10']= psd_dataframe_upper.iloc[:,0:64].sum(axis=1)
+psd_dataframe_upper_mass['Cn_mass_0.1_10']= psd_dataframe_upper_mass.iloc[:,0:64].sum(axis=1)
+
+
+psd_dataframe_lower['Ratio_1_2.5']= psd_dataframe_lower['Cn_0.1_2.5']/psd_dataframe_lower['Cn_0.1_1']
+psd_dataframe_lower_mass['Ratio_1_2.5']= psd_dataframe_lower_mass['Cn_mass_0.1_2.5']/psd_dataframe_lower_mass['Cn_mass_0.1_1']
+psd_dataframe_upper['Ratio_1_2.5']= psd_dataframe_upper['Cn_0.1_2.5']/psd_dataframe_upper['Cn_0.1_1']
+psd_dataframe_upper_mass['Ratio_1_2.5']= psd_dataframe_upper_mass['Cn_mass_0.1_2.5']/psd_dataframe_upper_mass['Cn_mass_0.1_1']
+
+psd_dataframe_lower['Ratio_10_2.5']= psd_dataframe_lower['Cn_0.1_10']/psd_dataframe_lower['Cn_0.1_2.5']
+psd_dataframe_lower_mass['Ratio_10_2.5']= psd_dataframe_lower_mass['Cn_mass_0.1_10']/psd_dataframe_lower_mass['Cn_mass_0.1_2.5']
+psd_dataframe_upper['Ratio_10_2.5']= psd_dataframe_upper['Cn_0.1_10']/psd_dataframe_upper['Cn_0.1_2.5']
+psd_dataframe_upper_mass['Ratio_10_2.5']= psd_dataframe_upper_mass['Cn_mass_0.1_10']/psd_dataframe_upper_mass['Cn_mass_0.1_2.5']
+
+psd_dataframe_lower['Ratio_tot_10']= psd_dataframe_lower['Cn']/psd_dataframe_lower['Cn_0.1_10']
+psd_dataframe_lower_mass['Ratio_tot_10']= psd_dataframe_lower_mass['Cn_mass']/psd_dataframe_lower_mass['Cn_mass_0.1_10']
+psd_dataframe_upper['Ratio_tot_10']= psd_dataframe_upper['Cn']/psd_dataframe_upper['Cn_0.1_10']
+psd_dataframe_upper_mass['Ratio_tot_10']= psd_dataframe_upper_mass['Cn_mass']/psd_dataframe_upper_mass['Cn_mass_0.1_10']
+
+
 
 rh = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/temp_rh/rh005.nc', Freq='1S', dat_nb=1)
 rh = rh.replace(-9999, np.nan)
@@ -928,6 +960,41 @@ psd_dataframe_lower_mass = psd_dataframe_lower_mass['2019-09-07 00:15:00':'2019-
 psd_dataframe_upper = psd_dataframe_upper['2019-09-07 00:15:00':'2019-09-12 00:00:00']
 psd_dataframe_upper_mass = psd_dataframe_upper_mass['2019-09-07 00:15:00':'2019-09-12 00:00:00']
 
+#We add a new column for z/L
+psd_dataframe_lower['z_L_1m'] = z_L.L_1m.loc['2019-09-03 11:15:00':'2019-10-01 08:15:00']
+psd_dataframe_lower_mass['z_L_1m'] = z_L.L_1m.loc['2019-09-03 11:15:00':'2019-10-01 08:15:00']
+
+psd_dataframe_lower_stable = psd_dataframe_lower.iloc[np.where(psd_dataframe_lower.z_L_1m > 0)]
+psd_dataframe_lower_unstable = psd_dataframe_lower.iloc[np.where(psd_dataframe_lower.z_L_1m < 0)]
+
+psd_dataframe_lower_mass_stable = psd_dataframe_lower_mass.iloc[np.where(psd_dataframe_lower_mass.z_L_1m > 0)]
+psd_dataframe_lower_mass_unstable = psd_dataframe_lower_mass.iloc[np.where(psd_dataframe_lower_mass.z_L_1m < 0)]
+
+plt.scatter(psd_dataframe_lower_unstable.index, psd_dataframe_lower_unstable.Cn, marker='.', linestyle='-',color='red', label='Unstable')
+plt.scatter(psd_dataframe_lower_stable.index, psd_dataframe_lower_stable.Cn, marker='.', linestyle='-', color='green',label='Stable')
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.HourLocator(byhour=[12])
+hours = md.DayLocator(interval=1)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(psd_dataframe_lower.index[0], psd_dataframe_lower.index[len(psd_dataframe_lower.index) - 1])
+plt.xticks(rotation=30)
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+plt.ylabel('Cn', fontsize=32)
+plt.rc('ytick', labelsize=12)
+plt.rc('xtick', labelsize=12)
+plt.yticks(fontsize=16)
+plt.xticks(fontsize=16)
+plt.legend()
+
+
+plt.figure
+plt.plot(psd_dataframe_lower_mass['Ratio_tot_10'], color='red', label='PMtot/PM10')
+plt.plot(psd_dataframe_lower_mass['Ratio_10_2.5'], color='green', label='PM10/PM2.5')
+plt.plot(psd_dataframe_lower_mass['Ratio_1_2.5'], color='orange', label='PM1/PM2.5')
+
 
 def psd_relative(psd_dataframe_lower, psd_dataframe_lower_mass):
     psd_dataframe_lower_relative = []
@@ -1005,6 +1072,9 @@ plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_
 
 plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',2,True,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_4_17sept_log_scale')
 plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',2,False,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_4_17sept_lineal_scale')
+
+plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',2,True,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_6_8sept_log_scale')
+plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',2,False,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_6_8sept_lineal_scale')
 
 plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',4,True,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_17_19sept_log_scale')
 plot_total_nb_15min1h2h(psd_dataframe_lower,psd_dataframe_lower_mass, psd_lower_avg60min,psd_lower_mass_avg60min,psd_lower_avg120min,psd_lower_mass_avg120min,'15min_avg','1h_avg','2h_avg','Fidas_lower',4,False,False,path_folder, 'fidas_lower_nb_mass_15min_1h_2h_17_19sept_lineal_scale')

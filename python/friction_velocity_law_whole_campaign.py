@@ -33,6 +33,14 @@ t = t.replace(-9999, np.nan)
 #We do a 15-min average
 t_avg15min = t.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
 
+#We load air density (rho)
+rho = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/air_density/rho.nc', Freq='1S', dat_nb=1)
+rho = rho.replace(-9999, np.nan)
+#p = p.loc['2019-09-05 00:00:00':'2019-09-09 00:00:00']
+#p = p.loc['2019-09-02 18:00:00':'2019-10-01 08:00:00']
+#We do a 15-min average
+rho_avg15min = rho.resample('15min',label='right').mean() #from 00:00:00.00 to 00:14:59.98
+
 #We load pressure (p)
 p = open_datalogger_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/barometer/p015.nc', Freq='1S', dat_nb=1)
 p = p.replace(-9999, np.nan)
@@ -181,7 +189,7 @@ def psi_m_and_psi_h(z, L, z0,sim_type):
     return psi_m, psi_h
 
 #constants for wst calculation
-rho = 1.2                              # air density [kg/m³]; constant? --> I have calculated it with data from campaign
+#rho = 1.2                              # air density [kg/m³]; constant? --> I have calculated it with data from campaign so better to use that file
 cp = 1004                            #[J kg-1 K-1] = [W s kg-1 K-1] = [m2 s-2 K-1]
 heights_wind = [0.4, 0.8, 2, 5, 10]          #Heights for wind sensors
 heights_temp = [1,2,4,8]                     #Heights for temp sensors
@@ -205,17 +213,23 @@ L = [None]*(wspd_avg15min.shape[0])
 zeta_ref = [None]*(wspd_avg15min.shape[0])
 psi_m = pd.DataFrame(index=wspd_avg15min.index, columns=['0.4','0.8','2','5','10'])
 psi_h = pd.DataFrame(index=wspd_avg15min.index, columns=['0.4','0.8','2','5','10'])
+Ch = pd.DataFrame(index=wspd_avg15min.index, columns=['Ch'])
+aerres = pd.DataFrame(index=wspd_avg15min.index, columns=['aerres'])
 ust_complete = [[] for _ in range(wspd_avg15min.shape[0])]
 z0_complete = [[] for _ in range(wspd_avg15min.shape[0])]
 zeta_ref_complete = [[] for _ in range(wspd_avg15min.shape[0])]
 wth_control_group = [[] for _ in range(wspd_avg15min.shape[0])]
+
+u_pred = [None]*(wspd_avg15min.shape[0])
+dif_pred = [None]*(wspd_avg15min.shape[0])
+
 for i in range(wspd_avg15min.shape[0]):
     print(i)
     ust[i] = 0.1 # first guess
     z0[i] = 0.01 # first guess
     ust_old = 9999
     z0_old = 9999
-    wth[i] = 200 / (rho * cp)  # first guess
+    wth[i] = 200 / (rho_avg15min.rho005[i] * cp)  # first guess
     uiterations = 0
     print(ust[i])
     ust_complete[i].append(ust[i])
@@ -249,6 +263,8 @@ for i in range(wspd_avg15min.shape[0]):
                 slope = (model.coef_).item()  # slope
                 ust[i] = kappa * slope
                 z0[i] = np.exp(-intercept / slope)
+                u_pred[i] = slope * x.reshape((1,-1)) + intercept
+                dif_pred[i] = (abs(100 - (u_pred[i] * 100 / np.array(y)))).mean()
             else:
                 ust[i] = np.nan
                 z0[i] = np.nan
@@ -274,7 +290,7 @@ for i in range(wspd_avg15min.shape[0]):
                 iterations = iterations + 1
                 wth_old[i] = wth[i]
                 L[i] = (-theta['theta'][i]*ust[i]**3)/(kappa*g*wth[i])
-                zeta_ref[i] = 2/L[i]
+                zeta_ref[i] = 2/L[i] #zeta_ref=z/L=2/L because we chose z_ref=2m
                 sim_type = 'Högstrom' #Similarity function type it can be 'Businger' or 'Högstrom'
                 psi_m['0.4'][i], psi_h['0.4'][i] = psi_m_and_psi_h(0.4, L[i], z0[i],sim_type)
                 psi_m['0.8'][i], psi_h['0.8'][i] = psi_m_and_psi_h(0.8, L[i], z0[i],sim_type)
@@ -282,9 +298,9 @@ for i in range(wspd_avg15min.shape[0]):
                 psi_m['5'][i], psi_h['5'][i] = psi_m_and_psi_h(5, L[i], z0[i],sim_type)
                 psi_m['10'][i], psi_h['10'][i] = psi_m_and_psi_h(10, L[i], z0[i],sim_type)
 
-                Ch = (kappa**2)/((np.log(zref/z0[i])-psi_m['2'][i])*(np.log(zref/z0[i])-psi_h['2'][i]))
-                aerres = 1/(Ch*wspd_avg15min['wspd02'][i])
-                wth[i] = (tground_avg15min['Tsurf'][i]-tref[i])/aerres
+                Ch['Ch'][i] = (kappa**2)/((np.log(zref/z0[i])-psi_m['2'][i])*(np.log(zref/z0[i])-psi_h['2'][i]))
+                aerres['aerres'][i] = 1/(Ch['Ch'][i]*wspd_avg15min['wspd02'][i])
+                wth[i] = (tground_avg15min['Tsurf'][i]-tref[i])/aerres['aerres'][i]
                 wth_control.append(wth[i])
                 print(iterations)
                 print(wth[i])
@@ -295,19 +311,121 @@ for i in range(wspd_avg15min.shape[0]):
                 #    break
 
             wth_control_group[i].append(wth_control)
-
-            hfx[i] = rho * cp * wth_old[i]
-
+            hfx[i] = rho_avg15min.rho005[i] * cp * wth_old[i] #We calculate sensible heat flux in [W m-2]
+            #if wth[i] > 0:
+            #    wst[i] = ((g / theta[i]) * wth[i] * pblh[i]) ** (1 / 3)  # [m s - 1]
+            #else:
+            #    wst[i] = -((g / theta[i]) * abs(wth[i]) * pblh[i]) ** (1 / 3)  # [m s - 1]
         else:
             ust[i] = np.nan
             z0[i] = np.nan
             wth_old[i] = np.nan
             hfx[i] = np.nan
+            #wst[i] = np.nan
+            #if wth[i] > 0 :
+            #    wst[i] = ((g / theta[i]) * wth[i] * pblh[i])**(1/3)  #[m s - 1]
+            #else:
+            #    wst[i] = -((g / theta[i]) * abs(wth[i]) * pblh[i])**(1/3)  #[m s - 1]
+
+#We convert the results to dataframes
+ust=pd.DataFrame(ust)
+ust.index=wspd_avg15min.index
+ust.columns=['u_star_law']
+z0=pd.DataFrame(z0)
+z0.index=wspd_avg15min.index
+z0.columns=['z0_law']
+hfx=pd.DataFrame(hfx)
+hfx.index=wspd_avg15min.index
+hfx.columns=['hfx_law']
+zeta_ref=pd.DataFrame(zeta_ref)
+zeta_ref.index=wspd_avg15min.index
+zeta_ref.columns=['2/L']
+L=pd.DataFrame(L)
+L.index=wspd_avg15min.index
+L.columns=['L']
 
 
-    hfx[i] = rho*cp*wth_old[i]
+
+dif_pred =pd.DataFrame(dif_pred)
+dif_pred.index=wspd_avg15min.index
+dif_pred.columns=['diff']
 
 
+###z/L>2 and <-10
+hfx.loc[zeta_ref.iloc[np.where((zeta_ref<2) & (zeta_ref>-10))].index]
+
+filter_zeta=zeta_ref.iloc[np.where((zeta_ref['2/L']<2) & (zeta_ref['2/L']>-10))].index
+ust_filter_zeta = ust.loc[filter_zeta]
+ust_filter_zeta = ust_filter_zeta.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+hfx_filter_zeta = hfx.loc[filter_zeta]
+hfx_filter_zeta = hfx_filter_zeta.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+z0_filter_zeta = z0.loc[filter_zeta]
+z0_filter_zeta = z0_filter_zeta.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+###Difference between predicted wind and measurement > 10%
+filter_dif = dif_pred.iloc[np.where((dif_pred['diff'] < 10))].index
+ust_filter_dif = ust.loc[filter_dif]
+ust_filter_dif = ust_filter_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+hfx_filter_dif = hfx.loc[filter_dif]
+hfx_filter_dif = hfx_filter_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+z0_filter_dif = z0.loc[filter_dif]
+z0_filter_dif = z0_filter_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+
+###Two filters: z/L>2 and <-10 + Difference between predicted wind and measurement > 10%
+
+filter_zeta_dif = zeta_ref.iloc[np.where((zeta_ref['2/L']<2) & (zeta_ref['2/L']>-10) & (dif_pred['diff'] < 10))].index
+ust_filter_zeta_dif = ust.loc[filter_zeta_dif]
+ust_filter_zeta_dif = ust_filter_zeta_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+hfx_filter_zeta_dif = hfx.loc[filter_zeta_dif]
+hfx_filter_zeta_dif = hfx_filter_zeta_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+z0_filter_zeta_dif = z0.loc[filter_zeta_dif]
+z0_filter_zeta_dif = z0_filter_zeta_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
+                                                freq='15min'))  # Filling the gaps with NaN
+
+
+
+plt.figure()
+
+plt.plot(hfx.index, hfx_filter_dif, label='Filtering wspd_pred > 10%', color='orange')
+plt.plot(hfx_filter_zeta.index, hfx_filter_zeta, label='Filtering z/L>2 and z/L<-10', color='green')
+plt.ylim(-100,700)
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.HourLocator(byhour=[12])
+hours = md.DayLocator(interval=1)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.xticks(rotation=30)
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+plt.ylabel('hfx', fontsize=32)
+plt.rc('ytick', labelsize=12)
+plt.rc('xtick', labelsize=12)
+plt.yticks(fontsize=16)
+plt.xticks(fontsize=16)
+leg=plt.legend(framealpha=0.3, frameon=True, fontsize=28, markerscale=14)
+leg_lines = leg.get_lines()
+plt.setp(leg_lines, linewidth=8)
+
+zeta_ref_special=wspd_avg15min.loc[heatf_copy.iloc[np.where(heatf_copy>500)].index]
+
+
+ust.to_pickle("~/Documents/Cristina/M_HAMID/ust_law_2.pkl")
+z0.to_pickle("~/Documents/Cristina/M_HAMID/z0_law_2.pkl")
+ust.index=wspd_avg15min.index
+ust.columns=['ust_ec']
+indexes_ustbelow01=np.squeeze(np.where(ust.ust_ec<0.01))
+for i in indexes_ustbelow01:
+    plt.plot(ust_complete[i])
+friction_velocities.to_pickle("~/Documents/Cristina/M_HAMID/friction_velocities.pkl")
 plt.plot(wspd_avg15min.index, L, label='LW_method', color='magenta')
 plt.plot(friction_velocities.index, L_1m_total.L_1m, label='EC_method_1m', color='red')
 plt.plot(friction_velocities.index, L_3m_total.L_3m, label='EC_method_3m', color='orange')
@@ -345,6 +463,17 @@ plt.yticks(fontsize=16)
 plt.xticks(fontsize=16)
 plt.legend(framealpha=0.3, frameon=True, fontsize=28, markerscale=8)
 
+###Wind profile and predicted wind when hfx>500 and diff<3%
+wspd_special=wspd_avg15min.loc[heatf_copy.iloc[np.where(heatf_copy>500)].index]
+u_pred_special=u_pred.loc[heatf_copy.iloc[np.where(heatf_copy>500)].index]
+
+wdp_pred=[]
+for i in np.array(u_pred_special.iloc[0,:])[0][0]:
+    wdp_pred.append(i)
+plt.figure()
+plt.plot(wdp_pred)
+plt.plot(wspd_special.iloc[0])
+
 
 #Check the initial wind friction values assuming logarithmic profile
 #wspd_avg15min.index[np.where(wspd_avg15min.wspd008<wspd_avg15min.wspd004 and wspd)]
@@ -352,6 +481,8 @@ heights_wind = [0.4, 0.8, 2, 5, 10]   #Heights for wind sensors
 kappa=0.4
 ust = [None]*(wspd_avg15min.shape[0])
 z0 = [None]*(wspd_avg15min.shape[0])
+u_pred = [None]*(wspd_avg15min.shape[0])
+dif_pred = [None]*(wspd_avg15min.shape[0])
 for i in range(wspd_avg15min.shape[0]):
     x = np.array(np.log(heights_wind)).reshape((-1, 1))
     y = wspd_avg15min.iloc[i, 0:5]
@@ -362,6 +493,8 @@ for i in range(wspd_avg15min.shape[0]):
         slope = (model.coef_).item()  # slope
         ust[i] = kappa * slope
         z0[i] = np.exp(-intercept / slope)
+        u_pred[i]=slope*np.array(heights_wind)+intercept
+        dif_pred[i]=(abs(100 - (u_pred[i] * 100 / y))).mean()
     else:
         ust[i] = np.nan
         z0[i] = np.nan
