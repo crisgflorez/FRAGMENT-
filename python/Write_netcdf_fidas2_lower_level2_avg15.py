@@ -526,7 +526,6 @@ class fidas2_lower_level2_avg15(object):
             self.write_netcdf(counter)
 
 
-
 if __name__ == "__main__":
     x = fidas2_lower_level2_avg15()
     x.retrieve_fidas2_lower_level2data_avg15()

@@ -59,7 +59,6 @@ class friction_velocity_level2_15min_law(object):
         self.st_lats = 'Latitude(decimal_degrees)'
         self.st_alts = 'Elevation(meters)'
 
-
         #Initialization of the value of each variable
         self.lon = None
         self.lat = None
@@ -112,7 +111,7 @@ class friction_velocity_level2_15min_law(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm⁻2 ',
-                    'long_name': "15-minute sensible heat flux calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height = 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10% and considering cp=1004 J kg⁻1K and using air density values derived for the campaign",
+                    'long_name': "15-minute sensible heat flux calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height = 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10% and considering cp=1004 J kg⁻1K and using air density values derived from the campaign",
                 },
                 'val': self.hfx_law,
             },

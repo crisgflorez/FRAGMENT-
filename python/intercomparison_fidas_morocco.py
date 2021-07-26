@@ -20,8 +20,16 @@ from calculations_PSD import PSD_in_mass, PSD_mean
 path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas1_upper/psd_fidas1_20191001_000350.nc'
 psd_fidas1_2min, diameters = open_psd_level2_netcdf(path)
 #psd_fidas1_2min = psd_fidas1_2min*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+#We remove data before 10UTC because fidas were not at the same height
+psd_fidas1_2min=psd_fidas1_2min.loc['2019-10-01 09:58:00':'2019-10-02 08:00:00']
 psd_fidas1_2min['Cn'] = psd_fidas1_2min.iloc[:, 0:(psd_fidas1_2min.shape[1])].sum(axis=1)
-psd_fidas1_2min_mass = PSD_in_mass(psd_fidas1_2min, diameters)
+psd_fidas1_2min_mass = PSD_in_mass(psd_fidas1_2min, diameters) #in microgramos/m³
+#We remove 2 peaks at 15:36h on 1/10/2019 and at 08:00:12h on 2/10/2019
+#psd_fidas1_2min.iloc[-1]=np.nan
+#psd_fidas1_2min_mass.iloc[-1]=np.nan
+#psd_fidas1_2min.iloc[167]=np.nan  #Timestep 15:36 1/10/2019
+#psd_fidas1_2min_mass.iloc[167]=np.nan
+
 psd_fidas1_2min_10UTC = psd_fidas1_2min['2019-10-01 10:00:00':'2019-10-02 07:58:00'] #07:58
 psd_fidas1_2min_10UTC_mass = psd_fidas1_2min_mass['2019-10-01 10:00:00':'2019-10-02 07:58:00'] #07:58
 psd_fidas1_2min_17UTC = psd_fidas1_2min['2019-10-01 17:00:00':'2019-10-02 07:58:00'] #07:58
@@ -30,7 +38,7 @@ psd_fidas1_2min_13UTC = psd_fidas1_2min['2019-10-01 13:00:00':'2019-10-01 16:58:
 psd_fidas1_2min_13UTC_mass = psd_fidas1_2min_mass['2019-10-01 13:00:00':'2019-10-01 16:58:00'] #07:58
 
 ##Fidas1 15min avg
-path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_003000.nc'
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_003000_filtered.nc'
 psd_fidas1_avg15, diameters = open_psd_level2_netcdf(path)
 #psd_fidas1_avg15 = psd_fidas1_avg15*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
 psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1)
@@ -59,8 +67,16 @@ psd_fidas1_avg30_13UTC_mass = psd_fidas1_avg30_mass['2019-10-01 13:00:00':'2019-
 path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas2_lower/psd_fidas2_20191001_000412.nc'
 psd_fidas2_2min, diameters = open_psd_level2_netcdf(path)
 #psd_fidas2_2min = psd_fidas2_2min*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
+#We remove data before 10UTC because fidas were not at the same height
+psd_fidas2_2min=psd_fidas2_2min.loc['2019-10-01 10:00:00':'2019-10-02 08:01:00']
 psd_fidas2_2min['Cn'] = psd_fidas2_2min.iloc[:, 0:(psd_fidas2_2min.shape[1])].sum(axis=1)
 psd_fidas2_2min_mass = PSD_in_mass(psd_fidas2_2min, diameters)
+#We remove 2 peaks at 15:36h on 1/10/2019 and at 08:0:12h on 2/10/2019
+#psd_fidas2_2min.iloc[-1]=np.nan
+#psd_fidas2_2min_mass.iloc[-1]=np.nan
+#psd_fidas2_2min.iloc[167]=np.nan
+#psd_fidas2_2min_mass.iloc[167]=np.nan
+
 psd_fidas2_2min_10UTC = psd_fidas2_2min['2019-10-01 10:02:00':'2019-10-02 08:00:00'] #17:02
 psd_fidas2_2min_10UTC_mass = psd_fidas2_2min_mass['2019-10-01 10:02:00':'2019-10-02 08:00:00'] #17:02
 psd_fidas2_2min_17UTC = psd_fidas2_2min['2019-10-01 17:02:00':'2019-10-02 08:00:00'] #17:02
@@ -69,7 +85,7 @@ psd_fidas2_2min_13UTC = psd_fidas2_2min['2019-10-01 13:02:00':'2019-10-01 17:00:
 psd_fidas2_2min_13UTC_mass = psd_fidas2_2min_mass['2019-10-01 13:02:00':'2019-10-01 17:00:00'] #17:02
 
 ##Fidas2 15min avg
-path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_15avg_20191001_003000.nc'
+path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_15avg_20191001_003000_filtered.nc'
 psd_fidas2_avg15, diameters = open_psd_level2_netcdf(path)
 #psd_fidas2_avg15 = psd_fidas2_avg15*pow(10, 6) #We convert particle concentrations to P/m³ because original files are in P/cm³
 psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1)
@@ -93,6 +109,8 @@ psd_fidas2_avg30_17UTC = psd_fidas2_avg30['2019-10-01 17:00:00':'2019-10-02 08:0
 psd_fidas2_avg30_17UTC_mass = psd_fidas2_avg30_mass['2019-10-01 17:00:00':'2019-10-02 08:00:00']
 psd_fidas2_avg30_13UTC = psd_fidas2_avg30['2019-10-01 13:00:00':'2019-10-01 17:00:00']
 psd_fidas2_avg30_13UTC_mass = psd_fidas2_avg30_mass['2019-10-01 13:00:00':'2019-10-01 17:00:00']
+
+
 
 ####We read .promo data that have been exported with PDAnalyze PMalternative values (recalibrated data)
 
@@ -144,11 +162,37 @@ psd_fidas2_avg30_13UTC_mass = psd_fidas2_avg30_mass['2019-10-01 13:00:00':'2019-
 dlogd = [(math.log(diameters.diam_max[idx]* pow(10, -6)) - math.log(diameters.diam_min[idx]* pow(10, -6))) for idx in range(len(diameters))]
 
 #We calculate the mean of PSD in terms of particle number and mass and normalized
-psd_fidas1_avg15_10UTC_dlogd, psd_fidas1_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC, dlogd)
-psd_fidas1_mass_avg15_10UTC_dlogd, psd_fidas1_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC_mass, dlogd)
+psd_fidas1_avg15_10UTC_dlogd, psd_fidas1_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC, dlogd,specific_timestep=False)
+psd_fidas1_mass_avg15_10UTC_dlogd, psd_fidas1_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas1_avg15_10UTC_mass, dlogd,specific_timestep=False)
 
-psd_fidas2_avg15_10UTC_dlogd, psd_fidas2_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC, dlogd)
-psd_fidas2_mass_avg15_10UTC_dlogd, psd_fidas2_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC_mass, dlogd)
+psd_fidas2_avg15_10UTC_dlogd, psd_fidas2_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC, dlogd,specific_timestep=False)
+psd_fidas2_mass_avg15_10UTC_dlogd, psd_fidas2_mass_avg15_10UTC_dlogd_norm = PSD_mean(psd_fidas2_avg15_10UTC_mass, dlogd,specific_timestep=False)
+
+#We calculate the mean of PSD in terms of particle number and mass and normalized for whole period filtered
+psd_fidas1_avg15_dlogd, psd_fidas1_avg15_dlogd_norm = PSD_mean(psd_fidas1_avg15.iloc[:,:-1], dlogd,specific_timestep=False)
+psd_fidas1_mass_avg15_dlogd, psd_fidas1_mass_avg15_dlogd_norm = PSD_mean(psd_fidas1_avg15_mass.iloc[:,:-1], dlogd,specific_timestep=False)
+
+psd_fidas2_avg15_dlogd, psd_fidas2_avg15_dlogd_norm = PSD_mean(psd_fidas2_avg15.iloc[:,:-1], dlogd,specific_timestep=False)
+psd_fidas2_mass_avg15_dlogd, psd_fidas2_mass_avg15_dlogd_norm = PSD_mean(psd_fidas2_avg15_mass.iloc[:,:-1], dlogd,specific_timestep=False)
+
+
+
+
+#Specific timestep
+psd_fidas1_2min_dlogd, psd_fidas1_2min_dlogd_norm = PSD_mean(psd_fidas1_2min.iloc[-2][:-1], dlogd,specific_timestep=True)
+psd_fidas1_2min_dlogd_mass, psd_fidas1_2min_dlogd_norm_mass = PSD_mean(psd_fidas1_2min_mass.iloc[-2][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd, psd_fidas2_2min_dlogd_norm = PSD_mean(psd_fidas2_2min.iloc[-2][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd_mass, psd_fidas2_2min_dlogd_norm_mass = PSD_mean(psd_fidas2_2min_mass.iloc[-2][:-1], dlogd,specific_timestep=True)
+
+psd_fidas1_2min_dlogd, psd_fidas1_2min_dlogd_norm = PSD_mean(psd_fidas1_2min.iloc[30*14][:-1], dlogd,specific_timestep=True)
+psd_fidas1_2min_dlogd_mass, psd_fidas1_2min_dlogd_norm_mass = PSD_mean(psd_fidas1_2min_mass.iloc[30*14][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd, psd_fidas2_2min_dlogd_norm = PSD_mean(psd_fidas2_2min.iloc[30*14][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd_mass, psd_fidas2_2min_dlogd_norm_mass = PSD_mean(psd_fidas2_2min_mass.iloc[30*14][:-1], dlogd,specific_timestep=True)
+
+psd_fidas1_2min_dlogd, psd_fidas1_2min_dlogd_norm = PSD_mean(psd_fidas1_2min.iloc[30*14+46][:-1], dlogd,specific_timestep=True)
+psd_fidas1_2min_dlogd_mass, psd_fidas1_2min_dlogd_norm_mass = PSD_mean(psd_fidas1_2min_mass.iloc[30*14+46][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd, psd_fidas2_2min_dlogd_norm = PSD_mean(psd_fidas2_2min.iloc[30*14+46][:-1], dlogd,specific_timestep=True)
+psd_fidas2_2min_dlogd_mass, psd_fidas2_2min_dlogd_norm_mass = PSD_mean(psd_fidas2_2min_mass.iloc[30*14+46][:-1], dlogd,specific_timestep=True)
 
 
 ###Comparison between fidas
@@ -179,8 +223,8 @@ def plot_variables(dataframe1,dataframe2,name_var,units_var,x, path_folder,name_
     fig, ax3 = plt.subplots()
     #plt.scatter(L01.index, L01, label='L at 1m', marker='.',s=2, color='red')
     #plt.scatter(L03.index, L03, label='L at 3m', marker='.',s=2, color='orange')
-    plt.plot(dataframe1.index, dataframe1[name_var], '.-', markersize=2, label=(name_var+'_Fidas1'), color='red')
-    plt.plot(dataframe2.index, dataframe2[name_var], '.-', markersize=2, label=(name_var+'_Fidas2'), color='blue')
+    plt.plot(dataframe1.index, dataframe1[name_var], '.-', markersize=4, label=(name_var+'_Fidas1'), color='red')
+    plt.plot(dataframe2.index, dataframe2[name_var], '.-', markersize=4, label=(name_var+'_Fidas2'), color='blue')
     #plt.plot(dataframe.index, L03, '.-', markersize=2, label='L at 3m', color='orange')
     #plt.ylim(-20, 40) #the maximum is around 27m/s
     plt.legend(framealpha=1, frameon=True, fontsize=16, markerscale=4)
@@ -250,18 +294,26 @@ def plot_correlation(dataframe_fidas1,dataframe_fidas2,name_var,label_var, units
 
 path_folder = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/fidas_comparation_plots/1oct2019/'
 day_name= '1'
-plot_variables(fidas1_up,fidas2_down,'Cn','(cm⁻³)',1, path_folder, 'Total_cn_particles_'+ day_name+'oct2019.png')
-plot_variables(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','(μgm⁻³)',1, path_folder, 'Total_cn_mass_'+ day_name+'oct2019.png')
+plot_variables(psd_fidas1_2min,psd_fidas2_2min,'Cn','(cm⁻³)',1, path_folder, 'Total_cn_particles_'+ day_name+'oct2019.png')
+plot_variables(psd_fidas1_2min_mass,psd_fidas2_2min_mass,'Cn_mass','(μgm⁻³)',1, path_folder, 'Total_cn_mass_'+ day_name+'oct2019.png')
 
 plot_correlation(fidas1_up,fidas2_down,'Cn','Cn','(cm⁻³)',path_folder, 'Total_cn_particles_15min_avg_corr_'+ day_name+'oct2019.png')
 plot_correlation(psd_mass_fidas1,psd_mass_fidas2,'Cn_mass','Cn_mass','(μgm⁻³)',path_folder, 'Total_cn_mass_15min_avg_corr_'+ day_name+'oct2019.png')
 
 plot_PSD_together_upper_lower(diameters,psd_fidas1_avg15_10UTC_dlogd, psd_fidas2_avg15_10UTC_dlogd, psd_fidas1_avg15_10UTC_dlogd_norm, psd_fidas2_avg15_10UTC_dlogd_norm, psd_fidas1_mass_avg15_10UTC_dlogd, psd_fidas2_mass_avg15_10UTC_dlogd, psd_fidas1_mass_avg15_10UTC_dlogd_norm, psd_fidas2_mass_avg15_10UTC_dlogd_norm, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'oct2019.png')
 
+#Specific timestep
+plot_PSD_together_upper_lower(diameters,psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm, psd_fidas2_2min_dlogd_norm, psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm_mass, psd_fidas2_2min_dlogd_norm_mass, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'1oct2019_0800.png')
+plot_PSD_together_upper_lower(diameters,psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm, psd_fidas2_2min_dlogd_norm, psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm_mass, psd_fidas2_2min_dlogd_norm_mass, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'1oct2019_1404.png')
+plot_PSD_together_upper_lower(diameters,psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm, psd_fidas2_2min_dlogd_norm, psd_fidas1_2min_dlogd, psd_fidas2_2min_dlogd, psd_fidas1_2min_dlogd_norm_mass, psd_fidas2_2min_dlogd_norm_mass, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'1oct2019_1536.png')
+
+plot_PSD_together_upper_lower(diameters,psd_fidas1_avg15_dlogd, psd_fidas2_avg15_dlogd, psd_fidas1_avg15_dlogd_norm, psd_fidas2_avg15_dlogd_norm, psd_fidas1_mass_avg15_dlogd, psd_fidas2_mass_avg15_dlogd, psd_fidas1_mass_avg15_dlogd_norm, psd_fidas2_mass_avg15_dlogd_norm, path_folder,'PSD_agrupation_fidas1_and_fidas2_'+ day_name+'1oct2019_avg15.png')
+
 
 path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/nb_particles/'
 plot_total_nb_15min1h2h(psd_fidas1_2min_10UTC,psd_fidas1_2min_10UTC_mass, psd_fidas1_avg15_10UTC ,psd_fidas1_avg15_10UTC_mass,psd_fidas1_avg30_10UTC,psd_fidas1_avg30_10UTC_mass,diameters,'2min_avg','15min_avg','30min_avg','Fidas_1',2,True,False, path_folder, 'fidas1_nb_mass_2min_15min_30min_sinc_period_log_scale')
 plot_total_nb_15min1h2h(psd_fidas2_2min_10UTC,psd_fidas2_2min_10UTC_mass, psd_fidas2_avg15_10UTC ,psd_fidas2_avg15_10UTC_mass,psd_fidas2_avg30_10UTC,psd_fidas2_avg30_10UTC_mass,diameters,'2min_avg','15min_avg','30min_avg','Fidas_2',2,True,False, path_folder, 'fidas2_nb_mass_2min_15min_30min_sinc_period_log_scale')
+
 
 
 

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-#This program creates lev1a from 3dsonics
 #Take into account that u has been already changed by -v and v by u
 import pandas as pd
 import numpy as np

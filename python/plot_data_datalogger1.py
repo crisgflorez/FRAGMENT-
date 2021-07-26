@@ -36,7 +36,7 @@ if x == 3:
 
 
 
-def plot_windsonic(datalogger1):
+def plot_windsonic(datalogger1,path_folder, name_png):
     ####WINDSONICS
     ###Heights: WS_1:0,4m; WS_2:0,8m; WS_3:2m; WS_4:5m; WS_5:10m
     fig, ax3 = plt.subplots()
@@ -67,7 +67,7 @@ def plot_windsonic(datalogger1):
     ax2.set_ylabel('Wind (km/h)',fontsize=16)
     plt.tight_layout()
     fig.set_size_inches(16, 10)
-    plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/windsonic_full(19nov).png")
+    plt.savefig(path_folder+name_png)
 
 
 def plot_windsonic_wd(datalogger1):
@@ -179,7 +179,7 @@ def plot_windrose_hourly_subplot(datalogger6):
 
 
 
-def plot_rain(datalogger1):
+def plot_rain(datalogger1,path_folder, name_png):
     ####RAIN
     ###Height: 1m (middle) 1,10m (top)
     fig, ax1 = plt.subplots()
@@ -197,9 +197,9 @@ def plot_rain(datalogger1):
     ax1.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
     fig.set_size_inches(16, 10)
-    plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/rain_full(19nov).png",dpi=150)
+    plt.savefig(path_folder+name_png,dpi=150)
 
-def plot_radiometer(datalogger1):
+def plot_radiometer(datalogger1,path_folder, name_png):
     ####Radiometer
     ###Height: 1.5m
     fig, ax1 = plt.subplots()
@@ -221,6 +221,7 @@ def plot_radiometer(datalogger1):
     ax1.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
     fig.set_size_inches(14, 6)
+    plt.savefig(path_folder+name_png, dpi=900)
     return fig
     #fig.set_size_inches(9, 6)
     #plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/radiometer_full(19nov).png", dpi=900)
@@ -424,7 +425,7 @@ def plot_temp_asp(datalogger1) :
     ax2.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
 
-    #plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/tempas_full(19nov).png")
+    plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/tempas_full(19nov).png")
 
     return fig
 

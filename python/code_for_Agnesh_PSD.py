@@ -63,7 +63,7 @@ def open_psd_level2_netcdf(path):
 
 
 ##Let's open now a particle size distribution from level 2 (15min averages)
-path_psd_lev2='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc'
+path_psd_lev2='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc'
 psd_dataframe_upper, diameters = open_psd_level2_netcdf(path_psd_lev2)
 
 #We replace -9999 values by nans

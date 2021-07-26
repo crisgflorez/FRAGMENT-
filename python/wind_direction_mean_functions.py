@@ -34,8 +34,8 @@ def mean_sdir(wind_comp):
     return sdir_mean
 
 #We create a function to calculate horizontal wind speed from u and v
-def hor_wspd(sonics3d,comp_u,comp_v):
-    hor_wspd = np.sqrt((sonics3d[comp_u])**2+(sonics3d[comp_v])**2)
+def hor_wspd(comp_u,comp_v):
+    hor_wspd = np.sqrt((comp_u)**2+(comp_v)**2)
     return hor_wspd
 
 

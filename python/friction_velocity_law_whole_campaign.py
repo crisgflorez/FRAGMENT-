@@ -389,7 +389,27 @@ z0_filter_zeta_dif = z0.loc[filter_zeta_dif]
 z0_filter_zeta_dif = z0_filter_zeta_dif.reindex(pd.date_range(start=wspd_avg15min.index[0], end=wspd_avg15min.index[-1],
                                                 freq='15min'))  # Filling the gaps with NaN
 
+u_star_law = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_law.nc')
+u_star_law  = u_star_law .replace(-9999, np.nan)
 
+hfx_law = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/hfx_law.nc')
+hfx_law  = hfx_law .replace(-9999, np.nan)
+
+z0_law = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/z0_law.nc')
+z0_law  = z0_law .replace(-9999, np.nan)
+
+zeta_law = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/zeta_law.nc')
+zeta_law  = zeta_law .replace(-9999, np.nan)
+
+L_law = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_law.nc')
+L_law  = L_law .replace(-9999, np.nan)
+
+
+L_ec = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_ec.nc')
+L_ec  = L_ec.replace(-9999, np.nan)
+
+u_star_ec = open_friction_vel_netcdf(path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_ec.nc')
+u_star_ec  = u_star_ec.replace(-9999, np.nan)
 
 plt.figure()
 

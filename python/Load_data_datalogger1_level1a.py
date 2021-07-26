@@ -44,7 +44,7 @@ def load_Tabla_1_sec():
         for i in range(day_study_s, (end_day+1)):
             dia = "%02d" % (i)
             dia_int = int(dia)
-            path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/2019' + mes + dia
+            path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/2019' + mes + dia
             if (dia_int < 2 and mes_int == 9):  # For 1st field campaign in Morocco only data from 2nd Sept to 1st Oct
                 continue
 

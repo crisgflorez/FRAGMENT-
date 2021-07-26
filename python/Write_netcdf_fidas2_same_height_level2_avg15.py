@@ -31,11 +31,12 @@ import metpy.calc
 import time
 
 #We create 2 netcdf files one for fidas1 and another one for fidas2 during the period:
-#1/10/2019 00:00:00 to 2/10/2019 08:00:00 UTC
+#1/10/2019 10:15:00 to 2/10/2019 08:00:00 UTC
+#This script creates file for fidas2
 #During this period both fidas where placed at the same height: 1.69m
 #Attention!!! We do not know exactly at what time they started to be at the same height. It seems it was around 10h (local time) of 1/10/2019
-#So, even if the netcdf starts on 1/10/2019 at 00UTC for comparison between instruments better to start at 8UTC or later
-#This script creates file for fidas2
+#While comparing the data of fidas 1 and fidas 2 we observed some peaks that seems to be wrong
+#We remove these peaks at 15:36h, 15:38, 15:40 and 15:42h on 1/10/2019 and at 08:00:12h on 2/10/2019
 
 class fidas2_same_height_level2_avg15(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -217,7 +218,7 @@ class fidas2_same_height_level2_avg15(object):
                 % (self.initial_datetime.strftime('%Y-%m-%d %H:%M:%S'))  #This is for 1 file for each subperiod
 
         # output file name
-        fname = os.path.join(outdir, "%s_%s.nc" % (ncvar, self.initial_datetime.strftime('%Y%m%d_%H%M%S')))
+        fname = os.path.join(outdir, "%s_%s_filtered.nc" % (ncvar, self.initial_datetime.strftime('%Y%m%d_%H%M%S')))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -416,7 +417,7 @@ class fidas2_same_height_level2_avg15(object):
             ini_period = datetime((psd_dataframe_test.index[0]).year, (psd_dataframe_test.index[0]).month,
                                   (psd_dataframe_test.index[0]).day, (psd_dataframe_test.index[0]).hour,
                                   15 * ((psd_dataframe_test.index[0]).minute // 15))
-            initial_period = ini_period + timedelta(minutes=15)
+            initial_period = ini_period #+ timedelta(minutes=15)
 
             en_period = datetime((psd_dataframe_test.index[-1]).year, (psd_dataframe_test.index[-1]).month,
                                  (psd_dataframe_test.index[-1]).day, (psd_dataframe_test.index[-1]).hour,
@@ -509,6 +510,12 @@ class fidas2_same_height_level2_avg15(object):
         # We add two minutes because in the original file the timestamp indicates the time of the beginning of the interval
         # We want to have the end of the interval
         fidas2.index = fidas2.index + timedelta(seconds=120)  # Add 2min= 120s
+
+        # We remove data before 10UTC because fidas were not at the same height
+        fidas2 = fidas2.loc['2019-10-01 10:00:00':'2019-10-02 08:01:00']
+        # We remove the peaks at 15:36h, 15:38, 15:40 and 15:42h on 1/10/2019 and at 08:00:12h on 2/10/2019
+        fidas2.iloc[-1] = np.nan
+        fidas2.iloc[168:173] = np.nan
 
         seconds_chosen_fidas2, mask_stmin_fidas2 = checks_seconds(fidas2,12,13)
         fidas2 = adjust_timestamp(fidas2,seconds_chosen_fidas2, mask_stmin_fidas2)

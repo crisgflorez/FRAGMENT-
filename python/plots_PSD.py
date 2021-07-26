@@ -62,6 +62,8 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     # Title of the whole plot: example -> Fidas1 or Fidas2
     # daily plot x==1; monthly plot x==2; hourly plot x==3
     # diameters dataframe with at least one column called "diam_mean"
+    # yaxis_log == True or ==False
+    # rel_conc == True or ==False
     hours, dateFmt, xlocator = type_plot(x)
 
     #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
@@ -97,9 +99,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax2.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -137,9 +139,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.1-27 (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.1-27 (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax4.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax3.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -173,9 +175,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax6.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax5.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -209,9 +211,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.1-27 (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.1-27 (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax8.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax7.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -245,9 +247,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. 0.1-27 (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. 0.1-27 (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax10.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax9.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -255,7 +257,7 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax9.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax9.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax9.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-    ax9.tick_params(rotation=30)
+    ax9.tick_params(axis='x',rotation=30)
 
     ax11=axs[2,1]
     ax11.plot(dataframe_2h_mass.index,
@@ -282,9 +284,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.1-27 (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.1-27 (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax12.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax11.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -292,10 +294,10 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax11.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax11.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax11.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-    ax11.tick_params(rotation=30)
+    ax11.tick_params(axis='x',rotation=30)
     fig.set_size_inches(20, 10)
-    fig.text(0.08, 0.5, ' Number conc. 0.1-27 (cm⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
-    fig.text(0.52, 0.5, ' Mass conc. 0.1-27 (μgm⁻³)',fontsize=18, va='center', rotation='vertical',weight='bold')
+    fig.text(0.08, 0.5, ' Number conc. 0.19-27µm (cm⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
+    fig.text(0.52, 0.5, ' Mass conc. 0.19-27µm (μgm⁻³)',fontsize=18, va='center', rotation='vertical',weight='bold')
     fig.suptitle(title,fontsize=30, weight='bold')
     fig.savefig(path_folder + name_png)
 
@@ -407,3 +409,224 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
     ax4.tick_params(axis='x', labelsize=16)
     fig2.set_size_inches(16, 10)
     fig2.savefig(path_folder + name)
+
+
+
+def plot_total_dust_flux_nb_per_bin(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters dataframe with at least one column called "diam_mean"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    hours, dateFmt, xlocator = type_plot(x)
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+
+    last_col=dataframe_15min.shape[1]-1
+    fig, ax1= plt.subplots(nrows=1, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn'], label=lab_15min,color='black', marker=".")
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(' Diffusive flux (#/(m²s))',fontsize=18)
+    #ax1.set_yscale('log')
+    #ax1.set_ylim(top = 8.5*10**7)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    ax2 = ax1.twinx()
+    if type_mean_diam == 'log_mean':
+        i = mean_log_diam
+    else:
+        i= diameters.diam_mean
+
+    CS = ax2.contourf(dataframe_15min.index, i, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
+                      cmap='Dark2', alpha=0.5)
+    if yaxis_log == True:
+        ax2.set_yscale('log')
+    p2 = ax2.get_position().get_points().flatten()
+    ax_cbar1 = fig.add_axes([p2[0]+0.022, 0.884, p2[2] - p2[0]-0.022, 0.015])
+    cbar=plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
+    if rel_conc == True:
+        cbar.set_label('% Diffusive flux per bin between 0.19-27µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+    else:
+        cbar.set_label(' Diffusive flux per bin between 0.19-27µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+    ax2.set_ylabel('$d_P (µm)$',fontsize=18)
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+
+def plot_total_dust_flux_mass_per_bin(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters dataframe with at least one column called "diam_mean"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    hours, dateFmt, xlocator = type_plot(x)
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+
+    last_col=dataframe_15min.shape[1]-1
+    fig, ax1= plt.subplots(nrows=1, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn_mass'], label=lab_15min,color='black', marker=".")
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(' Deposition flux (µg/(m²s))',fontsize=18)
+    #ax1.set_ylabel(' Diffusive flux (µg/(m²s))',fontsize=18)
+    #ax1.set_yscale('log')
+    #ax1.set_ylim(bottom=-1000, top = 4200)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    ax2 = ax1.twinx()
+    if type_mean_diam == 'log_mean':
+        i = mean_log_diam
+    else:
+        i= diameters.diam_mean
+    #levels=np.linspace(-160, 480,9)
+    CS = ax2.contourf(dataframe_15min.index, i, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
+                      cmap='Dark2', alpha=0.5) #levels=levels,
+    if yaxis_log == True:
+        ax2.set_yscale('log')
+    p2 = ax2.get_position().get_points().flatten()
+    #ax2.set_ylim(bottom=-160, top = 420)
+    ax_cbar1 = fig.add_axes([p2[0]+0.022, 0.884, p2[2] - p2[0]-0.022, 0.015])
+    cbar=plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
+    if rel_conc == True:
+        cbar.set_label('% Diffusive flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+    else:
+        #cbar.set_label(' Diffusive flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label(' Deposition flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+    ax2.set_ylabel('$d_P (µm)$',fontsize=18)
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+
+def plot_total_dust_flux_nb(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters dataframe with at least one column called "diam_mean"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    hours, dateFmt, xlocator = type_plot(x)
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+
+    last_col=dataframe_15min.shape[1]-1
+    fig, ax1= plt.subplots(nrows=1, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn'], label=lab_15min,color='black', marker=".")
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(' Diffusive flux (#/(m²s))',fontsize=18)
+    #ax1.set_yscale('log')
+    ax1.set_ylim(top = 8.5*10**7)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+def plot_total_dust_flux_mass(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters dataframe with at least one column called "diam_mean"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    hours, dateFmt, xlocator = type_plot(x)
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+
+    last_col=dataframe_15min.shape[1]-1
+    fig, ax1= plt.subplots(nrows=1, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn_mass'], label=lab_15min,color='black', marker=".")
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(' Diffusive flux (µg/(m²s))',fontsize=18)
+    #ax1.set_yscale('log')
+    ax1.set_ylim(bottom=-1000, top = 4200)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker

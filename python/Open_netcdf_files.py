@@ -160,7 +160,7 @@ def open_any_netcdf(path, var_nam):
     #Close the netcdf file
     f.close()
 
-    return psd_dataframe, diameters
+    return psd_dataframe
 
 #We create a function to read the op_par_ .nc netcdf file and convert it into a dataframe
 def open_op_par_netcdf(path):
@@ -216,7 +216,7 @@ def open_all_files_fidas1_upper():
 
     # Sort names alphabetically
     name_files_psd_upper = sorted(name_files_psd_upper)
-    name_files_op_upper=sorted(name_files_op_upper)
+    name_files_op_upper= sorted(name_files_op_upper)
 
     psd_upper_dataframes = list(range(len(name_files_psd_upper)))
     for idx, i in enumerate(name_files_psd_upper):
@@ -348,6 +348,31 @@ def open_friction_vel_netcdf(path):
     altitude = ma.getdata(f.variables['altitude'][:])
 
     #We construct a dataframe with datetime and main variables of the netcdf file
+    dataframe=pd.DataFrame()
+    dataframe['date_time']=date_time
+
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        ncvar = f.variables[ncvar_name][:]
+        # Removing the mask
+        ncvar = ma.getdata(ncvar)
+        dataframe[ncvar_name]=ncvar
+
+    dataframe = dataframe.set_index('date_time', inplace=False)  # setting column 'date' as index column
+
+    #Close the netcdf file
+    f.close()
+
+    return dataframe
+
+    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+        ncvar = f.variables[ncvar_name][:]
+        # Removing the mask
+        ncvar = ma.getdata(ncvar)
+        dataframe[ncvar_name]=ncvar
+
+
+    #Close the netcdf file
+    #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: u_star_1m
     for idx, ncvar_name in enumerate(list(f.variables)[5:]):
         ncvar_val = f.variables[ncvar_name][:]
@@ -357,8 +382,3 @@ def open_friction_vel_netcdf(path):
         dataframe.index = date_time # setting 'date' as index
         dataframe.columns= [ncvar_name]
 
-
-    #Close the netcdf file
-    f.close()
-
-    return dataframe
