@@ -15,6 +15,9 @@ from calendar import monthrange
 import math
 from plots_data_datalogger1_Iceland import plot_windsonic, plot_rain, plot_radiometer, plot_temp_asp,plot_pressure,plot_temp_rh_wv,plot_NRO1TK,plot_dataloggertemp_bat
 
+#end_day = monthrange(2019, mes_int)[1]  # Monthrange returns weekday of first day of the month and number of days in month, for the specified year and month.
+
+
 def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
 
     # Our datalogger has as a reference to the timestamp 1/1/1990 instead of 1970
@@ -27,19 +30,28 @@ def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
     for k in range(mes_study_s, (mes_study_e +1)):
         mes = "%02d" % (k)
         mes_int = int(mes)
+        if k==9:
+            day_study_s=1
+            end_day=5
 
         for i in range(day_study_s, (end_day+1)):
             dia = "%02d" % (i)
             dia_int = int(dia)
-            path_dia = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/TESTS_MAY2021/Datalogger1/'
+            path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/datalogger1/2021' + mes + dia
             print(path_dia)
-            hour_study_s = 0
-            hour_study_e = 23
+            if k==8 and i==8:
+                hour_study_s = 14
+            else:
+                hour_study_s = 0
+            if k==9 and i==5:
+                hour_study_e=9
+            else:
+                hour_study_e = 23
 
             for j in range(hour_study_s, (hour_study_e + 1)):
                 hora = "%02d" % (j)
                 hora_int=int(hora)
-                name = path_dia + 'Tabla_1_sec_2021' + mes + dia + '_' + hora + '00.dat'
+                name = path_dia + '/Tabla_1_sec_2021' + mes + dia + '_' + hora + '00.dat'
 
                 data_datalogger1 = readTob1.read(name)
                 print(name)
@@ -71,17 +83,19 @@ def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
     n_samples = pd.DataFrame(n_samples)
     return n_samples, datalogger1
 
-n_samples, datalogger1 = load_Tabla_1_sec(mes_study_s=5,mes_study_e=5,day_study_s=4,end_day=11)
+n_samples, datalogger1 = load_Tabla_1_sec(mes_study_s=8,mes_study_e=9,day_study_s=12,end_day=31)
 
-path_folder="/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/plots_tests_may2021/"
-plot_windsonic(datalogger1,2,path_folder, "windsonic_4_11_may21.jpg")
-plot_temp_asp(datalogger1,2,path_folder,"temp_asp_4_11_may21.jpg")
-plot_temp_rh_wv(datalogger1,2,path_folder,"temp_rh_wv_4_11_may21.jpg")
-plot_rain(datalogger1,2,path_folder,"rain_4_11_may21.jpg")
-plot_pressure(datalogger1,2,path_folder,"pressure_4_11_may21.jpg")
-plot_dataloggertemp_bat(datalogger1,2,path_folder,"datalogger_temp_4_11_may21.jpg")
-plot_radiometer(datalogger1,2,path_folder,"radiometer_4_11_may21.jpg")
-plot_NRO1TK(datalogger1,2,path_folder,"NR01TK_4_11_may21.jpg")
+#path_dia = '/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/TESTS_MAY2021/Datalogger1/'
+path_folder="/ntfs/c/Documents and Settings/bscuser/Desktop/iceland_campaign/datalogger1/plots/"
+
+plot_windsonic(datalogger1,2,path_folder, "windsonic_12aug5sep.jpg")
+plot_temp_asp(datalogger1,2,path_folder,"temp_asp_12aug5sep.jpg")
+plot_temp_rh_wv(datalogger1,2,path_folder,"temp_rh_wv_12aug5sep.jpg")
+plot_rain(datalogger1,2,path_folder,"rain_12aug5sep.jpg")
+plot_pressure(datalogger1,2,path_folder,"pressure_12aug5sep.jpg")
+plot_dataloggertemp_bat(datalogger1,2,path_folder,"datalogger_temp_12aug5sep.jpg")
+plot_radiometer(datalogger1,2,path_folder,"radiometer_12aug5sep.jpg")
+plot_NRO1TK(datalogger1,2,path_folder,"NR01TK_12aug5sep.jpg")
 
 datalogger1=datalogger1.loc['2021-06-01 12:27:00':'2021-06-02 06:00:00']
 datalogger1_avg1min = datalogger1.resample('60s', label='left').mean()

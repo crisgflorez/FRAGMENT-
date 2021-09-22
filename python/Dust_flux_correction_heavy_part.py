@@ -40,14 +40,22 @@ mean_log_diam=(diameters.diam_max - diameters.diam_min)/(np.log(diameters.diam_m
 terminal_vel_cte=(density_ratio*gravity*((mean_log_diam*10**(-6))**2))/(18*viscosity)
 terminal_vel_cte=pd.DataFrame(terminal_vel_cte).T
 
-terminal_vel_mean= terminal_vel_dataframe.mean(skipna=True, axis=0)
+#terminal_vel_mean= terminal_vel_dataframe.mean(skipna=True, axis=0)
 plt.figure()
 plt.plot(mean_log_diam, terminal_vel_mean)
 plt.yscale("log")
 plt.xscale("log")
 plt.xlabel("Mean_log_diam (µm)", fontsize=16)
 plt.ylabel("Terminal velocity (m/s)", fontsize=16)
-
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.HourLocator(byhour=[12])
+hours = md.DayLocator(interval=1)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
 
 plt.figure()
 plt.plot(w01w01, color='red', label='w01w01')
@@ -307,6 +315,9 @@ plot_total_dust_flux_mass_per_bin(F_c_mass, diameters,'log_mean','15min_avg','F_
 psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1)
 psd_dataframe_upper_mass = PSD_in_mass(psd_dataframe_upper, diameters,'log_mean')
 
+#we filter friction velocities below 0.1m/s
+u_star_law=u_star_law.mask(u_star_law < 0.1)
+
 von_karman = 0.4 #Von karman constant
 x=von_karman*u_star_law.u_star_law
 b=pd.DataFrame()
@@ -322,11 +333,45 @@ F_c_mass.drop(['Cn_mass'],axis=1, inplace=True)
 c=F_c_mass/terminal_vel_avg15min
 psd_dataframe_upper_mass.drop(['Cn_mass'],axis=1, inplace=True)
 a=psd_dataframe_upper_mass+c
-a['Cn_mass'] = a.iloc[:, 0:(a.shape[1])].sum(min_count=1,axis=1)
-b['Cn_mass'] = b.iloc[:, 0:(a.shape[1])].sum(min_count=1,axis=1)
-c['Cn_mass'] = c.iloc[:, 0:(a.shape[1])].sum(min_count=1,axis=1)
+psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(min_count=1,axis=1)
 C_r=(a/b)-c
 C_r['Cn_mass'] = C_r.iloc[:, 0:(C_r.shape[1])].sum(min_count=1,axis=1)
+a['Cn_mass'] = a.iloc[:, 0:(a.shape[1])].sum(min_count=1,axis=1)
+b['Cn_mass'] = b.iloc[:, 0:(b.shape[1])].sum(min_count=1,axis=1)
+c['Cn_mass'] = c.iloc[:, 0:(c.shape[1])].sum(min_count=1,axis=1)
+
+#We plot C_r calculated through upper fidas
+plot_total_dust_flux_mass_per_bin(C_r, diameters,'log_mean','15min_avg','F_c flux mass', 2,True,False, path_folder, 'Cr_upper.jpg')
+
+
+#We estimate first dust concentration using Fidas_upper data but we need first to transform into micrograms/m³
+psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1)
+psd_dataframe_lower_mass = PSD_in_mass(psd_dataframe_lower, diameters,'log_mean')
+
+#we filter friction velocities below 0.1m/s
+u_star_law=u_star_law.mask(u_star_law < 0.1)
+
+von_karman = 0.4 #Von karman constant
+x=von_karman*u_star_law.u_star_law
+b=pd.DataFrame()
+#t = (7 * z.upper) / (z0_law.z0_law)
+t_l = (7 * z.lower) / (z0_law.z0_law.mean())
+t_l = pd.concat([t_l] * (len(diameters)), axis=1, ignore_index=True)
+y=pd.DataFrame()
+for i in terminal_vel_avg15min.columns:
+    y[i]=-terminal_vel_avg15min[i]/x
+
+b=t_l**y
+F_c_mass.drop(['Cn_mass'],axis=1, inplace=True)
+c=F_c_mass/terminal_vel_avg15min
+psd_dataframe_upper_mass.drop(['Cn_mass'],axis=1, inplace=True)
+a=psd_dataframe_upper_mass+c
+psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(min_count=1,axis=1)
+C_r=(a/b)-c
+C_r['Cn_mass'] = C_r.iloc[:, 0:(C_r.shape[1])].sum(min_count=1,axis=1)
+a['Cn_mass'] = a.iloc[:, 0:(a.shape[1])].sum(min_count=1,axis=1)
+b['Cn_mass'] = b.iloc[:, 0:(b.shape[1])].sum(min_count=1,axis=1)
+c['Cn_mass'] = c.iloc[:, 0:(c.shape[1])].sum(min_count=1,axis=1)
 
 #We plot C_r
 plot_total_dust_flux_mass_per_bin(C_r, diameters,'log_mean','15min_avg','F_c flux mass', 2,True,False, path_folder, 'Cr_upper.jpg')

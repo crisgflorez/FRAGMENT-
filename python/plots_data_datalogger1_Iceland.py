@@ -81,7 +81,8 @@ def plot_rain(datalogger1,x,path_folder, name_png):
     ###Height: 1m (middle) 1,10m (top)
     hours, dateFmt, xlocator = type_plot(x)
     fig, ax1 = plt.subplots()
-    plt.scatter(datalogger1.index, datalogger1['Rain_mm_Tot'], marker='.',s=2)
+    plt.plot(datalogger1.index, datalogger1['Rain_mm_Tot'])
+    #plt.scatter(datalogger1.index, datalogger1['Rain_mm_Tot'], marker='.',s=2)
     plt.ylabel('Rain (mm)',fontsize=16)
     plt.rc('ytick', labelsize=13)
     plt.grid(b=True, which='major', color='k', linestyle='-')
@@ -106,7 +107,7 @@ def plot_radiometer(datalogger1,x,path_folder, name_png):
     plt.scatter(datalogger1.index, datalogger1['SR01Dn'], label='SR01Dn', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['IR01DnCo'], label='IR01DnCo', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['IR01UpCo'], label='IR01UpCo', marker='.',s=2)
-    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=6)
+    plt.legend(framealpha=0.5, frameon=True, fontsize=12, markerscale=6)
     ax1.set_ylim(ymax=1300)  # ymax=15000
     plt.rc('ytick', labelsize=13)
     plt.ylabel('(W/m²)',fontsize=16)
@@ -120,7 +121,7 @@ def plot_radiometer(datalogger1,x,path_folder, name_png):
     ax1.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
     fig.set_size_inches(14, 6)
-    plt.savefig(path_folder+name_png, dpi=900)
+    plt.savefig(path_folder+name_png)
     return fig
     #fig.set_size_inches(9, 6)
     #plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/radiometer_full(19nov).png", dpi=900)
@@ -132,7 +133,7 @@ def plot_NRO1TK(datalogger1,x,path_folder, name_png):
     hours, dateFmt, xlocator = type_plot(x)
     fig, ax1 = plt.subplots()
     plt.scatter(datalogger1.index, datalogger1['NR01TK'], label='NR01TK', marker='.',s=2)
-    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.legend(framealpha=0.5, frameon=True, fontsize=12, markerscale=4)
     plt.rc('ytick', labelsize=13)
     plt.ylabel('Temperature (K)',fontsize=16)
     plt.grid(b=True, which='major', color='k', linestyle='-')
@@ -146,7 +147,7 @@ def plot_NRO1TK(datalogger1,x,path_folder, name_png):
     ax1.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
     fig.set_size_inches(14, 6)
-    plt.savefig(path_folder+name_png, dpi=900)
+    plt.savefig(path_folder+name_png)
     return fig
     #plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/radiometerTK_full(19nov).png")
 
@@ -188,7 +189,7 @@ def plot_temp_rh_wv(datalogger1,x,path_folder, name_png) :
     plt.scatter(datalogger1.index, datalogger1['VW_1'], label='VW_1', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['VW_2'], label='VW_2', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['VW_3'], label='VW_3', marker='.',s=2)
-    plt.legend(framealpha=1, frameon=True,fontsize=12,markerscale=4)
+    plt.legend(framealpha=0.5, frameon=True,fontsize=12,markerscale=4)
     plt.rc('ytick', labelsize=13)
     plt.ylabel('VWC (fractional)',fontsize=13) #Volumetric Water Content
     plt.grid(b=True, which='major', color='k', linestyle='-')
@@ -199,11 +200,11 @@ def plot_temp_rh_wv(datalogger1,x,path_folder, name_png) :
     ax3.xaxis.set_major_formatter(dateFmt)
     ax3.xaxis.set_major_locator(hours)
     ax3.xaxis.set_minor_locator(xlocator)
-    ax3.set_ylim(ymax=0.27)
+    #ax3.set_ylim(ymax=0.27)
 
     plt.tight_layout()
     fig.set_size_inches(14, 6)
-    plt.savefig(path_folder+name_png, dpi=900)
+    plt.savefig(path_folder+name_png)
     #fig.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/RH_temp_VCW_fullperiod.png", dpi=900)
     return fig
 
@@ -226,7 +227,7 @@ def plot_pressure(datalogger1,x,path_folder, name_png):
     ax1.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
     fig.set_size_inches(16, 10)
-    plt.savefig(path_folder+name_png, dpi=900)
+    plt.savefig(path_folder+name_png)
 
 def plot_dataloggertemp_bat(datalogger1,x,path_folder, name_png):
     hours, dateFmt, xlocator = type_plot(x)
@@ -298,7 +299,7 @@ def plot_temp_asp(datalogger1,x,path_folder, name_png):
     plt.scatter(datalogger1.index, datalogger1['RTD_C_3'], label='Temp_3 at 4m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['RTD_C_4'], label='Temp_4 at 8m', marker='.',s=2)
     plt.ylabel('Temperature (ºC)',fontsize=16)
-    plt.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4)
+    plt.legend(framealpha=0.5, frameon=True, fontsize=12, markerscale=4)
     plt.rc('ytick', labelsize=13)
     plt.grid(b=True, which='major', color='k', linestyle='-')
     plt.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -316,7 +317,7 @@ def plot_temp_asp(datalogger1,x,path_folder, name_png):
     plt.scatter(datalogger1.index, datalogger1['Tach_43502_2'], label='Tach at 2m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['Tach_43502_4'], label='Tach at 4m', marker='.',s=2)
     plt.scatter(datalogger1.index, datalogger1['Tach_43502_1'], label='Tach at 8m', marker='.',s=2)
-    plt.legend(framealpha=1, frameon=True,fontsize=12,markerscale=4)
+    plt.legend(framealpha=0.5, frameon=True,fontsize=12,markerscale=4)
     plt.ylabel('(Revolutions/min)',fontsize=16)
     plt.rc('ytick', labelsize=13)
     plt.grid(b=True, which='major', color='k', linestyle='-')
@@ -328,6 +329,6 @@ def plot_temp_asp(datalogger1,x,path_folder, name_png):
     ax2.xaxis.set_major_locator(hours)
     ax2.xaxis.set_minor_locator(xlocator)
     plt.tight_layout()
-    plt.savefig(path_folder+name_png, dpi=900)
+    plt.savefig(path_folder+name_png)
 
     return fig

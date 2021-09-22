@@ -42,8 +42,6 @@ def read_hdf5_fidas(path_dia_fidas1):
         print(legend_st_datasets)
         status_and_op_values_FIDAS1[value]=np.array(status_and_op_datasets_FIDAS1[idx])
 
-    status_and_op_values_FIDAS1.index=Timestamp_FIDAS1
-
     #Fidas 1: operating parameters (values of the status variables)
     indexes= [2,3,16,17,18,19]
     op_var = (np.array(datasets_names))[indexes]
@@ -53,6 +51,8 @@ def read_hdf5_fidas(path_dia_fidas1):
         units_op_datasets = status_and_op_datasets_FIDAS1[idx+9].attrs.get(list(status_and_op_datasets_FIDAS1[idx+9].attrs.keys())[0])
         print(units_op_datasets)
         status_and_op_values_FIDAS1[value]=np.array(group_fidas1[value])
+
+    status_and_op_values_FIDAS1.index=Timestamp_FIDAS1
 
     #Fidas 1: meteo variables
     indexes= [0,12,14]
@@ -124,7 +124,7 @@ def read_hdf5_fidas(path_dia_fidas1):
 
     PM_values_FIDAS1.index=Timestamp_FIDAS1
 
-    return status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, diameters_fidas1
+    return status_and_op_values_FIDAS1,meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, diameters_fidas1
 
 #status_and_op_values_FIDAS1, meteo_values_FIDAS1, size_dist_values_FIDAS1, PM_values_FIDAS1, Intervals_fidas1 = read_hdf5_fidas1_up('/home/Earth/cgonzal6/Documents/Cristina/testTCA/post19nov2020/fidas1/11/231120_F1_UP.h5')
 

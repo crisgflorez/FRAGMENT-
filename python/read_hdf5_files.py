@@ -188,7 +188,8 @@ def read_hdf5_welas(path_welas_file):
 
     return TCP_values_PROMO, Size_dist_values_PROMO, diameters_promo
 
-#path_fidas_file='/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas1/hdf5/220421_F1_UP.h5'
+#path_fidas_file='/home/bscuser/Documents/Iceland_campaign/fidas1_upper/20210810/100821_F1_UP.h5'
+#/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/fidas1/hdf5/
 #status_and_op_values_fidas, meteo_values_fidas, size_dist_values_fidas, PM_values_fidas, diameters_fidas = read_hdf5_fidas(path_fidas_file)
 #path_welas_file='/home/Earth/cgonzal6/Documents/Cristina/tests_fidas/post19nov2020/promo/hdf5/220421_PROMO.h5'
 #TCP_values_PROMO, Size_dist_values_PROMO, diameters_promo=read_hdf5_welas(path_welas_file)
