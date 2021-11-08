@@ -45,39 +45,41 @@ for nb_dust_event in range(len(dust_events_start_psd)):
     #We specify the frequency of the data (for instruments connected to datalogger 1 is always 1S) and the path where we have the netcdf files
     Freq = '1S'
     dat_nb = 1  #dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/2dsonics/wspd.nc'  #Path where it is the wind speed file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/wspd.nc'  #Path where it is the wind speed file
     wspd = open_datalogger_netcdf(path, Freq, dat_nb)
     wspd = wspd.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/2dsonics/sdir.nc'  #Path where it is the wind direction file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/sdir.nc'  #Path where it is the wind direction file
     sdir = open_datalogger_netcdf(path, Freq, dat_nb)
     sdir = sdir.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/rtd_temp/t.nc'  #Path where it is the temperature file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/rtd_temp/t.nc'  #Path where it is the temperature file
     t= open_datalogger_netcdf(path, Freq, dat_nb)
     t = t.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/temp_rh/t005.nc'  #Path where it is the temperature at 0,5m file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/temp_rh/t005.nc'  #Path where it is the temperature at 0,5m file
     t005= open_datalogger_netcdf(path, Freq, dat_nb)
     t005 = t005.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/temp_rh/rh005.nc'  #Path where it is the relative humidity at 0.5m file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/temp_rh/rh005.nc'  #Path where it is the relative humidity at 0.5m file
     rh005 = open_datalogger_netcdf(path, Freq, dat_nb)
     rh005 = rh005.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/reflectometers/smch1.nc'  #Path where it is the smch1 file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/reflectometers/smch1.nc'  #Path where it is the smch1 file
     smch1 = open_datalogger_netcdf(path, Freq, dat_nb)
     smch1 = smch1.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/reflectometers/smch2.nc'  #Path where it is the smch2 file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/reflectometers/smch2.nc'  #Path where it is the smch2 file
     smch2 = open_datalogger_netcdf(path, Freq, dat_nb)
     smch2 = smch2.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1b/reflectometers/smcv.nc'  #Path where it is the smcv file
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/reflectometers/smcv.nc'  #Path where it is the smcv file
     smcv = open_datalogger_netcdf(path, Freq, dat_nb)
     smcv = smcv.replace(-9999, np.nan) #This is to replace all the -9999 by nans
 
-
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/barometer/p015.nc'
+    p = open_datalogger_netcdf(path, Freq='1S', dat_nb=1)
+    p = p.replace(-9999, np.nan)
 
     ################# TIME PERIODS FOR FILES FROM DATALOGGER 1 ######################
     #We specify the dates to have the same timestamp than with the fidas data
@@ -89,6 +91,7 @@ for nb_dust_event in range(len(dust_events_start_psd)):
     smch1 = smch1.loc[interval_of_study_start:interval_of_study_end]
     smch2 = smch2.loc[interval_of_study_start:interval_of_study_end]
     smcv = smcv.loc[interval_of_study_start:interval_of_study_end]
+    p = p.loc[interval_of_study_start:interval_of_study_end]
 
     ################ 15 MIN AVG FOR FILES FROM DATALOGGER 1 #########################
     #We do a 15-min average for wind speed, temperature, relative humidity and soil humidity
@@ -99,6 +102,7 @@ for nb_dust_event in range(len(dust_events_start_psd)):
     smch1_avg15min = smch1.resample('15min', label='right').mean() #from 11:00:00 to 11:14:59 we assign 11:15:00
     smch2_avg15min = smch2.resample('15min', label='right').mean() #from 11:00:00 to 11:14:59 we assign 11:15:00
     smcv_avg15min = smcv.resample('15min', label='right').mean() #from 11:00:00 to 11:14:59 we assign 11:15:00
+    p_avg15min = p.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
 
     #We calculate the wind components for each height at 1s resolution
     wind_comp_004=wind_components(wspd.wspd004,sdir.sdir004)
@@ -396,19 +400,19 @@ for nb_dust_event in range(len(dust_events_start_psd)):
         fig.savefig(path_folder+name)
 
 
-    def temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min, path_folder):
+    def temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min,wspd_avg15min,p_avg15min path_folder):
         #fig, ax3 = plt.subplots()
-        fig, (ax1, ax2, ax4) = plt.subplots(3, sharex=True,gridspec_kw={'hspace': 0.07})
+        fig, (ax1, ax2, ax4, ax5,ax7) = plt.subplots(5, sharex=True,gridspec_kw={'hspace': 0.09})
 
         #Subplot air temperature
         ax1.plot(t_avg15min.index, t_avg15min['t01'], label='temp. at 1m', color=(252 / 255, 209 / 255, 197 / 255))
         ax1.plot(t_avg15min.index, t_avg15min['t02'], label='temp. at 2m', color=(178 / 255, 178 / 255, 178 / 255))
         ax1.plot(t_avg15min.index, t_avg15min['t04'], label='temp. at 4m', color=(128 / 255, 205 / 255, 193 / 255))
         ax1.plot(t_avg15min.index, t_avg15min['t08'], label='temp. at 8m', color=(153 / 255, 0 / 255, 2 / 255))
-        ax1.set_ylabel('Temperature (º)', fontsize=16)
+        ax1.set_ylabel('Temperature (º)', fontsize=14)
         ax1.set_ylim(bottom=10, top=45)
         #ax2.margins(0)
-        leg = ax1.legend(framealpha=0.8, frameon=True, fontsize=12, markerscale=7, loc='best')
+        leg = ax1.legend(framealpha=0.8, frameon=True, fontsize=12, markerscale=7, loc='best', ncol=4)
         leg_lines = leg.get_lines()
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
         ax1.grid(b=True, which='major', color='k', linestyle='-')
@@ -421,7 +425,7 @@ for nb_dust_event in range(len(dust_events_start_psd)):
 
         #Subplot temp and relative humidity at 0.5m
         ax3 = ax2.twinx()
-        ax3.set_ylabel('RH (%)',fontsize=13)
+        ax3.set_ylabel('RH (%)',fontsize=14)
         ax3.set_yticks(np.linspace(5,85,9))
         ax3.set_ylim(5, 85)
         ax3.yaxis.set_minor_locator(AutoMinorLocator())
@@ -429,8 +433,8 @@ for nb_dust_event in range(len(dust_events_start_psd)):
         lns1=ax2.plot(t005_avg15min.index, t005_avg15min['t005'], label='temp. at 0.5m', color='red')
         lns=lns1+lns2
         labs=[l.get_label() for l in lns]
-        ax2.legend(lns,labs,loc='upper right',fontsize=12, markerscale=4) #Legend
-        ax2.set_ylabel('Temperature (º)',fontsize=16)
+        ax2.legend(lns,labs,loc='upper right',fontsize=12, markerscale=4, ncol=2) #Legend
+        ax2.set_ylabel('Temperature (º)',fontsize=14)
         plt.rc('ytick', labelsize=13)
         ax2.grid(b=True, which='major', color='k', linestyle='-')
         ax2.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -447,10 +451,10 @@ for nb_dust_event in range(len(dust_events_start_psd)):
         ax4.plot(smch1_avg15min.index, smch1_avg15min['smch1'], label='VWC1', color=(252 / 255, 209 / 255, 197 / 255))
         ax4.plot(smch2_avg15min.index, smch2_avg15min['smch2'], label='VWC2', color=(128 / 255, 205 / 255, 193 / 255))
         ax4.plot(smcv_avg15min.index, smcv_avg15min['smcv'], label='VWC3', color=(153 / 255, 0 / 255, 2 / 255))
-        ax4.set_ylabel('VWC (%)', fontsize=16)
+        ax4.set_ylabel('VWC (%)', fontsize=14)
         ax4.set_ylim(bottom=0, top=0.27)
         #ax2.margins(0)
-        leg = ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=7, loc='best')
+        leg = ax4.legend(framealpha=0.5, frameon=True, fontsize=12, markerscale=7, loc='best', ncol=3)
         leg_lines = leg.get_lines()
         ax4.grid(b=True, which='major', color='k', linestyle='-')
         ax4.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -459,10 +463,51 @@ for nb_dust_event in range(len(dust_events_start_psd)):
         ax4.xaxis.set_major_locator(hours) #Set the locator of the major ticker
         ax4.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
 
-        fig.set_size_inches(16, 10)
-        name ='/temp_rh_soil_humidity.png'
+        #Subplot wind speed
+        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd004'], label='wspd at 0.4m', color=(252 / 255, 209 / 255, 197 / 255))
+        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd008'], label='wspd at 0.8m', color=(112 / 255, 160 / 255, 205 / 255))
+        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd02'], label='wspd at 2m', color=(178 / 255, 178 / 255, 178 / 255))
+        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd05'], label='wspd at 5m', color=(128 / 255, 205 / 255, 193 / 255))
+        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd10'], label='wspd at 10m', color=(153 / 255, 0 / 255, 2 / 255))
+        ax5.set_ylabel('Wind (m/s)', fontsize=14)
+        ax5.set_ylim(bottom=0, top = 15)
+        #ax2.margins(0)
+        leg = ax5.legend(framealpha=0.5, frameon=True, fontsize=12, markerscale=7, loc='best', ncol=5)
+        leg_lines = leg.get_lines()
+        ax5.yaxis.set_minor_locator(AutoMinorLocator())
+        ax5.grid(b=True, which='major', color='k', linestyle='-')
+        ax5.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax5.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index)-1])
+        ax5.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+        ax5.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+        ax5.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+        ax6 = ax5.twinx()
+        mn, mx = ax5.get_ylim()
+        ax6.set_ylim(mn * 3600 / 1000, mx * 3600 / 1000)
+        ax6.set_yticks(np.linspace(mn, mx * 3600 / 1000, 7))
+        ax6.set_ylabel('Wind (km/h)', fontsize=16)
+
+        #Subplot air pressure
+        ax7.plot(p_avg15min.index, p_avg15min['p015'], label='Pres. at 1.5m', color=(153 / 255, 0 / 255, 2 / 255))
+        ax7.set_ylabel('Pressure (hPa)', fontsize=14)
+        #ax7.set_ylim(bottom=10, top=45)
+        #ax2.margins(0)
+        leg = ax7.legend(framealpha=0.8, frameon=True, fontsize=12, markerscale=7, loc='best', ncol=1)
+        leg_lines = leg.get_lines()
+        ax7.yaxis.set_minor_locator(AutoMinorLocator())
+        ax7.grid(b=True, which='major', color='k', linestyle='-')
+        ax7.grid(b=True, which='minor', color='grey', linestyle='--')
+        plt.xticks(rotation=30)
+        ax7.set_xlim(t_avg15min.index[0], t_avg15min.index[len(t_avg15min.index)-1])
+        ax7.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+        ax7.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+        ax7.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+        fig.set_size_inches(16, 14)
+        name ='/temp_rh_soil_humidity_ws_p.png'
         fig.savefig(path_folder+name)
 
 
+    path_folder = '/home/Earth/cgonzal6/Documents/Cristina//M_HAMID/graphs/'
     plot_total_nb_concent_and_wind(psd_dataframe_upper, psd_dataframe_lower, wspd_avg15min, sdir_avg15min,nb_dust_event,path_folder)
     temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min, path_folder)

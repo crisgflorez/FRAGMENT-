@@ -103,10 +103,10 @@ def plot_windsonic_wd(datalogger1):
     plt.savefig("/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/windsonic_full(19nov).png")
 
 
-def plot_windrose_hist(datalogger1):
+def plot_windrose_hist(datalogger1,var):
 
     ax = WindroseAxes.from_ax(rmax=15) #This is for creating the axis of the wind rose rmax is the maximum frequency to represent in the windrose
-    ax.bar(datalogger1['WindDir_1'], datalogger1['WS_ms_1'],cmap=cm.OrRd, bins = np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]),nsector=16,normed=True, opening=0.9, edgecolor='white') #This is to add the data to the axis
+    ax.bar(datalogger1[var], datalogger1[var],cmap=cm.OrRd, bins = np.array([0, 2, 4, 6, 8, 10, 12, 14, 16]),nsector=16,normed=True, opening=0.9, edgecolor='white') #This is to add the data to the axis
     #cmap is the colors to use in the wind rose. By default uses cm.OrRd
     #bins number of intervals of wind speed or vector with the intervals
     #nsector number of triangles in the wind rose

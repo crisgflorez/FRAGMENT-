@@ -16,6 +16,7 @@ import matplotlib.ticker as mticker
 import matplotlib.ticker as mtick
 from matplotlib.ticker import AutoMinorLocator
 import numpy as np
+from matplotlib import ticker, cm
 import matplotlib.cm as cm
 from scipy import stats
 import math
@@ -24,6 +25,7 @@ import metpy.calc
 import time
 from datetime import timedelta
 from numpy.ma import masked_array
+from matplotlib.collections import LineCollection
 
 ############## SELECT TYPE OF PLOT ################################
 ########################################################################################################
@@ -53,22 +55,136 @@ def type_plot(x):
     return hours, dateFmt, xlocator
 ############################################################################################################
 
-
-def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,dataframe_1h_mass,dataframe_2h, dataframe_2h_mass,diameters,lab_15min,lab_1h,lab_2h,title, x,yaxis_log,rel_conc, path_folder, name_png):
+def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
     """This function allows to create a plot of the PSD during a time series"""
     # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
     # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
     # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
     # Title of the whole plot: example -> Fidas1 or Fidas2
     # daily plot x==1; monthly plot x==2; hourly plot x==3
-    # diameters dataframe with at least one column called "diam_mean"
+    #diameters is a dataframe containing 3 columns called "diam_min", "diam_mean" and "diam_max"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
     # yaxis_log == True or ==False
     # rel_conc == True or ==False
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
     hours, dateFmt, xlocator = type_plot(x)
 
     #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
     #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
 
+    last_col=dataframe_15min.shape[1]-1
+
+    fig, ((ax1, ax3)) = plt.subplots(nrows=2, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn'], label=lab_15min,color='black')
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(' Number conc.(# m⁻³)',fontsize=18)
+    #ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
+    ax1.set_yscale('log')
+    #ax1.set_ylim(bottom=0, top = 1200)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    ax2 = ax1.twinx()
+    CS = ax2.contourf(dataframe_15min.index, diameters.diam_mean, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
+                      locator=ticker.LogLocator(),cmap='jet', alpha=0.5)
+    if yaxis_log == True:
+        ax2.set_yscale('log')
+    p2 = ax2.get_position().get_points().flatten()
+    ax_cbar1 = fig.add_axes([p2[0], 0.884, p2[2] - p2[0], 0.018])
+    cbar=plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
+    if rel_conc == True:
+        cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+    else:
+        cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+    ax2.set_ylabel('$d_P (µm)$',fontsize=18)
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    #ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+
+    #Subplot mass concent 15min
+    ax3.plot(dataframe_15min_mass.index,
+             dataframe_15min_mass['Cn_mass'], label=lab_15min,color='black')
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax3.set_ylabel(' Mass conc.(μgm⁻³)',fontsize=18)
+    ax3.set_yscale('log')
+    #ax1.set_ylim(bottom=0, top = 1200)
+    ax3.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    ax4 = ax3.twinx()
+    CS = ax4.contourf(dataframe_15min_mass.index, diameters.diam_mean, np.transpose(dataframe_15min_mass.iloc[:, 0:last_col]),
+                      locator=ticker.LogLocator(),cmap='jet', alpha=0.5)
+    if yaxis_log == True:
+        ax4.set_yscale('log')
+    p2 = ax4.get_position().get_points().flatten()
+    ax_cbar1 = fig.add_axes([p2[0], 0.465, p2[2] - p2[0], 0.018])
+    cbar=plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
+    if rel_conc == True:
+        cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+    else:
+        cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+    ax4.set_ylabel('$d_P (µm)$',fontsize=18)
+    leg1=ax3.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    ax3.set_xlim(dataframe_15min_mass.index[0], dataframe_15min_mass.index[len(dataframe_15min_mass.index)-1])
+    ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+    #ax3.tick_params(axis='x',rotation=30)
+    fig.set_size_inches(20, 10)
+    #fig.text(0.08, 0.5, ' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
+    #fig.text(0.52, 0.5, ' Mass conc. 0.20-17.78µm (μgm⁻³)',fontsize=18, va='center', rotation='vertical',weight='bold')
+    fig.suptitle(title,fontsize=30, weight='bold')
+    fig.savefig(path_folder + name_png)
+
+
+def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,dataframe_1h_mass,dataframe_2h, dataframe_2h_mass,diameters,type_mean_diam,lab_15min,lab_1h,lab_2h,title, x,yaxis_log,rel_conc, path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    #diameters is a dataframe containing 3 columns called "diam_min", "diam_mean" and "diam_max"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    # yaxis_log == True or ==False
+    # rel_conc == True or ==False
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    hours, dateFmt, xlocator = type_plot(x)
+
+    #yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    #rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
 
     last_col=dataframe_15min.shape[1]-1
 
@@ -99,9 +215,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax2.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -139,9 +255,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax4.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax3.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -175,9 +291,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax6.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax5.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -211,9 +327,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax8.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax7.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -247,9 +363,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. 0.19-27µm (% cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. 0.19-27µm (cm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax10.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax9.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -284,9 +400,9 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.19-27µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.19-27µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax12.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax11.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -296,8 +412,8 @@ def plot_total_nb_15min1h2h(dataframe_15min, dataframe_15min_mass, dataframe_1h,
     ax11.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
     ax11.tick_params(axis='x',rotation=30)
     fig.set_size_inches(20, 10)
-    fig.text(0.08, 0.5, ' Number conc. 0.19-27µm (cm⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
-    fig.text(0.52, 0.5, ' Mass conc. 0.19-27µm (μgm⁻³)',fontsize=18, va='center', rotation='vertical',weight='bold')
+    fig.text(0.08, 0.5, ' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
+    fig.text(0.52, 0.5, ' Mass conc. 0.20-17.78µm (μgm⁻³)',fontsize=18, va='center', rotation='vertical',weight='bold')
     fig.suptitle(title,fontsize=30, weight='bold')
     fig.savefig(path_folder + name_png)
 
@@ -307,14 +423,14 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
 
     # Subplot particles
     ax1.plot(diameters.diam_mean,psd_upper_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
+    ax1.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
+    ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
+    ax1.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
 
     ax1.plot(diameters.diam_mean, psd_lower_above_threshold_avg_dlogd, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
+    ax1.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
+    ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
+    ax1.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
 
     #plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
@@ -330,14 +446,14 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
 
     # Subplot particles
     ax2.plot(diameters.diam_mean,psd_upper_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
+    ax2.plot(diameters.diam_mean,psd_upper_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median upper fidas', color='green')
+    ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
+    ax2.plot(diameters.diam_mean,psd_upper_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
 
     ax2.plot(diameters.diam_mean, psd_lower_above_threshold_avg_dlogd_norm, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd_norm, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd_norm, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd_norm, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
+    ax2.plot(diameters.diam_mean, psd_lower_above_threshold_median_dlogd_norm, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
+    ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p10_dlogd_norm, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
+    ax2.plot(diameters.diam_mean, psd_lower_above_threshold_p90_dlogd_norm, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax2.set_ylabel('Norm. dN/dlogd', fontsize=18)
@@ -353,14 +469,14 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
 
     # Subplot mass
     ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean upper fidas', color='red')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
-    #ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
+    ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median upper fidas', color='green')
+    ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 upper fidas', color='blue')
+    ax3.plot(diameters.diam_mean,psd_upper_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 upper fidas', color='purple')
 
     ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_avg_dlogd, '*--', markersize=4, label='Mean lower fidas',color='darkred')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
-    #ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
+    ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd, '*--', markersize=4,label='Median lower fidas', color='darkgreen')
+    ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd, '*--', markersize=4,label='Percentile 10 lower fidas', color='darkblue')
+    ax3.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd, '*--', markersize=4,label='Percentile 90 lower fidas', color='violet')
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=18)
@@ -378,21 +494,21 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
 
     # Subplot mass
     ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_avg_dlogd_norm, '.-', markersize=4,
-             label='Mean fidas 1', color='red')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_median_dlogd_norm, '.-', markersize=4,
-    #         label='Median fidas 1', color='green')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4,
-    #         label='Percentile 10 fidas 1', color='blue')
-    #ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4,
-    #         label='Percentile 90 fidas 1', color='purple')
+             label='F_diffusive_with_correction_heavy_part', color='red')
+    ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_median_dlogd_norm, '.-', markersize=4,
+             label='Median fidas 1', color='green')
+    ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4,
+             label='Percentile 10 fidas 1', color='blue')
+    ax4.plot(diameters.diam_mean, psd_upper_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4,
+             label='Percentile 90 fidas 1', color='purple')
 
-    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_avg_dlogd_norm, '*--', markersize=4, label='Mean fidas 2', color='darkred')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd_norm, '*--', markersize=4,
-    #         label='Median fidas 2', color='darkgreen')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd_norm, '*--', markersize=4,
-    #         label='Percentile 10 fidas 2', color='darkblue')
-    #ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd_norm, '*--', markersize=4,
-    #         label='Percentile 90 fidas 2', color='violet')
+    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_avg_dlogd_norm, '*--', markersize=4, label='F_diffusive_without_correction_heavy_part', color='darkred')
+    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_median_dlogd_norm, '*--', markersize=4,
+             label='Median fidas 2', color='darkgreen')
+    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p10_dlogd_norm, '*--', markersize=4,
+             label='Percentile 10 fidas 2', color='darkblue')
+    ax4.plot(diameters.diam_mean, psd_lower_mass_above_threshold_p90_dlogd_norm, '*--', markersize=4,
+             label='Percentile 90 fidas 2', color='violet')
 
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     ax4.legend(framealpha=1, frameon=True, fontsize=13, markerscale=2, loc='best')
@@ -410,6 +526,736 @@ def plot_PSD_together_upper_lower(diameters, psd_upper_above_threshold_avg_dlogd
     fig2.set_size_inches(16, 10)
     fig2.savefig(path_folder + name)
 
+
+def plot_PSD_together_dust_fluxes(title,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_median_dlogd,dust_fluxes_above_threshold_p10_dlogd,dust_fluxes_above_threshold_p90_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_above_threshold_median_dlogd_norm,dust_fluxes_above_threshold_p10_dlogd_norm,dust_fluxes_above_threshold_p90_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_median_dlogd,dust_fluxes_mass_above_threshold_p10_dlogd,dust_fluxes_mass_above_threshold_p90_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_median_dlogd_norm,dust_fluxes_mass_above_threshold_p10_dlogd_norm,dust_fluxes_mass_above_threshold_p90_dlogd_norm,diameters,path_folder,name):
+
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    # Subplot particles
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax1.set_ylabel('dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd, '.-', markersize=4, label= 'Mean PSD of vertical dust flux', color='red')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd, '.-', markersize=4, label='Median PSD of vertical dust flux', color='green')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd, '.-', markersize=4, label= 'Percentile 10 PSD of vertical dust flux', color='blue')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd, '.-', markersize=4, label= 'Percentile 90 PSD of vertical dust flux', color='purple')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax3.set_ylabel('dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean PSD', color='red')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_median_dlogd_norm, '.-', markersize=4, label='Median PSD', color='green')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p10_dlogd_norm, '.-', markersize=4, label= 'Percentile 10 PSD', color='blue')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_p90_dlogd_norm, '.-', markersize=4, label= 'Percentile 90 PSD', color='purple')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,dust_fluxes_above_threshold_avg_dlogd_bin2,dust_fluxes_above_threshold_avg_dlogd_bin3,dust_fluxes_above_threshold_avg_dlogd_bin4,dust_fluxes_above_threshold_avg_dlogd_bin5,dust_fluxes_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_above_threshold_avg_dlogd_norm_bin5,dust_fluxes_mass_above_threshold_avg_dlogd_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_bin5,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin5,diameters,path_folder,name):
+
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    # Subplot particles
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')
+
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax1.set_ylabel('dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin1, '.-', markersize=4, color='grey')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin2, '.-', markersize=4, color='blue')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin3, '.-', markersize=4, color='green')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin4, '.-', markersize=4, color='orange')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin5, '.-', markersize=4, color='red')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax2.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax3.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax3.set_ylabel('dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1, '.-', label='(0.20-0.25]m/s',
+             markersize=4, color='grey')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2, '.-', label='(0.25-0.30]m/s',
+             markersize=4, color='blue')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3, '.-', label='(0.30-0.35]m/s',
+             markersize=4, color='green')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4, '.-', label='(0.35-0.40]m/s',
+             markersize=4, color='orange')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin5, '.-', label='(0.40-0.45]m/s',
+             markersize=4, color='red')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_fidas_bins_ustar_WD200_300(title,dust_fluxes_above_threshold_avg_dlogd_bin1,dust_fluxes_above_threshold_avg_dlogd_bin2,dust_fluxes_above_threshold_avg_dlogd_bin3,dust_fluxes_above_threshold_avg_dlogd_bin4,dust_fluxes_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4,diameters,path_folder,name):
+
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    # Subplot particles
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')
+
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax1.set_ylabel('dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin1, '.-', markersize=4, color='grey')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin2, '.-', markersize=4, color='blue')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin3, '.-', markersize=4, color='green')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin4, '.-', markersize=4, color='orange')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin5, '.-', markersize=4, color='red')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
+    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax2.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax3.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax3.set_ylabel('dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1, '.-', label='(0.20-0.25]m/s',markersize=4, color='grey')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2, '.-',label='(0.25-0.30]m/s', markersize=4, color='blue')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3, '.-', label='(0.30-0.35]m/s',markersize=4, color='green')
+    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4, '.-', label='(0.35-0.40]m/s',markersize=4, color='orange')
+    #ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin5, '.-', markersize=4, color='red')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
+    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_together_specific_timesteps(title,u_star,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd.shape[0], dust_fluxes_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(10 ** 3, 6 * 10 ** 8)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    ax1.set_ylim(bottom=10 ** 3, top=6 * 10 ** 8)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_above_threshold_avg_dlogd_norm.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm
+    segs[:, :, 0] = diameters.diam_mean
+    ax2.set_xlim(0.18, 18)
+    ax2.set_ylim(2 * 10 ** (-6), 0.2)
+    #ax2.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax2.add_collection(line_segments)
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.5)
+    #ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+    ax3.set_xlim(0.18, 18)
+    ax3.set_ylim(7 * 10 ** (-3), 4 * 10 ** (4))
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax3.add_collection(line_segments)
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
+    ax3.set_ylim(bottom=7 * 10 ** (-3), top=4 * 10 ** (4))
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm
+    segs[:, :, 0] = diameters.diam_mean
+    ax4.set_xlim(0.18, 18)
+    ax4.set_ylim(2 * 10 ** (-8), 0.2)
+    #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax4.add_collection(line_segments)
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    ax4.set_ylim(bottom=2 * 10 ** (-8), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.set_label('u* (m/s)',fontsize=16,labelpad = -40)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_all_timesteps_limit_norm(title,u_star,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_above_threshold_avg_dlogd_norm_lim,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2,ax5), (ax3, ax4,ax6)) = plt.subplots(nrows=2, ncols=3, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd.shape[0], dust_fluxes_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(10 ** 3, 6 * 10 ** 8)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    ax1.set_ylim(bottom=10 ** 3, top=6 * 10 ** 8)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_above_threshold_avg_dlogd_norm.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm
+    segs[:, :, 0] = diameters.diam_mean
+    ax2.set_xlim(0.18, 18)
+    ax2.set_ylim(2 * 10 ** (-6), 0.2)
+    #ax2.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax2.add_collection(line_segments)
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.26)
+    #ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm_lim.shape[0], dust_fluxes_above_threshold_avg_dlogd_norm_lim.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm_lim
+    segs[:, :, 0] = diameters.iloc[8:,:].diam_mean
+    ax5.set_xlim(0.18, 18)
+    ax5.set_ylim(bottom=2 * 10 ** (-6), top=0.26)
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax5.add_collection(line_segments)
+    ax5.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    #ax5.set_ylim(bottom=7 * 10 ** (-3), top=4 * 10 ** (4))
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax5.grid(b=True, which='major', color='k', linestyle='-')
+    ax5.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax5.yaxis.set_minor_locator(AutoMinorLocator())
+    ax5.set_xscale('log')
+    ax5.set_yscale('log')
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+    ax3.set_xlim(0.18, 18)
+    ax3.set_ylim(7 * 10 ** (-3), 4 * 10 ** (4))
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax3.add_collection(line_segments)
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
+    ax3.set_ylim(bottom=7 * 10 ** (-3), top=4 * 10 ** (4))
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm
+    segs[:, :, 0] = diameters.diam_mean
+    ax4.set_xlim(0.18, 18)
+    ax4.set_ylim(2 * 10 ** (-8), 0.2)
+    #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax4.add_collection(line_segments)
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    ax4.set_ylim(bottom=2 * 10 ** (-8), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim
+    segs[:, :, 0] = diameters.iloc[8:,:].diam_mean
+    ax6.set_xlim(0.18, 18)
+    ax6.set_ylim(2 * 10 ** (-8), 0.2)
+    #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax6.add_collection(line_segments)
+    ax6.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    ax6.set_ylim(bottom=2 * 10 ** (-8), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax6.grid(b=True, which='major', color='k', linestyle='-')
+    ax6.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax6.yaxis.set_minor_locator(AutoMinorLocator())
+    ax6.set_xscale('log')
+    ax6.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.set_label('u* (m/s)',fontsize=16,labelpad = -40)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_diffusive_flux(title,u_star,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax3)) = plt.subplots(nrows=2, ncols=1, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd.shape[0], dust_fluxes_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    #ax1.set_ylim(top=10 ** 8)
+    #ax1.set_ylim(10 ** 2, 10 ** 8)
+    ax1.set_ylim(0.1 , 10 ** 8)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+
+
+    segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd
+    segs[:, :, 0] = diameters.diam_mean
+    ax3.set_xlim(0.18, 18)
+    #ax3.set_ylim(top= 3 * 10 ** (3))
+    #ax3.set_ylim(10 ** (-4), 3 * 10 ** (3))
+    ax3.set_ylim(10 ** (-7), 3 * 10 ** (3))
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax3.add_collection(line_segments)
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.set_label('u* (m/s)',fontsize=16,labelpad = -40)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(7, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_diffusive_flux_u_star_per_bin(title,dust_fluxes_above_threshold_avg_dlogd_bin1,dust_fluxes_above_threshold_avg_dlogd_bin2,dust_fluxes_above_threshold_avg_dlogd_bin3,dust_fluxes_above_threshold_avg_dlogd_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_bin4,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+
+    fig2, ((ax1, ax3)) = plt.subplots(nrows=2, ncols=1, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    # Subplot particles
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')
+
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(10 ** 2, 10 ** 8)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot mass
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin1, '.-', label='(0.20-0.25]m/s',markersize=4, color='grey')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin2, '.-', label='(0.25-0.30]m/s',markersize=4, color='blue')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin3, '.-', label='(0.30-0.35]m/s',markersize=4, color='green')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin4, '.-', label='(0.35-0.40]m/s', markersize=4, color='orange')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
+    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax3.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
+    ax3.set_xlim(0.18, 18)
+    ax3.set_ylim(10 ** (-4), 3 * 10 ** (3))
+    # ax1.set_ylim(bottom=0, top = 13)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(7, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_together_specific_mean_timesteps(title,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,dust_fluxes_above_threshold_avg_dlogd2,dust_fluxes_above_threshold_avg_dlogd_norm2,dust_fluxes_mass_above_threshold_avg_dlogd2,dust_fluxes_mass_above_threshold_avg_dlogd_norm2,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    # Subplot particles
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd, '.-', markersize=4, color='red')
+    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd2, '.-', markersize=4, color='blue')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    #ax1.set_ylim(bottom=10**3, top = 6*10**8)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm, '.-', markersize=4, color='red')
+    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm2, '.-', markersize=4, color='blue')
+     # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    #ax2.set_ylim(bottom=2*10**(-6), top = 0.2)
+    #ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd, '.-', markersize=4,color='red')
+    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd2, '.-', markersize=4,color='blue')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
+    #ax3.set_ylim(bottom=7*10**(-3), top = 4*10**(4))
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm, '.-', markersize=4, label= 'Mean PSD WD (200-300)º', color='red')
+    ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm2, '.-', markersize=4, label= 'Mean PSD WD (50-150)º', color='blue')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    #ax4.set_ylim(bottom=2*10**(-8), top = 0.2)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
 
 
 def plot_total_dust_flux_nb_per_bin(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
@@ -437,7 +1283,7 @@ def plot_total_dust_flux_nb_per_bin(dataframe_15min, diameters,type_mean_diam,la
     ax1.plot(dataframe_15min.index,
              dataframe_15min['Cn'], label=lab_15min,color='black', marker=".")
     #plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax1.set_ylabel(' Diffusive flux (#/(m²s))',fontsize=18)
+    ax1.set_ylabel(title + '(#/(m²s))',fontsize=18)
     #ax1.set_yscale('log')
     #ax1.set_ylim(top = 8.5*10**7)
     ax1.tick_params(axis='both', labelsize=18)
@@ -463,9 +1309,9 @@ def plot_total_dust_flux_nb_per_bin(dataframe_15min, diameters,type_mean_diam,la
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Diffusive flux per bin between 0.19-27µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label(title+'% per bin between 0.20-17.78µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label(' Diffusive flux per bin between 0.19-27µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label(title + ' per bin between 0.20-17.78µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
     ax2.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -475,6 +1321,7 @@ def plot_total_dust_flux_nb_per_bin(dataframe_15min, diameters,type_mean_diam,la
     ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+    return fig,ax1
 
 
 def plot_total_dust_flux_mass_per_bin(dataframe_15min, diameters,type_mean_diam,lab_15min,title, x,yaxis_log,rel_conc, path_folder, name_png):
@@ -502,7 +1349,7 @@ def plot_total_dust_flux_mass_per_bin(dataframe_15min, diameters,type_mean_diam,
     ax1.plot(dataframe_15min.index,
              dataframe_15min['Cn_mass'], label=lab_15min,color='black', marker=".")
     #plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax1.set_ylabel(' Deposition flux (µg/(m²s))',fontsize=18)
+    ax1.set_ylabel(title+'(µg/(m²s))',fontsize=18)
     #ax1.set_ylabel(' Diffusive flux (µg/(m²s))',fontsize=18)
     #ax1.set_yscale('log')
     #ax1.set_ylim(bottom=-1000, top = 4200)
@@ -520,7 +1367,7 @@ def plot_total_dust_flux_mass_per_bin(dataframe_15min, diameters,type_mean_diam,
         i= diameters.diam_mean
     #levels=np.linspace(-160, 480,9)
     CS = ax2.contourf(dataframe_15min.index, i, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
-                      cmap='Dark2', alpha=0.5) #levels=levels,
+                      cmap='tab10', alpha=0.5) #levels=levels, cmap='Dark2', Accent, Set1
     if yaxis_log == True:
         ax2.set_yscale('log')
     p2 = ax2.get_position().get_points().flatten()
@@ -530,10 +1377,10 @@ def plot_total_dust_flux_mass_per_bin(dataframe_15min, diameters,type_mean_diam,
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Diffusive flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label(title+'% per bin between 0.20-17.78µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
     else:
         #cbar.set_label(' Diffusive flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
-        cbar.set_label(' Deposition flux per bin between 0.19-27µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label(title+' per bin between 0.20-17.78µm (µg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
     ax2.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -570,7 +1417,7 @@ def plot_total_dust_flux_nb(dataframe_15min, diameters,type_mean_diam,lab_15min,
     ax1.plot(dataframe_15min.index,
              dataframe_15min['Cn'], label=lab_15min,color='black', marker=".")
     #plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax1.set_ylabel(' Diffusive flux (#/(m²s))',fontsize=18)
+    ax1.set_ylabel(title+' (#/(m²s))',fontsize=18)
     #ax1.set_yscale('log')
     ax1.set_ylim(top = 8.5*10**7)
     ax1.tick_params(axis='both', labelsize=18)
@@ -613,7 +1460,7 @@ def plot_total_dust_flux_mass(dataframe_15min, diameters,type_mean_diam,lab_15mi
     ax1.plot(dataframe_15min.index,
              dataframe_15min['Cn_mass'], label=lab_15min,color='black', marker=".")
     #plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax1.set_ylabel(' Diffusive flux (µg/(m²s))',fontsize=18)
+    ax1.set_ylabel(title+' (µg/(m²s))',fontsize=18)
     #ax1.set_yscale('log')
     ax1.set_ylim(bottom=-1000, top = 4200)
     ax1.tick_params(axis='both', labelsize=18)
@@ -627,6 +1474,44 @@ def plot_total_dust_flux_mass(dataframe_15min, diameters,type_mean_diam,lab_15mi
     #ax2.add_artist(leg1)
     #leg1.remove()
     ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index)-1])
+    ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
+def plot_comparison_total_dust_flux_nb(dataframe1_15min,dataframe2_15min,var,lab_dataframe1,lab_dataframe2,ylab, x,path_folder, name_png):
+    """This function allows to create a plot of the PSD during a time series"""
+    #var can be 'Cn' or 'Cn_mass'
+    #ylab is the title of the ylabel. Example:' Diffusive flux (#/(m²s))'
+    # lab_dataframe1,lab_dataframe2 : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters dataframe with at least one column called "diam_mean"
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    hours, dateFmt, xlocator = type_plot(x)
+
+    fig, ax1= plt.subplots(nrows=1, ncols=1, sharex='col', sharey=False,gridspec_kw={'hspace': 0.2, 'wspace':0.3})
+    #Subplot total number particles
+    ax1.plot(dataframe1_15min.index,
+             dataframe1_15min[var], label=lab_dataframe1,color='red', marker=".")
+    ax1.plot(dataframe2_15min.index,
+             dataframe2_15min[var], label=lab_dataframe2,color='blue', marker=".")
+    #plt.ylim(-20, 40) #the maximum is around 27m/s
+    ax1.set_ylabel(ylab,fontsize=18)
+    #ax1.set_yscale('log')
+    #ax1.set_ylim(top = 8.5*10**7)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=16)
+    plt.rc('xtick', labelsize=16)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    #ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    #ax2.add_artist(leg1)
+    #leg1.remove()
+    ax1.set_xlim(dataframe1_15min.index[0], dataframe1_15min.index[len(dataframe1_15min.index)-1])
     ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax1.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax1.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker

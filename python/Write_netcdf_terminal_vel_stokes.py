@@ -21,13 +21,16 @@ from Open_netcdf_files import open_datalogger_netcdf,open_psd_level2_netcdf
 #We use air density calculated for the campaign
 
 class terminal_vel_level2(object):
-    """ Class to format data from the campaigns in FRAGMENT """
 
     #magic method to initiate object
     def __init__(self, curdate=None, frequency='1S'):
         """ Initialize variables """
         #curdate is specified outside the class. For data of Morocco curdate=['20190902', '20191001']
         self.curdate = curdate or [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
+        ###For some applications we decided to aggregate by two the intervals of the fidas
+        # if aggreg_int=True we aggregate the intervals if aggreg_int=False we don't aggregate them
+        self.aggreg_int = True
+
         #Frequency of the data, in our case 1s
         self.frequency = frequency
         #Directory where we want to save the netcdf files
@@ -196,7 +199,7 @@ class terminal_vel_level2(object):
 
         #nc_vars[ncvar]['val'] = nc_vars[ncvar]['val'][ts_slices]
 
-        fname = os.path.join(outdir, "%s.nc" % (ncvar))
+        fname = os.path.join(outdir, "%s_aggregated_intervals.nc" % (ncvar))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -306,6 +309,20 @@ class terminal_vel_level2(object):
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_101500_filtered.nc'
         psd_fidas1_avg15, diameters = open_psd_level2_netcdf(path)
         del psd_fidas1_avg15
+
+        def aggregation_intervals(diameters):
+            diameters_aggregate_min = []
+            diameters_aggregate_max = []
+            for idx, i in enumerate(range(0, diameters.shape[0], 2)):
+                diameters_aggregate_min.append(diameters.iloc[i, 0])
+                diameters_aggregate_max.append(diameters.iloc[i + 1, 2])
+
+            diameters = pd.DataFrame({'diam_min': diameters_aggregate_min, 'diam_max': diameters_aggregate_max})
+            # We calculate mean_diameter for each interval
+            diameters['diam_mean'] = diameters.diam_min + ((diameters.diam_max - diameters.diam_min) / 2)
+            return diameters
+        if self.aggreg_int == True:
+            diameters=aggregation_intervals(diameters)
         # We calculate mean_log_diameter for each interval
         mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
                     np.log(diameters.diam_max) - np.log(diameters.diam_min))
