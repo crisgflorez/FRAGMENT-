@@ -54,7 +54,7 @@ def type_plot(x):
         hours = md.MinuteLocator(interval=30)
         dateFmt = md.DateFormatter('%d%b %H:%M')
         xlocator = md.MinuteLocator(byminute=[0, 15, 30, 45], interval=1)
-    return hours, dateFmt, xlocator
+    return hours, dateFmt, xlocatoree
 ############################################################################################################
 
 

@@ -30,9 +30,9 @@ class datalogger2_level1b(object):
         #Frequency of the data, in our case 1s
         self.frequency = frequency
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/'
 
-        #File that contains the latitude, longitude and atitude of each instrument
+        #File that contains the latitude, longitude and latitude of each instrument
         self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
 
         #Name of the variables of the class datalogger2_level1a

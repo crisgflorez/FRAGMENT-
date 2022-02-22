@@ -38,10 +38,10 @@ class fidas1_up_level1a(object):
         """ Initialize variables """
 
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/'
 
         #File that contains the latitude, longitude and latitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
 
         #Name of the variables of the class fidas1_up_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -374,13 +374,13 @@ class fidas1_up_level1a(object):
         """Function to read and process the data contained in FIDASup_32_Default.xlsx"""
         ###FIDAS 1_UP_ promo data (1 value every 2min, mean 120s)
         #First I extract the intervals of the size distribution
-        fidas1_up = pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/FIDAS1_UP/FIDASup_32_Default.xlsx', header=0, skiprows=[1,2,3], parse_dates=[['date (begin of interval)','time (begin of interval)']])
+        fidas1_up = pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/fidas1_up/FIDASup_32_Default.xlsx', header=0, skiprows=[1,2,3], parse_dates=[['date (begin of interval)','time (begin of interval)']])
         diameters =fidas1_up.iloc[0:3,5:83]
         del fidas1_up
         diameters.index = ['d_min', 'd_cent', 'd_max']
         diameters.columns = [('Int_'+ str(i)) for i in range(78)]
 
-        fidas1_up= pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/FIDAS1_UP/FIDASup_32_Default.xlsx', header=0, skiprows=[1,2,3,4,5,6,7], parse_dates=[['date (begin of interval)','time (begin of interval)']])
+        fidas1_up= pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/fidas1_up/FIDASup_32_Default.xlsx', header=0, skiprows=[1,2,3,4,5,6,7], parse_dates=[['date (begin of interval)','time (begin of interval)']])
         #~/Documents/Cristina/M_HAMID/Data_fidas_extracted_pdanalyzer/FIDAS_UP/FIDAS_UP/FIDASup_32_Default.xlsx
         #/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/FIDAS1_UP/FIDASup_32_Default.xlsx
         fidas1_up.rename(columns={'date (begin of interval)_time (begin of interval)': 'Date'}, inplace=True)  # change the name of the columns
@@ -556,7 +556,7 @@ class fidas1_up_level1a(object):
     def load_oper_par_fidasup(self):
         """Function to read and process the data contained in FOperating_parametersFIDASup.xlsx"""
         ###Operating parameters from FIDAS 1_UP_ promo data (1 value every 2min, mean 120s)
-        oper_par_fidas1_up = pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/FIDAS1_UP/Operating_parametersFIDASup.xlsx', header=3, parse_dates=[['20384  intervals of 1 s date', 'time']])
+        oper_par_fidas1_up = pd.read_excel('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/fidas1_up/Operating_parametersFIDASup.xlsx', header=3, parse_dates=[['20384  intervals of 1 s date', 'time']])
         oper_par_fidas1_up.rename(columns={'20384  intervals of 1 s date_time': 'Date'}, inplace=True)  #change the name of the columns
         oper_par_fidas1_up = oper_par_fidas1_up.drop(oper_par_fidas1_up.columns[1:3], axis=1) #Delete the 2nd and 3rd columns
         oper_par_fidas1_up.set_index('Date', inplace=True)  # set column 'date' to index

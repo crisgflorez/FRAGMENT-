@@ -37,9 +37,9 @@ def type_plot(x):
         xlocator = md.HourLocator(interval=1) #interval=1 means mark every hour
 
     if x == 2:
-        hours = md.DayLocator(interval=2) #mark every day at 00min
+        hours = md.DayLocator(interval=1) #mark every day at 00min
         dateFmt = md.DateFormatter('%d%b')
-        xlocator = md.HourLocator(byhour=[0]) #Limits the datetimes to those whose hours are equal to 12
+        xlocator = md.HourLocator(byhour=[12]) #Limits the datetimes to those whose hours are equal to 12
 
     if x == 3:
         hours = md.MinuteLocator(interval=30)
@@ -604,25 +604,145 @@ def plot_PSD_together_dust_fluxes(title,dust_fluxes_above_threshold_avg_dlogd,du
     fig2.set_size_inches(16, 10)
     fig2.savefig(path_folder + name)
 
-def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,dust_fluxes_above_threshold_avg_dlogd_bin2,dust_fluxes_above_threshold_avg_dlogd_bin3,dust_fluxes_above_threshold_avg_dlogd_bin4,dust_fluxes_above_threshold_avg_dlogd_bin5,dust_fluxes_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_above_threshold_avg_dlogd_norm_bin5,dust_fluxes_mass_above_threshold_avg_dlogd_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_bin5,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin5,diameters,path_folder,name):
+
+def plot_mean_PSD_ustar_int(lab_var,DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,psd_dataframe_lower_u_star_avg_dlogd_norm_lim,psd_dataframe_upper_u_star_avg_dlogd_norm_lim,labels_intervals,diameters,logar_scale,path_folder,name):
+    fig = plt.figure()
+    spec = plt.GridSpec(ncols=6, nrows=2)  # 6 columns evenly divides both 2 & 3
+    all_axes = []
+    ax1 = fig.add_subplot(spec[0, 0:2])  # row 0 with axes spanning 2 cols on evens
+    ax2 = fig.add_subplot(spec[0, 2:4])
+    ax3 = fig.add_subplot(spec[0, 4:])
+    ax4 = fig.add_subplot(spec[1, 1:3])  # row 0 with axes spanning 2 cols on odds
+    ax5 = fig.add_subplot(spec[1, 3:5])
+    all_axes=[ax1]+[ax2]+[ax3]+[ax4]+[ax5]
+    if lab_var == 'Norm. dN/dlogd':
+        ymax = 0.65
+        ymin=2*10**-3
+    elif lab_var == 'Norm. dM/dlogd':
+        ymax = 1.1
+        ymin=1*10**-3
+
+    # Top subplots
+    for i in range(0, 5):
+        ax = all_axes[i]
+        ax.plot(diam_kok, DN_kok, '.-', markersize=1,
+                       label='Kok')
+        ax.plot(diameters.diam_mean, F_diffusive_nb_u_star_avg_dlogd_norm_lim_all.loc[i+4, :], '.-', markersize=4,
+                       label='F_diffusive_all')
+        ax.plot(diameters.diam_mean, psd_dataframe_lower_u_star_avg_dlogd_norm_lim.loc[i+4, :], '.-', markersize=4,
+                       label='Lower fidas')
+        ax.plot(diameters.diam_mean, psd_dataframe_upper_u_star_avg_dlogd_norm_lim.loc[i+4, :], '.-', markersize=4,
+                       label='upper fidas')
+
+        # plt.ylim(-20, 40) #the maximum is around 27m/s
+        # ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+        if i==0 or i==3:
+            ax.set_ylabel(lab_var, fontsize=16)
+        ax.set_ylim(bottom=ymin, top = ymax)
+        # ax1.set_xlabel('Mean diameter', fontsize=16)
+        plt.rc('ytick', labelsize=13)
+        ax.grid(b=True, which='major', color='k', linestyle='-')
+        ax.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax.yaxis.set_minor_locator(AutoMinorLocator())
+        if logar_scale==True:
+            ax.set_xscale('log')
+            ax.set_yscale('log')
+        ax.legend()
+        ax.set_title(labels_intervals[i], fontsize=20)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig.set_size_inches(16, 10)
+    fig.savefig(path_folder + name)
+
+
+def plot_specific_PSD(title,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,diameters,path_folder,name):
 
     fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
 
     # Subplot particles
-    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
-    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
-    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
-    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
-    ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
-    #ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')
+    for i in dust_fluxes_above_threshold_avg_dlogd.index:
+        ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd.loc[i][0:], '.-', markersize=4, label= i)
+        # plt.ylim(-20, 40) #the maximum is around 27m/s
+        #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+        ax1.set_ylabel('dN/dlogd', fontsize=16)
+        # ax1.set_ylim(bottom=0, top = 13)
+        #ax1.set_xlabel('Mean diameter', fontsize=16)
+        plt.rc('ytick', labelsize=13)
+        ax1.grid(b=True, which='major', color='k', linestyle='-')
+        ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax1.yaxis.set_minor_locator(AutoMinorLocator())
+        ax1.set_xscale('log')
+        ax1.set_yscale('log')
+
+    # Subplot particles
+    for i in dust_fluxes_above_threshold_avg_dlogd.index:
+        ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm.loc[i][0:], '.-', markersize=4, label= i)
+        # plt.ylim(-20, 40) #the maximum is around 27m/s
+        #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+        ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+
+        # ax1.set_ylim(bottom=0, top = 13)
+        #ax1.set_xlabel('Mean diameter', fontsize=16)
+        plt.rc('ytick', labelsize=13)
+        ax2.grid(b=True, which='major', color='k', linestyle='-')
+        ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax2.yaxis.set_minor_locator(AutoMinorLocator())
+        ax2.set_xscale('log')
+        #ax2.set_yscale('log')
+
+    # Subplot mass
+    for i in dust_fluxes_above_threshold_avg_dlogd.index:
+        ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd.loc[i][0:], '.-', markersize=4, label= i)
+        # plt.ylim(-20, 40) #the maximum is around 27m/s
+        #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+        ax3.set_ylabel('dM/dlogd', fontsize=16)
+        # ax1.set_ylim(bottom=0, top = 13)
+        ax3.set_xlabel('Mean diameter', fontsize=16)
+        plt.rc('ytick', labelsize=13)
+        ax3.grid(b=True, which='major', color='k', linestyle='-')
+        ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax3.yaxis.set_minor_locator(AutoMinorLocator())
+        ax3.set_xscale('log')
+        ax3.set_yscale('log')
+
+    # Subplot mass
+    for i in dust_fluxes_above_threshold_avg_dlogd.index:
+        ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm.loc[i][0:], '.-', markersize=4, label= i)
+        # plt.ylim(-20, 40) #the maximum is around 27m/s
+        ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='upper left')
+        ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+        # ax1.set_ylim(bottom=0, top = 13)
+        ax4.set_xlabel('Mean diameter', fontsize=16)
+        plt.rc('ytick', labelsize=13)
+        ax4.grid(b=True, which='major', color='k', linestyle='-')
+        ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax4.yaxis.set_minor_locator(AutoMinorLocator())
+        ax4.set_xscale('log')
+        #ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+
+def plot_mean_PSD_per_interval_u_star_per_wind_sector(title,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,diameters,labels_intervals,path_folder,name):
+
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+    colors_lab=['purple','blue','cyan','green','yellow','orange','red','brown','grey']
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd.shape[0]):
+        ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd.iloc[i,:], '.-', markersize=4, color=colors_lab[i])
 
     # plt.ylim(-20, 40) #the maximum is around 27m/s
     #ax1.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
-    ax1.set_ylabel('dN/dlogd', fontsize=16)
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
     # ax1.set_ylim(bottom=0, top = 13)
     #ax1.set_xlabel('Mean diameter', fontsize=16)
+    ymin = 10 ** 4
+    ymax = 4 * 10 ** 8
+    ax1.set_ylim(ymin, ymax)
     plt.rc('ytick', labelsize=13)
     ax1.grid(b=True, which='major', color='k', linestyle='-')
     ax1.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -631,16 +751,12 @@ def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,d
     ax1.set_yscale('log')
 
     # Subplot particles
-    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin1, '.-', markersize=4, color='grey')
-    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin2, '.-', markersize=4, color='blue')
-    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin3, '.-', markersize=4, color='green')
-    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin4, '.-', markersize=4, color='orange')
-    ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin5, '.-', markersize=4, color='red')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
-    #ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
-    #ax2.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    for i in range(dust_fluxes_above_threshold_avg_dlogd_norm.shape[0]):
+        ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd_norm.iloc[i,:], '.-', markersize=4, color=colors_lab[i])
     ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
+    ymin = 1 * 10 ** (-4)
+    ymax = 2
+    ax2.set_ylim(ymin, ymax)
     # ax1.set_ylim(bottom=0, top = 13)
     #ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
@@ -651,17 +767,14 @@ def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,d
     ax2.set_yscale('log')
 
     # Subplot mass
-    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin1, '.-', markersize=4, color='grey')
-    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin2, '.-', markersize=4, color='blue')
-    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin3, '.-', markersize=4, color='green')
-    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin4, '.-', markersize=4, color='orange')
-    ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin5, '.-', markersize=4, color='red')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin6, '.-', markersize=4, color='orange')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin7, '.-', markersize=4, color='red')
-    #ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_bin8, '.-', markersize=4, color='brown')    # plt.ylim(-20, 40) #the maximum is around 27m/s
-    #ax3.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
-    ax3.set_ylabel('dM/dlogd', fontsize=16)
+    for i in range(dust_fluxes_mass_above_threshold_avg_dlogd.shape[0]):
+        ax3.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd.iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
     # ax1.set_ylim(bottom=0, top = 13)
+    ymin = 7 * 10 ** (-3)
+    ymax = 3 * 10 ** (4)
+    ax3.set_ylim(ymin, ymax)
     ax3.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
     ax3.grid(b=True, which='major', color='k', linestyle='-')
@@ -671,22 +784,14 @@ def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,d
     ax3.set_yscale('log')
 
     # Subplot mass
-    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1, '.-', label='(0.20-0.25]m/s',
-             markersize=4, color='grey')
-    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2, '.-', label='(0.25-0.30]m/s',
-             markersize=4, color='blue')
-    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3, '.-', label='(0.30-0.35]m/s',
-             markersize=4, color='green')
-    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4, '.-', label='(0.35-0.40]m/s',
-             markersize=4, color='orange')
-    ax4.plot(diameters.diam_mean, dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin5, '.-', label='(0.40-0.45]m/s',
-             markersize=4, color='red')
-    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin6, '.-', markersize=4, color='orange')
-    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin7, '.-', markersize=4, color='red')
-    # ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin8, '.-', markersize=4, color='brown') # plt.ylim(-20, 40) #the maximum is around 27m/s
-    # plt.ylim(-20, 40) #the maximum is around 27m/s
-    ax4.legend(framealpha=1, frameon=True, fontsize=12, markerscale=4, loc='best')
+    for i in range(dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[0]):
+        ax4.plot(diameters.diam_mean,dust_fluxes_mass_above_threshold_avg_dlogd_norm.iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax4.legend(labels_intervals,framealpha=0.4, frameon=True, fontsize=12, markerscale=4, loc='best')
     ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
+    ymin = 4 * 10 ** (-7)
+    ymax = 0.85
+    ax4.set_ylim(ymin, ymax)
     # ax1.set_ylim(bottom=0, top = 13)
     ax4.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
@@ -700,6 +805,284 @@ def plot_PSD_fidas_bins_ustar(title,dust_fluxes_above_threshold_avg_dlogd_bin1,d
     fig2.suptitle(title, fontsize=16)
     fig2.set_size_inches(16, 10)
     fig2.savefig(path_folder + name)
+
+def plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors(title,lab_var,dust_fluxes_above_threshold_avg_dlogd,diameters,labels_u_star_intervals,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    if lab_var=='dN/dlogd (# m⁻³)':
+        ymin = 10 ** 4
+        ymax = 4 * 10 ** 8
+    elif lab_var=='Norm. dN/dlogd':
+        ymin = 1 * 10 ** (-4)
+        ymax=0.85
+        #ymax = 0.15
+    elif lab_var=='dM/dlogd (μgm⁻³)':
+        ymin = 7 * 10 ** (-3)
+        ymax = 3 * 10 ** (4)
+    elif lab_var=='Norm. dM/dlogd':
+        ymin = 4 * 10 ** (-7)
+        ymax = 0.85
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+    colors_lab=['purple','blue','cyan','green','yellow','orange','red','brown','grey']
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[0].shape[0]):
+        ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[0].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax1.set_ylabel(lab_var, fontsize=16)
+    ax1.set_ylim(ymin, ymax)
+    ax1.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[1].shape[0]):
+        ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[1].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax2.set_ylabel(lab_var, fontsize=16)
+    ax2.set_ylim(ymin, ymax)
+    ax2.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[2].shape[0]):
+        ax3.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[2].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax3.set_ylabel(lab_var, fontsize=16)
+    ax3.set_ylim(ymin, ymax)
+    ax3.set_xlim(0.18, 18)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[3].shape[0]):
+        ax4.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[3].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax4.legend(labels_u_star_intervals,framealpha=0.4, frameon=True, fontsize=12, markerscale=4, loc='best',ncol=2)
+    ax4.set_ylabel(lab_var, fontsize=16)
+    ax4.set_ylim(ymin, ymax)
+    ax4.set_xlim(0.18, 18)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(13, 12)
+    fig2.savefig(path_folder + name)
+
+
+def plot_mean_PSD_flux_per_interval_u_star_all_wind_sectors(title,lab_var,dust_fluxes_above_threshold_avg_dlogd,diameters,labels_u_star_intervals,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    if lab_var=='dN/dlogd (# m⁻²s⁻¹)':
+        ymin = 10 ** 2
+        ymax = 3 * 10 ** 7
+    elif lab_var=='Norm. dN/dlogd':
+        ymin = 3 * 10 ** (-4)
+        ymax=2
+        #ymax = 0.15
+    elif lab_var=='dM/dlogd (μg m⁻²s⁻¹)':
+        ymin = 7 * 10 ** (-3)
+        ymax = 3 * 10 ** (4)
+    elif lab_var=='Norm. dM/dlogd':
+        ymin = 4 * 10 ** (-4)
+        ymax = 2
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+    colors_lab=['purple','blue','cyan','green','yellow','orange','red','brown','grey']
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[0].shape[0]):
+        ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[0].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax1.set_ylabel(lab_var, fontsize=16)
+    ax1.set_ylim(ymin, ymax)
+    ax1.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[1].shape[0]):
+        ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[1].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax2.set_ylabel(lab_var, fontsize=16)
+    ax2.set_ylim(ymin, ymax)
+    ax2.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[2].shape[0]):
+        ax3.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[2].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax3.set_ylabel(lab_var, fontsize=16)
+    ax3.set_ylim(ymin, ymax)
+    ax3.set_xlim(0.18, 18)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[3].shape[0]):
+        ax4.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[3].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax4.legend(labels_u_star_intervals,framealpha=0.4, frameon=True, fontsize=12, markerscale=4, loc='best',ncol=2)
+    ax4.set_ylabel(lab_var, fontsize=16)
+    ax4.set_ylim(ymin, ymax)
+    ax4.set_xlim(0.18, 18)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(13, 12)
+    fig2.savefig(path_folder + name)
+
+def plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors(title,lab_var,dust_fluxes_above_threshold_avg_dlogd,diameters,
+                                                            u_star_interval,labels_zeta_intervals,type_mean_diam,yscale_log,path_folder,name):
+    #u_star_interval is to select the friction velocity interval
+    #u_star_interval=0 means we select the interval (0.0-0.05]m/s  u_star_interval=1 means we select the interval (0.05-0.1]m/s
+    #u_star_interval=2 means we select the interval (0.1-0.15]m/s  u_star_interval=3 means we select the interval (0.15-0.2]m/s
+    #u_star_interval=4 means we select the interval (0.2-0.25]m/s  u_star_interval=5 means we select the interval (0.25-0.3]m/s
+    #u_star_interval=6 means we select the interval (0.3-0.35]m/s  u_star_interval=7 means we select the interval (0.35-0.4]m/s
+    #u_star_interval=8 means we select the interval (0.4-1]m/s
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    if lab_var=='dN/dlogd (# m⁻²s⁻¹)':
+        ymin = 10 ** 2
+        ymax = 3 * 10 ** 8
+    elif lab_var=='Norm. dN/dlogd':
+        ymin = 3 * 10 ** (-4)
+        ymax=1.2
+        #ymax = 0.15
+    elif lab_var=='dM/dlogd (μg m⁻²s⁻¹)':
+        ymin = 7 * 10 ** (-3)
+        ymax = 3 * 10 ** (4)
+    elif lab_var=='Norm. dM/dlogd':
+        ymin = 4 * 10 ** (-4)
+        ymax = 1.2
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+    colors_lab=['purple','blue','cyan','green','yellow','orange','red','brown','grey']
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[0][u_star_interval].shape[0]):
+        ax1.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[0][u_star_interval].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax1.set_ylabel(lab_var, fontsize=16)
+    ax1.set_ylim(ymin, ymax)
+    ax1.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    if yscale_log==True:
+        ax1.set_yscale('log')
+
+    # Subplot particles
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[1][u_star_interval].shape[0]):
+        ax2.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[1][u_star_interval].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+    ax2.set_ylabel(lab_var, fontsize=16)
+    ax2.set_ylim(ymin, ymax)
+    ax2.set_xlim(0.18, 18)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    if yscale_log==True:
+        ax2.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[2][u_star_interval].shape[0]):
+        ax3.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[2][u_star_interval].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax3.set_ylabel(lab_var, fontsize=16)
+    ax3.set_ylim(ymin, ymax)
+    ax3.set_xlim(0.18, 18)
+    ax3.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    if yscale_log==True:
+        ax3.set_yscale('log')
+
+    # Subplot mass
+    for i in range(dust_fluxes_above_threshold_avg_dlogd[3][u_star_interval].shape[0]):
+        ax4.plot(diameters.diam_mean,dust_fluxes_above_threshold_avg_dlogd[3][u_star_interval].iloc[i,:], '.-', markersize=4, color=colors_lab[i])
+
+    ax4.legend(labels_zeta_intervals,framealpha=0.4, frameon=True, fontsize=12, markerscale=4, loc='best',ncol=2)
+    ax4.set_ylabel(lab_var, fontsize=16)
+    ax4.set_ylim(ymin, ymax)
+    ax4.set_xlim(0.18, 18)
+    ax4.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    if yscale_log==True:
+        ax4.set_yscale('log')
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(13, 12)
+    fig2.savefig(path_folder + name)
+
+
 
 
 def plot_PSD_fidas_bins_ustar_WD200_300(title,dust_fluxes_above_threshold_avg_dlogd_bin1,dust_fluxes_above_threshold_avg_dlogd_bin2,dust_fluxes_above_threshold_avg_dlogd_bin3,dust_fluxes_above_threshold_avg_dlogd_bin4,dust_fluxes_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_above_threshold_avg_dlogd_norm_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_bin4,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin1,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin2,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin3,dust_fluxes_mass_above_threshold_avg_dlogd_norm_bin4,diameters,path_folder,name):
@@ -794,6 +1177,660 @@ def plot_PSD_fidas_bins_ustar_WD200_300(title,dust_fluxes_above_threshold_avg_dl
     fig2.set_size_inches(16, 10)
     fig2.savefig(path_folder + name)
 
+def plot_PSD_specific_wind_sectors(title,lab,u_star_wd,dust_fluxes_above_threshold_avg_dlogd0,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    if lab=='dN/dlogd (# m⁻³)':
+        ymin=10 ** 3
+        ymax=6 * 10 ** 8
+    elif lab=='Norm. dN/dlogd':
+        ymin=1 * 10 ** (-4)
+        ymax= 3
+    elif lab=='dM/dlogd (μgm⁻³)':
+        ymin=7 * 10 ** (-3)
+        ymax=4 * 10 ** (4)
+    elif lab=='Norm. dM/dlogd':
+        ymin=4 * 10 ** (-7)
+        ymax=10
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2,ax1 = plt.subplots(nrows=1, ncols=1, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd0.shape[0], dust_fluxes_above_threshold_avg_dlogd0.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd0
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(ymin, ymax)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
+    u_star=u_star_wd.dropna()
+    line_segments.set_array(np.asarray(u_star['u_star_law']))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel(lab, fontsize=16)
+    #ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
+
+
+def plot_F_diffusive_flux_wind_sectors(title,lab,var_colorbar,name_var_colorbar,dust_fluxes_above_threshold_avg_dlogd0,dust_fluxes_above_threshold_avg_dlogd1,dust_fluxes_above_threshold_avg_dlogd2,dust_fluxes_above_threshold_avg_dlogd3,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    #var_colorbar: list of lists containing the variable that we want to represent in the colorbar already splitted per wind sectors
+    # E.g: u_star_wd or zeta_law_wd
+    #name_var_colorbar: name of the specific variable in which we are interested. E.g: u_star_law, zeta_law
+
+    if lab=='dFn/dlogd (# m⁻²s⁻¹)':
+        ymin=10 ** 2
+        ymax=1 * 10 ** 8
+    #elif lab=='Norm. dN/dlogd':
+    #    ymin=1 * 10 ** (-4)
+    #    ymax= 3
+    elif lab=='dFm/dlogd (μg m⁻²s⁻¹)':
+        ymin=1 * 10 ** (-5)
+        ymax=5 * 10 ** (3)
+    #elif lab=='Norm. dM/dlogd':
+    #    ymin=4 * 10 ** (-7)
+    #    ymax=10
+
+    if name_var_colorbar=='zeta_law':
+        color_cmap='Paired'
+    else:
+        color_cmap = 'jet'
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd0.shape[0], dust_fluxes_above_threshold_avg_dlogd0.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd0
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(ymin, ymax)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap=color_cmap,linestyle='dotted')
+    u_star=var_colorbar[0].loc[dust_fluxes_above_threshold_avg_dlogd0.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel(lab, fontsize=16)
+    #ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+    else:
+        axcb.mappable.set_clim(0, 0.6)
+        axcb.set_label('u* (m/s)', fontsize=16, labelpad=-40)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd1.shape[0], dust_fluxes_above_threshold_avg_dlogd1.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd1
+    segs[:, :, 0] = diameters.diam_mean
+    ax2.set_xlim(0.18, 18)
+    #ax2.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap=color_cmap,linestyle='dotted')
+    u_star=var_colorbar[1].loc[dust_fluxes_above_threshold_avg_dlogd1.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax2.add_collection(line_segments)
+    ax2.set_ylabel(lab, fontsize=16)
+    ax2.set_ylim(bottom=ymin, top=ymax)
+    #ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+    else:
+        axcb.mappable.set_clim(0, 0.6)
+        axcb.set_label('u* (m/s)', fontsize=16, labelpad=-40)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd2.shape[0], dust_fluxes_above_threshold_avg_dlogd2.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd2
+    segs[:, :, 0] = diameters.diam_mean
+    ax3.set_xlim(0.18, 18)
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap=color_cmap,linestyle='dotted')
+    u_star=var_colorbar[2].loc[dust_fluxes_above_threshold_avg_dlogd2.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax3.add_collection(line_segments)
+    ax3.set_ylabel(lab, fontsize=16)
+    ax3.set_ylim(bottom=ymin, top=ymax)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+    else:
+        axcb.mappable.set_clim(0, 0.6)
+        axcb.set_label('u* (m/s)', fontsize=16, labelpad=-40)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd3.shape[0], dust_fluxes_above_threshold_avg_dlogd3.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd3
+    segs[:, :, 0] = diameters.diam_mean
+    ax4.set_xlim(0.18, 18)
+    ax4.set_ylim(ymin, ymax)
+    #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap=color_cmap,linestyle='dotted')
+    u_star=var_colorbar[3].loc[dust_fluxes_above_threshold_avg_dlogd3.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax4.add_collection(line_segments)
+    ax4.set_ylabel(lab, fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+    else:
+        axcb.mappable.set_clim(0, 0.6)
+        axcb.set_label('u* (m/s)', fontsize=16, labelpad=-40)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_total_flux_vs_u_star_all_wind_sectors(title,lab,flux_wd,x_var_wd,variable_x,zeta_wd,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    #var_colorbar: list of lists containing the variable that we want to represent in the colorbar already splitted per wind sectors
+    # E.g: u_star_wd or zeta_law_wd
+    #name_var_colorbar: name of the specific variable in which we are interested. E.g: u_star_law, zeta_law
+
+    if lab=='Diffusive flux (μgm⁻²s⁻¹)':
+        ymin=10 ** (-2)
+        ymax=1 * 10 ** 4
+        var_lab='Cn_mass'
+    elif lab=='Diffusive flux (#m⁻²s⁻¹)':
+        ymin=10 ** (-2)
+        ymax=1 * 10 ** 4
+        var_lab='Cn'
+    elif lab=='Saltation flux (kg/ms)':
+        ymin=1 * 10 ** (-7)
+        ymax=10 ** (0)
+        var_lab='Q_santri4_bf'
+    elif lab == 'F/Q (m⁻¹)':
+        ymin = 1 * 10 ** (-8)
+        ymax = 10 ** (-2)
+        var_lab = 0
+
+    if variable_x=='u_star_wd':
+        var_lab_x='u_star_law'
+        lab_x='u* (m/s)'
+        xmin=0.01
+        xmax=1
+    elif variable_x=='Q_avg15min_wd':
+        var_lab_x='Q_santri4_bf'
+        lab_x='Q (kg/ms)'
+        xmin=10**(-7)
+        xmax=10**0
+
+    color_cmap='tab20b'
+    #a = np.array([[-6, -2, -1, -0.5,-0.06, -0.05, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 1, 2]])
+    a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.5, 1, 2]])
+    norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0]) - 1)
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    sc = ax1.scatter(x_var_wd[0].loc[flux_wd[0].index][var_lab_x], flux_wd[0][var_lab], c=zeta_wd[0].loc[flux_wd[0].index].zeta_law, cmap='tab20b', norm=norm)
+    #cbar = ax1.colorbar(sc)
+    #cbar.ax.set_ylabel('z/L', labelpad=-55, rotation=270)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    ax1.set_ylabel(lab, fontsize=16)
+    ax1.set_xlabel(lab_x, fontsize=16)
+    ax1.set_xlim(xmin,xmax)
+    ax1.set_ylim(ymin, ymax)
+
+    sc = ax2.scatter(x_var_wd[1].loc[flux_wd[1].index][var_lab_x], flux_wd[1][var_lab], c=zeta_wd[1].loc[flux_wd[1].index].zeta_law, cmap='tab20b', norm=norm)
+    #cbar = ax1.colorbar(sc)
+    #cbar.ax.set_ylabel('z/L', labelpad=-55, rotation=270)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    ax2.set_ylabel(lab, fontsize=16)
+    ax2.set_xlabel(lab_x, fontsize=16)
+    ax2.set_xlim(xmin,xmax)
+    ax2.set_ylim(ymin, ymax)
+
+    sc = ax3.scatter(x_var_wd[2].loc[flux_wd[2].index][var_lab_x], flux_wd[2][var_lab], c=zeta_wd[2].loc[flux_wd[2].index].zeta_law, cmap='tab20b', norm=norm)
+    #cbar = ax1.colorbar(sc)
+    #cbar.ax.set_ylabel('z/L', labelpad=-55, rotation=270)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    ax3.set_ylabel(lab, fontsize=16)
+    ax3.set_xlabel(lab_x, fontsize=16)
+    ax3.set_xlim(xmin,xmax)
+    ax3.set_ylim(ymin, ymax)
+
+    sc = ax4.scatter(x_var_wd[3].loc[flux_wd[3].index][var_lab_x], flux_wd[3][var_lab], c=zeta_wd[3].loc[flux_wd[3].index].zeta_law, cmap='tab20b', norm=norm)
+    #cbar = ax1.colorbar(sc)
+    #cbar.ax.set_ylabel('z/L', labelpad=-55, rotation=270)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+    ax4.set_ylabel(lab, fontsize=16)
+    ax4.set_xlabel(lab_x, fontsize=16)
+    ax4.set_xlim(xmin,xmax)
+    ax4.set_ylim(ymin, ymax)
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(sc,cax=cbaxes, orientation = 'horizontal',ticks=a)
+    axcb.set_label('z/L', fontsize=16, labelpad=-40)
+
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+def plot_PSD_wind_sectors(title,lab,var_colorbar,name_var_colorbar,dust_fluxes_above_threshold_avg_dlogd0,dust_fluxes_above_threshold_avg_dlogd1,dust_fluxes_above_threshold_avg_dlogd2,dust_fluxes_above_threshold_avg_dlogd3,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+
+    #lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    #var_colorbar: list of lists containing the variable that we want to represent in the colorbar already splitted per wind sectors
+    # E.g: u_star_wd or zeta_law_wd
+    #name_var_colorbar: name of the specific variable in which we are interested. E.g: u_star_law, zeta_law
+
+    if lab=='dN/dlogd (# m⁻³)':
+        ymin=10 ** 3
+        ymax=6 * 10 ** 8
+    elif lab=='Norm. dN/dlogd':
+        ymin=1 * 10 ** (-4)
+        ymax= 3
+    elif lab=='dM/dlogd (μgm⁻³)':
+        ymin=7 * 10 ** (-3)
+        ymax=4 * 10 ** (4)
+    elif lab=='Norm. dM/dlogd':
+        ymin=4 * 10 ** (-7)
+        ymax=10
+
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd0.shape[0], dust_fluxes_above_threshold_avg_dlogd0.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd0
+    segs[:, :, 0] = diameters.diam_mean
+
+    ax1.set_xlim(0.18, 18)
+    ax1.set_ylim(ymin, ymax)
+    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
+    u_star=var_colorbar[0].loc[dust_fluxes_above_threshold_avg_dlogd0.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax1.add_collection(line_segments)
+    ax1.set_ylabel(lab, fontsize=16)
+    #ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    #axcb = fig.colorbar(line_segments)
+    #axcb.set_label('Line Number')
+    #plt.show()
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd1.shape[0], dust_fluxes_above_threshold_avg_dlogd1.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd1
+    segs[:, :, 0] = diameters.diam_mean
+    ax2.set_xlim(0.18, 18)
+    #ax2.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    u_star=var_colorbar[1].loc[dust_fluxes_above_threshold_avg_dlogd1.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax2.add_collection(line_segments)
+    ax2.set_ylabel(lab, fontsize=16)
+    ax2.set_ylim(bottom=ymin, top=ymax)
+    #ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.2)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd2.shape[0], dust_fluxes_above_threshold_avg_dlogd2.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd2
+    segs[:, :, 0] = diameters.diam_mean
+    ax3.set_xlim(0.18, 18)
+    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    u_star=var_colorbar[2].loc[dust_fluxes_above_threshold_avg_dlogd2.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax3.add_collection(line_segments)
+    ax3.set_ylabel(lab, fontsize=16)
+    ax3.set_ylim(bottom=ymin, top=ymax)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
+
+    segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd3.shape[0], dust_fluxes_above_threshold_avg_dlogd3.shape[1], 2))
+    segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd3
+    segs[:, :, 0] = diameters.diam_mean
+    ax4.set_xlim(0.18, 18)
+    ax4.set_ylim(ymin, ymax)
+    #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
+    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
+    line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
+    u_star=var_colorbar[3].loc[dust_fluxes_above_threshold_avg_dlogd3.index]
+    line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+    ax4.add_collection(line_segments)
+    ax4.set_ylabel(lab, fontsize=16)
+    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
+    axcb.set_label('u* (m/s)',fontsize=16,labelpad = -40)
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+def plot_all_PSD_colorbar_specific_var(title,var_colorbar,name_var_colorbar,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_above_threshold_avg_dlogd_norm_lim,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim,diameters,type_mean_diam,path_folder,name):
+    #type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    #If we choose mean this means we use the intermediate value between the two ends of each size interval
+    #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    #var_colorbar: list of lists containing the variable that we want to represent in the colorbar already splitted per wind sectors
+    # E.g: u_star_wd or zeta_law_wd
+    #name_var_colorbar: name of the specific variable in which we are interested. E.g: u_star_law, zeta_law
+    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        diameters.diam_mean=mean_log_diam
+
+    if name_var_colorbar=='zeta_law':
+        col_pal='Paired'
+    else:
+        col_pal='jet'
+    fig2, ((ax1, ax2,ax5), (ax3, ax4,ax6)) = plt.subplots(nrows=2, ncols=3, sharex=True, sharey=False,gridspec_kw={'hspace': 0.07})
+
+    for i in range(len(dust_fluxes_above_threshold_avg_dlogd)):
+        segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd[i].dropna().shape[0], dust_fluxes_above_threshold_avg_dlogd[i].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd[i].dropna()
+        segs[:, :, 0] = diameters.diam_mean
+        line_segments = LineCollection(segs, cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_above_threshold_avg_dlogd[i].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax1.add_collection(line_segments)
+    ax1.set_ylim(10 ** (3),6 * 10 ** 8)
+    ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+
+    for i in range(len(dust_fluxes_above_threshold_avg_dlogd_norm)):
+        segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm[i].dropna().shape[0], dust_fluxes_above_threshold_avg_dlogd_norm[i].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm[i].dropna()
+        segs[:, :, 0] = diameters.diam_mean
+        line_segments = LineCollection(segs,  cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_above_threshold_avg_dlogd_norm[i].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax2.add_collection(line_segments)
+
+    ax2.set_xlim(0.18, 18)
+    ax2.set_ylim(1 * 10 ** (-4), 10)
+    ax2.set_ylabel('Norm. dN/dlogd', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+
+    for i in range(len(dust_fluxes_above_threshold_avg_dlogd_norm_lim)):
+        segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().shape[0], dust_fluxes_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna()
+        segs[:, :, 0] = diameters.iloc[8:, :].diam_mean
+        line_segments = LineCollection(segs,  cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax5.add_collection(line_segments)
+    ax5.set_xlim(0.18, 18)
+    ax5.set_ylim(1 * 10 ** (-4), 3)
+    ax5.set_ylabel('Norm. dM/dlogd (μgm⁻³)', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax5.grid(b=True, which='major', color='k', linestyle='-')
+    ax5.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax5.yaxis.set_minor_locator(AutoMinorLocator())
+    ax5.set_xscale('log')
+    ax5.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+
+    for i in range(len(dust_fluxes_mass_above_threshold_avg_dlogd)):
+        segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd[i].dropna().shape[0], dust_fluxes_mass_above_threshold_avg_dlogd[i].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd[i].dropna()
+        segs[:, :, 0] = diameters.diam_mean
+        line_segments = LineCollection(segs,  cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_mass_above_threshold_avg_dlogd[i].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax3.add_collection(line_segments)
+    ax3.set_xlim(0.18, 18)
+    ax3.set_ylim(6 * 10 ** (-3), 4*10**(4))
+    ax3.set_ylabel('Norm. dM/dlogd', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax3.yaxis.set_minor_locator(AutoMinorLocator())
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+
+    for i in range(len(dust_fluxes_mass_above_threshold_avg_dlogd_norm)):
+        segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm[i].dropna().shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm[i].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm[i].dropna()
+        segs[:, :, 0] = diameters.diam_mean
+        line_segments = LineCollection(segs,  cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_mass_above_threshold_avg_dlogd_norm[i].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax4.add_collection(line_segments)
+    ax4.set_xlim(0.18, 18)
+    ax4.set_ylim(4 * 10 ** (-7), 10)
+    ax4.set_ylabel('Norm. dM/dlogd', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax4.grid(b=True, which='major', color='k', linestyle='-')
+    ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax4.yaxis.set_minor_locator(AutoMinorLocator())
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+
+    for i in range(len(dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim)):
+        segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().shape[1], 2))
+        segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna()
+        segs[:, :, 0] = diameters.iloc[8:, :].diam_mean
+        line_segments = LineCollection(segs,  cmap=col_pal,linestyle='dotted')
+        u_star = var_colorbar.loc[dust_fluxes_mass_above_threshold_avg_dlogd_norm_lim[i].iloc[:, 8:].dropna().index]
+        line_segments.set_array(np.asarray(u_star[name_var_colorbar]))
+        ax6.add_collection(line_segments)
+    ax6.set_xlim(0.18, 18)
+    ax6.set_ylim(4 * 10 ** (-7), 10)
+    ax6.set_ylabel('Norm. dM/dlogd (μgm⁻³)', fontsize=16,labelpad=-3)
+    plt.rc('ytick', labelsize=13)
+    ax6.grid(b=True, which='major', color='k', linestyle='-')
+    ax6.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax6.yaxis.set_minor_locator(AutoMinorLocator())
+    ax6.set_xscale('log')
+    ax6.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    if name_var_colorbar=='zeta_law':
+        axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+    else:
+        axcb.mappable.set_clim(0,0.6)
+        axcb.set_label('u* (m/s)', fontsize=16, labelpad=-40)
+
+
+    #name = '/PSD_dust_fluxes.png'
+    fig2.suptitle(title, fontsize=16)
+    fig2.set_size_inches(16, 10)
+    fig2.savefig(path_folder + name)
+
+
+
+
 
 def plot_PSD_together_specific_timesteps(title,u_star,dust_fluxes_above_threshold_avg_dlogd,dust_fluxes_above_threshold_avg_dlogd_norm,dust_fluxes_mass_above_threshold_avg_dlogd,dust_fluxes_mass_above_threshold_avg_dlogd_norm,diameters,type_mean_diam,path_folder,name):
     #type_mean_diam=='mean' or type_mean_diam=='log_mean'
@@ -811,80 +1848,73 @@ def plot_PSD_together_specific_timesteps(title,u_star,dust_fluxes_above_threshol
 
     ax1.set_xlim(0.18, 18)
     ax1.set_ylim(10 ** 3, 6 * 10 ** 8)
-    #ax1.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd)).min(),
-    #            (np.array(dust_fluxes_above_threshold_avg_dlogd)).max())
     line_segments = LineCollection(segs, cmap='jet',linestyle='dotted')
     line_segments.set_array(np.asarray(u_star['u_star_law']))
     ax1.add_collection(line_segments)
     ax1.set_ylabel('dN/dlogd (# m⁻³)', fontsize=16)
-    ax1.set_ylim(bottom=10 ** 3, top=6 * 10 ** 8)
-    # ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
     ax1.grid(b=True, which='major', color='k', linestyle='-')
     ax1.grid(b=True, which='minor', color='grey', linestyle='--')
     ax1.yaxis.set_minor_locator(AutoMinorLocator())
     ax1.set_xscale('log')
     ax1.set_yscale('log')
-    #axcb = fig.colorbar(line_segments)
-    #axcb.set_label('Line Number')
-    #plt.show()
-
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
 
     segs = np.zeros((dust_fluxes_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_above_threshold_avg_dlogd_norm.shape[1], 2))
     segs[:, :, 1] = dust_fluxes_above_threshold_avg_dlogd_norm
     segs[:, :, 0] = diameters.diam_mean
     ax2.set_xlim(0.18, 18)
-    ax2.set_ylim(2 * 10 ** (-6), 0.2)
-    #ax2.set_ylim((np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).min(),
-    #            (np.array(dust_fluxes_above_threshold_avg_dlogd_norm)).max())
+    ax2.set_ylim(1 * 10 ** (-4), 10)
     line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
     line_segments.set_array(np.asarray(u_star['u_star_law']))
     ax2.add_collection(line_segments)
     ax2.set_ylabel('Norm. dN/dlogd', fontsize=16)
-    ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.5)
-    #ax2.set_ylim(bottom=2 * 10 ** (-6), top=0.2)
-    # ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
     ax2.grid(b=True, which='major', color='k', linestyle='-')
     ax2.grid(b=True, which='minor', color='grey', linestyle='--')
     ax2.yaxis.set_minor_locator(AutoMinorLocator())
     ax2.set_xscale('log')
     ax2.set_yscale('log')
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
 
     segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd.shape[1], 2))
     segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd
     segs[:, :, 0] = diameters.diam_mean
     ax3.set_xlim(0.18, 18)
-    ax3.set_ylim(7 * 10 ** (-3), 4 * 10 ** (4))
-    #ax3.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).min(),
-    #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd)).max())
+    ax3.set_ylim(6 * 10 ** (-3), 4 * 10 ** (4))
     line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
     line_segments.set_array(np.asarray(u_star['u_star_law']))
     ax3.add_collection(line_segments)
     ax3.set_ylabel('dM/dlogd (μgm⁻³)', fontsize=16)
-    ax3.set_ylim(bottom=7 * 10 ** (-3), top=4 * 10 ** (4))
-    # ax1.set_xlabel('Mean diameter', fontsize=16)
+    ax3.set_ylim(bottom=3 * 10 ** (-3), top=4 * 10 ** (4))
     plt.rc('ytick', labelsize=13)
     ax3.grid(b=True, which='major', color='k', linestyle='-')
     ax3.grid(b=True, which='minor', color='grey', linestyle='--')
     ax3.yaxis.set_minor_locator(AutoMinorLocator())
     ax3.set_xscale('log')
     ax3.set_yscale('log')
-
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
+    axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
 
     segs = np.zeros((dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[0], dust_fluxes_mass_above_threshold_avg_dlogd_norm.shape[1], 2))
     segs[:, :, 1] = dust_fluxes_mass_above_threshold_avg_dlogd_norm
     segs[:, :, 0] = diameters.diam_mean
     ax4.set_xlim(0.18, 18)
-    ax4.set_ylim(2 * 10 ** (-8), 0.2)
+    ax4.set_ylim(4 * 10 ** (-7), 10)
     #ax4.set_ylim((np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).min(),
     #            (np.array(dust_fluxes_mass_above_threshold_avg_dlogd_norm)).max())
     line_segments = LineCollection(segs,  cmap='jet',linestyle='dotted')
     line_segments.set_array(np.asarray(u_star['u_star_law']))
     ax4.add_collection(line_segments)
     ax4.set_ylabel('Norm. dM/dlogd', fontsize=16)
-    ax4.set_ylim(bottom=2 * 10 ** (-8), top=0.2)
-    # ax1.set_xlabel('Mean diameter', fontsize=16)
     plt.rc('ytick', labelsize=13)
     ax4.grid(b=True, which='major', color='k', linestyle='-')
     ax4.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -895,6 +1925,7 @@ def plot_PSD_together_specific_timesteps(title,u_star,dust_fluxes_above_threshol
     # Adding the colorbar
     cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
     axcb = fig2.colorbar(line_segments,cax=cbaxes, orientation = 'horizontal')
+    axcb.mappable.set_clim(0,0.6)
     axcb.set_label('u* (m/s)',fontsize=16,labelpad = -40)
 
     #name = '/PSD_dust_fluxes.png'

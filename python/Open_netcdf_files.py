@@ -102,7 +102,7 @@ def open_psd_level2_netcdf(path):
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diameters= pd.DataFrame()
     for idx, ncvar_name in enumerate(list(f.variables)[5:]):
-        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1':
+        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1' or ncvar_name =='psd_welas_15avg':
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
             ncvar_val = ma.getdata(ncvar_val)
@@ -314,6 +314,72 @@ def open_datalogger_netcdf(path, Freq, dat_nb):
     f.close()
 
     return dataframe
+
+def open_saltation_netcdf(path):
+    f = nc(path, "r", format="NETCDF4")
+
+    # First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].shape)
+
+    # Saving the metadata of time
+    time_metadata_1min = f.variables['tmin']
+    time_metadata_15min = f.variables['t15min']
+
+    # Accessing data from time
+    time_var_1min = ma.getdata(f.variables['tmin'][:])
+    time_start_1min = datetime.strptime(time_metadata_1min.getncattr('long_name')[13:32], '%Y-%m-%d %H:%M:%S')
+    time_start_1min = datetime.strptime(
+        time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time_start_1min.timestamp() + time_var_1min[0] * 60)),
+        '%Y-%m-%d %H:%M:%S')
+    time_end_1min = datetime.strptime(
+        time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time_start_1min.timestamp() + (time_var_1min[-1]-time_var_1min[0]) * 60)),
+        '%Y-%m-%d %H:%M:%S')
+    date_time_1min = pd.date_range(time_start_1min, time_end_1min, periods=time_var_1min.shape[0], tz='UTC')
+    time_var_15min = ma.getdata(f.variables['t15min'][:])
+    time_start_15min = datetime.strptime(time_metadata_15min.getncattr('long_name')[13:32], '%Y-%m-%d %H:%M:%S')
+    time_start_15min = datetime.strptime(
+        time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time_start_15min.timestamp() + time_var_15min[0] * 60)),
+        '%Y-%m-%d %H:%M:%S')
+    time_end_15min = datetime.strptime(
+        time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time_start_15min.timestamp() + (time_var_15min[-1]-time_var_15min[0]) * 60)),
+        '%Y-%m-%d %H:%M:%S')
+    date_time_15min = pd.date_range(time_start_15min, time_end_15min, periods=time_var_15min.shape[0], tz='UTC')
+
+    # We construct a dataframe with datetime and Q
+    Q_val = f.variables['Q'][:]
+    # Removing the mask
+    ncvar_val = ma.getdata(Q_val)
+    Q_santri4 = pd.DataFrame(ncvar_val[0])
+    Q_santri4.index = date_time_1min  # setting 'date' as index
+    Q_santri4 = Q_santri4.replace(-9.9900, np.nan)
+    Q_santri5 = pd.DataFrame(ncvar_val[1])
+    Q_santri5.index = date_time_1min  # setting 'date' as index
+    Q_santri5 = Q_santri5.replace(-9.9900, np.nan)
+    Q = pd.concat([Q_santri4, Q_santri5], axis=1)
+    Q.columns = ['Q_santri4_bf', 'Q_santri4_bb', 'Q_santri5_bf', 'Q_santri5_bb']
+
+    # We construct a dataframe with datetime and Q15
+    Q_val_15 = f.variables['Q15'][:]
+    # Removing the mask
+    ncvar_val_15 = ma.getdata(Q_val_15)
+    Q_santri4_avg15min = pd.DataFrame(ncvar_val_15[0])
+    Q_santri4_avg15min.index = date_time_15min  # setting 'date' as index
+    Q_santri4_avg15min = Q_santri4_avg15min.replace(-9.9900, np.nan)
+    Q_santri5_avg15min = pd.DataFrame(ncvar_val_15[1])
+    Q_santri5_avg15min.index = date_time_15min  # setting 'date' as index
+    Q_santri5_avg15min = Q_santri5_avg15min.replace(-9.9900, np.nan)
+    Q_avg15min = pd.concat([Q_santri4_avg15min, Q_santri5_avg15min], axis=1)
+    Q_avg15min.columns = ['Q_santri4_bf', 'Q_santri4_bb', 'Q_santri5_bf', 'Q_santri5_bb']
+    # Close the netcdf file
+    f.close()
+    return Q, Q_avg15min
+
+
+
 
     # Open netcdf file from datalogger 1
     # List of instruments connected to datalogger 1: rtd_temp, barometer, logger, radiometer, raingauge, temp_RH, 2dsonics, reflectometers

@@ -43,10 +43,11 @@ class dif_conc_nb(object):
         """ Initialize variables """
 
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/'
 
         #File that contains the latitude, longitude and latitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+
 
         #Name of the variables of the class fidas1_up_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -313,11 +314,11 @@ class dif_conc_nb(object):
         ############## NETCDF FILES FIDAS1_UPPER AND FIDAS2_LOWER ################################
         # Specify the path of the file that you want to open
         path_lower = [
-            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc',
-            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
+            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc',
+            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
         path_upper = [
-            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc',
-            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
+            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc',
+            '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
         psd_dataframe_upper = pd.DataFrame()
         psd_dataframe_lower = pd.DataFrame()
 
@@ -351,7 +352,7 @@ class dif_conc_nb(object):
         time_vector.insert(0, 0)
         self.time = time_vector
         self.initial_datetime = psd_dataframe_lower.index[0]
-        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc'
+        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc'
         psd_dataframe_upper_aux, diameters = open_psd_level2_netcdf(path)
         del psd_dataframe_upper_aux
 

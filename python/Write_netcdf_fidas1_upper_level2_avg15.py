@@ -23,12 +23,13 @@ import glob
 import pytz
 import math
 import numpy.ma as ma
+import time
 import matplotlib.cm as cm
 from scipy import stats
 import math
 from metpy.units import units
 import metpy.calc
-import time
+
 
 
 #We create 2 different netcdf files to have the same timestamp for fidas1_up and fidas2_dowm
@@ -43,10 +44,10 @@ class fidas1_upper_level2_avg15(object):
         """ Initialize variables """
 
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/'
 
         #File that contains the latitude, longitude and latitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
 
         #Name of the variables of the class fidas1_up_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -357,12 +358,12 @@ class fidas1_upper_level2_avg15(object):
         # We specify the path where we have the netcdf file we want to open
         # List of psd_upper files
         name_files_psd_upper = []
-        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas1_upper/[p]*.nc'):
+        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas1_upper/psd_u*.nc'):
             name_files_psd_upper.append(name)
 
         # List of op_par_upper files
         name_files_op_upper = []
-        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas1_upper/[o]*.nc'):
+        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas1_upper/[o]*.nc'):
             name_files_op_upper.append(name)
 
         # Sort names alphabetically

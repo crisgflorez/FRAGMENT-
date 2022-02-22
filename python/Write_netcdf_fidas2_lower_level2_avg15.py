@@ -43,10 +43,10 @@ class fidas2_lower_level2_avg15(object):
         """ Initialize variables """
 
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/'
 
         #File that contains the latitude, longitude and latitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
 
         #Name of the variables of the class fidas1_up_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -368,7 +368,7 @@ class fidas2_lower_level2_avg15(object):
         # We specify the path where we have the netcdf file we want to open
         # List of psd_lower files
         name_files_psd_lower = []
-        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a/fidas2_lower/[p]*.nc'):
+        for name in glob.glob('/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas2_lower/psd_l*.nc'):
             name_files_psd_lower.append(name)
 
         # Sort names alphabetically

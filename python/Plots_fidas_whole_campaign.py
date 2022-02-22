@@ -9,16 +9,18 @@ import matplotlib.ticker as mticker
 import numpy as np
 from Open_netcdf_files import open_psd_level2_netcdf, open_friction_vel_netcdf, open_datalogger_netcdf, open_any_netcdf
 from collections import OrderedDict
-from calculations_PSD import PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter
+from calculations_PSD import psd_wd_u_star_zeta_avg,psd_per_wind_direction_per_u_star_per_zeta,psd_wd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,psd_per_wind_direction_per_u_star_or_zeta,variable_classified_per_wd,psd_classified_per_interval_ustar,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter
 from plots_PSD import plot_PSD_together_upper_lower,plot_PSD_together_dust_fluxes,plot_total_dust_flux_nb_per_bin, plot_total_dust_flux_mass_per_bin, plot_total_dust_flux_nb, plot_total_dust_flux_mass, plot_comparison_total_dust_flux_nb
 from matplotlib.pyplot import cm
 import math
-from plots_PSD import plot_total_nb_15min1h2h,plot_total_nb_15min
+from plots_PSD import plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors,plot_mean_PSD_flux_per_interval_u_star_all_wind_sectors,plot_F_diffusive_flux_wind_sectors,plot_PSD_diffusive_flux,plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors,plot_total_nb_15min1h2h,plot_total_nb_15min
 from matplotlib.ticker import AutoMinorLocator
 import matplotlib.pyplot as plt
 import matplotlib.dates as md
 import matplotlib.ticker as mticker
-from plots_PSD import plot_PSD_together_specific_timesteps,plot_PSD_all_timesteps_limit_norm
+from plots_PSD import plot_all_PSD_colorbar_specific_var,plot_mean_PSD_per_interval_u_star_per_wind_sector,plot_PSD_together_specific_timesteps,plot_PSD_all_timesteps_limit_norm,plot_PSD_wind_sectors
+from wind_direction_mean_functions import wind_components, mean_sdir
+from Dust_flux_calculations_final import calculations_dust_fluxes
 ########################################################################################
 ########################################################################################
 
@@ -29,7 +31,32 @@ from plots_PSD import plot_PSD_together_specific_timesteps,plot_PSD_all_timestep
 ##For some applications we want to use the original PSD of fidas 2 instead of the corrected values by intercomparison
 #corrected_val=False
 #friction_vel='law'
+
 def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
+    # We load wind speed (wspd)
+    wspd = open_datalogger_netcdf(
+        path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/wspd.nc', Freq='1S', dat_nb=1)
+    wspd = wspd.replace(-9999, np.nan)
+    # We do a 15-min average
+    wspd_avg15min = wspd.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
+
+    # We load wind direction (sdir)
+    sdir = open_datalogger_netcdf(
+        path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/2dsonics/sdir.nc', Freq='1S', dat_nb=1)
+    sdir = sdir.replace(-9999, np.nan)
+
+    # We calculate the wind components for each height at 1s resolution because we want 15min average of wind direction
+    wind_comp_004 = wind_components(wspd.wspd004, sdir.sdir004)
+    wind_comp_008 = wind_components(wspd.wspd008, sdir.sdir008)
+    wind_comp_02 = wind_components(wspd.wspd02, sdir.sdir02)
+    wind_comp_05 = wind_components(wspd.wspd05, sdir.sdir05)
+    wind_comp_10 = wind_components(wspd.wspd10, sdir.sdir10)
+
+    wind_comp = pd.concat([wind_comp_004, wind_comp_008, wind_comp_02, wind_comp_05, wind_comp_10], axis=1)
+    wind_comp.columns = ['U_004', 'V_004', 'U_008', 'V_008', 'U_02', 'V_02', 'U_05', 'V_05', 'U_10', 'V_10']
+    del wind_comp_02, wind_comp_008, wind_comp_004, wind_comp_10, wind_comp_05
+    sdir_avg15min = mean_sdir(wind_comp)  # We calculate 15min avg wind direction of 2 sonics
+
 
     #We open netcdf files of PSD from fidas1_upper and fidas2_lower
     #PSD are in particles/cm³
@@ -106,10 +133,33 @@ def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
 
     u_star_law = open_friction_vel_netcdf(path_u)
     u_star_law = u_star_law.rename(columns={'u_star_1m_ec': 'u_star_law'})
+
+    ###We load z/L data
+    path_zeta_law = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/zeta_law.nc'
+    zeta_law = open_friction_vel_netcdf(path_zeta_law)
+
+    path_zeta_ec = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/zeta_ec.nc'
+    zeta_ec = open_friction_vel_netcdf(path_zeta_ec)
+
+    ###We load heat flux calculated through law of the wall method
+    path_hfx_law = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/hfx_law.nc'
+    hfx_law = (open_friction_vel_netcdf(path_hfx_law))
+
+
     #We select only the periods where we have fidas data
     u_star_law = u_star_law.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    wspd_avg15min = wspd_avg15min.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    sdir_avg15min = sdir_avg15min.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    zeta_law = zeta_law.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    zeta_ec = zeta_ec.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    hfx_law = hfx_law.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+
     #We replace -9999 values by nans
     u_star_law = u_star_law.replace(-9999, np.nan)
+    zeta_law = zeta_law.replace(-9999, np.nan)
+    zeta_ec = zeta_ec.replace(-9999, np.nan)
+    hfx_law = hfx_law.replace(-9999, np.nan)
+
 
     #We calculate hourly and two hourly averages
     def psd_avg(psd_dataframe_lower, psd_dataframe_lower_mass,last_col):
@@ -175,13 +225,13 @@ def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
     ###PLOTS OF TIME SERIES FOR FIDAS UPPER AND LOWER
     path_folder = '/home/Earth/cgonzal6/Documents/Cristina//M_HAMID/graphs/Dust_fluxes_01072021/'
 
-    plot_total_nb_15min(psd_dataframe_upper, psd_dataframe_upper_mass,diameters,'log_mean', '15min_avg',
-                            'Fidas_upper', 2, True, False, path_folder,
-                            'fidas_upper_nb_mass_15min_whole_campaign_log_scale')
+    #plot_total_nb_15min(psd_dataframe_upper, psd_dataframe_upper_mass,diameters,'log_mean', '15min_avg',
+    #                        'Fidas_upper', 2, True, False, path_folder,
+    #                        'fidas_upper_nb_mass_15min_whole_campaign_log_scale')
 
-    plot_total_nb_15min(psd_dataframe_upper_rel, psd_dataframe_upper_mass_rel,diameters,'log_mean', '15min_avg',
-                            'Fidas_upper', 2, True, True, path_folder,
-                            'fidas_upper_nb_mass_15min_rel_whole_campaign_log_scale')
+    #plot_total_nb_15min(psd_dataframe_upper_rel, psd_dataframe_upper_mass_rel,diameters,'log_mean', '15min_avg',
+    #                        'Fidas_upper', 2, True, True, path_folder,
+    #                        'fidas_upper_nb_mass_15min_rel_whole_campaign_log_scale')
 
 
     #plot_total_nb_15min1h2h(psd_dataframe_upper, psd_dataframe_upper_mass, psd_dataframe_upper_avg60min, psd_dataframe_upper_mass_avg60min,
@@ -214,31 +264,506 @@ def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
     #                        'Fidas_lower', 2, True, True, path_folder,
     #                        'fidas_lower_nb_mass_rel_15min_1h_2h_whole_campaign_log_scale')
 
+
+    #u_star_law=u_star_law.mask(u_star_law < 0.2)
+    # We remove psd values in which friction velocity is nan
+    #psd_dataframe_upper_mass.iloc[np.where(np.isnan(u_star_law.u_star_law))] = np.nan
+    #psd_dataframe_lower_mass.iloc[np.where(np.isnan(u_star_law.u_star_law))] = np.nan
+    #psd_dataframe_upper.iloc[np.where(np.isnan(u_star_law.u_star_law))] = np.nan
+    #psd_dataframe_lower.iloc[np.where(np.isnan(u_star_law.u_star_law))] = np.nan
+    # We remove u_star values in which psd is nan
+    #u_star_law.iloc[np.where(np.isnan(psd_dataframe_upper.Cn))] = np.nan
+    # We remove zeta_law values in which psd is nan
+    #zeta_law.iloc[np.where(np.isnan(psd_dataframe_upper.Cn))] = np.nan
+
     dlogd = [(math.log(diameters.diam_max.iloc[idx] * pow(10, -6)) - math.log(diameters.diam_min.iloc[idx] * pow(10, -6))) for idx in range(len(diameters))]
 
+    #F_diffusive_nb_avg_dlogd, F_diffusive_nb_avg_dlogd_norm = PSD_mean(F_diffusive_nb, dlogd, only_normalization=True,
+    #                                                                   last_col=True, limit_PSD=False)
+    #F_diffusive_mass_avg_dlogd, F_diffusive_mass_avg_dlogd_norm = PSD_mean(F_diffusive_mass, dlogd,
+    #                                                                       only_normalization=True, last_col=True,
+    #                                                                       limit_PSD=False)
+
+    #plot_PSD_diffusive_flux('F_diffusive, all u* and Wind.dir.', u_star_law.dropna(), F_diffusive_nb_avg_dlogd.dropna(),
+    #                        F_diffusive_mass_avg_dlogd.dropna(), diameters, 'log_mean', path_folder, 'F_diff_PSD')
+
+    limits_sectors = [((sdir_avg15min.sdir02 >= 50) & (sdir_avg15min.sdir02 < 100)),
+                      ((sdir_avg15min.sdir02 >= 100) & (sdir_avg15min.sdir02 < 150)),
+                      ((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 300)),
+                      ((sdir_avg15min.sdir02 >= 300) & (sdir_avg15min.sdir02 <= 360)) | (
+                                  (sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 50))]
+    limits_sectors_labels=['(sdir_avg15min.sdir02 >= 50) & (sdir_avg15min.sdir02 < 100)',
+                      '(sdir_avg15min.sdir02 >= 100) & (sdir_avg15min.sdir02 < 150)',
+                      '(sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 300)',
+                      '((sdir_avg15min.sdir02 >= 300) & (sdir_avg15min.sdir02 <= 360)) | ((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 50))']
+
+    #Upper fidas per wind direction
+    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd, psd_dataframe_upper_wd_dlogd_norm, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd, psd_dataframe_upper_mass_wd_dlogd_norm=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,'',only_normalization=True,last_col=True,limit_PSD=False)
+    #We remove the finner mode to normalize the PSD
+    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd_lim, psd_dataframe_upper_wd_dlogd_norm_lim, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd_lim, psd_dataframe_upper_mass_wd_dlogd_norm_lim=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,10,only_normalization=True,last_col=True,limit_PSD=True)
+
+    #Lower fidas per wind direction
+    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd, psd_dataframe_lower_wd_dlogd_norm, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd, psd_dataframe_lower_mass_wd_dlogd_norm=psd_classified_per_wd(psd_dataframe_lower,psd_dataframe_lower_mass,sdir_avg15min,limits_sectors,dlogd,'',only_normalization=True,last_col=True,limit_PSD=False)
+    #We remove the finner mode to normalize the PSD
+    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd_lim, psd_dataframe_lower_wd_dlogd_norm_lim, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd_lim, psd_dataframe_lower_mass_wd_dlogd_norm_lim=psd_classified_per_wd(psd_dataframe_lower,psd_dataframe_lower_mass,sdir_avg15min,limits_sectors,dlogd,10,only_normalization=True,last_col=True,limit_PSD=True)
+
+
+    #Friction velocity per wind direction
+    u_star_wd=variable_classified_per_wd(u_star_law, sdir_avg15min, limits_sectors)
+    #Zeta_law per wind direction
+    zeta_law_wd=variable_classified_per_wd(zeta_law, sdir_avg15min, limits_sectors)
+
+    fig2 = plt.figure()
+    plt.grid()
+    plt.ylabel('F_diffusive (#/(m²s))', fontsize=20)
+    plt.xlabel('u* (m/s)', fontsize=20)
+    sc = plt.scatter(u_star_law[F_diffusive_nb.Cn > 0].u_star_law, F_diffusive_nb[F_diffusive_nb.Cn > 0].Cn, c=zeta_law[F_diffusive_nb.Cn > 0].zeta_law, cmap='Paired', marker='.',
+                     s=60)
+    cbar = plt.colorbar(sc)
+    sc.set_clim(vmin=-6, vmax=2)  # Ratio_10 2.5
+    # sc.set_clim(vmin=7.5, vmax=21) #Ratio_1_2.5
+    # sc.set_clim(vmin=6, vmax=18) #Ratio_10 2.5
+    cbar.set_label('z/L', fontsize=20, labelpad=-50, rotation=270)
+    # plt.title('Fidas_lower',fontsize=20)
+    fig2.set_size_inches(10, 8)
+
+    fig2 = plt.figure()
+    plt.grid()
+    plt.ylabel('F_diffusive (µg/(m²s))', fontsize=20)
+    plt.xlabel('u* (m/s)', fontsize=20)
+    sc = plt.scatter(u_star_law[F_diffusive_mass.Cn_mass > 0].u_star_law, F_diffusive_mass[F_diffusive_mass.Cn_mass > 0].Cn_mass, c=zeta_law[F_diffusive_mass.Cn_mass > 0].zeta_law, cmap='Paired', marker='.',
+                     s=60)
+    cbar = plt.colorbar(sc)
+    sc.set_clim(vmin=-6, vmax=2)  # Ratio_10 2.5
+    # sc.set_clim(vmin=7.5, vmax=21) #Ratio_1_2.5
+    # sc.set_clim(vmin=6, vmax=18) #Ratio_10 2.5
+    cbar.set_label('z/L', fontsize=20, labelpad=-50, rotation=270)
+    # plt.title('Fidas_lower',fontsize=20)
+    fig2.set_size_inches(10, 8)
+
+
+    #psd_dataframe_upper_wd_dlogd_norm_lim[0][(u_star_wd[0].u_star_law > 0.3) & (u_star_wd[0].u_star_law < 0.35)]
+
+
+    for i in range(len(limits_sectors)):
+        plot_PSD_together_specific_timesteps('Fidas_upper, All u* Wind interval '+str(i), u_star_wd[i].dropna(),
+                                             psd_dataframe_upper_wd_dlogd[i].dropna(),
+                                             psd_dataframe_upper_wd_dlogd_norm[i].dropna(),
+                                             psd_dataframe_upper_mass_wd_dlogd[i].dropna(),
+                                             psd_dataframe_upper_mass_wd_dlogd_norm[i].dropna(), diameters, 'log_mean',
+                                             path_folder, 'Upper_fidas_wd_'+str(i))
+
+    #We plot dN/dlogd, Norm. dN/dlogd, Norm. dN/dlogd without finner mode,
+    #dM/dlogd, Norm. dM/dlogd and Norm. dM/dlogd without finner mode per wind sectors and according to u_star values
+    plot_PSD_wind_sectors('Upper_Fidas','dN/dlogd (# m⁻³)', u_star_wd,'u_star_law', psd_dataframe_upper_wd_dlogd[0].dropna(), psd_dataframe_upper_wd_dlogd[1].dropna(),
+                          psd_dataframe_upper_wd_dlogd[2].dropna(), psd_dataframe_upper_wd_dlogd[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_dN_dlogd_Upper_fidas_wd')
+
+    plot_PSD_wind_sectors('Lower_Fidas','dN/dlogd (# m⁻³)', u_star_wd,'u_star_law', psd_dataframe_lower_wd_dlogd[0].dropna(), psd_dataframe_lower_wd_dlogd[1].dropna(),
+                          psd_dataframe_lower_wd_dlogd[2].dropna(), psd_dataframe_lower_wd_dlogd[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_dN_dlogd_lower_fidas_wd')
+
+
+    plot_PSD_wind_sectors('Upper_Fidas','Norm. dN/dlogd', u_star_wd,'u_star_law', psd_dataframe_upper_wd_dlogd_norm[0].dropna(), psd_dataframe_upper_wd_dlogd_norm[1].dropna(),
+                          psd_dataframe_upper_wd_dlogd_norm[2].dropna(), psd_dataframe_upper_wd_dlogd_norm[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_norm_dN_dlogd_Upper_fidas_wd')
+
+    plot_PSD_wind_sectors('Lower_Fidas','Norm. dN/dlogd', u_star_wd,'u_star_law', psd_dataframe_lower_wd_dlogd_norm[0].dropna(), psd_dataframe_lower_wd_dlogd_norm[1].dropna(),
+                          psd_dataframe_lower_wd_dlogd_norm[2].dropna(), psd_dataframe_lower_wd_dlogd_norm[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_norm_dN_dlogd_Lower_fidas_wd')
+
+
+    plot_PSD_wind_sectors('Upper_Fidas', 'Norm. dN/dlogd', u_star_wd,'u_star_law',
+                          psd_dataframe_upper_wd_dlogd_norm_lim[0].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_wd_dlogd_norm_lim[1].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_wd_dlogd_norm_lim[2].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_wd_dlogd_norm_lim[3].iloc[:, 8:].dropna(), diameters.iloc[8:, :],
+                          'log_mean',
+                          path_folder, 'PSD_norm_lim_dN_dlogd_Upper_fidas_wd')
+    plot_PSD_wind_sectors('Lower_Fidas', 'Norm. dN/dlogd', u_star_wd,'u_star_law',
+                          psd_dataframe_lower_wd_dlogd_norm_lim[0].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_wd_dlogd_norm_lim[1].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_wd_dlogd_norm_lim[2].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_wd_dlogd_norm_lim[3].iloc[:, 8:].dropna(), diameters.iloc[8:, :],
+                          'log_mean',
+                          path_folder, 'PSD_norm_lim_dN_dlogd_lower_fidas_wd')
+
+
+    plot_PSD_wind_sectors('Upper_Fidas','dM/dlogd (μgm⁻³)', u_star_wd,'u_star_law', psd_dataframe_upper_mass_wd_dlogd[0].dropna(), psd_dataframe_upper_mass_wd_dlogd[1].dropna(),
+                          psd_dataframe_upper_mass_wd_dlogd[2].dropna(), psd_dataframe_upper_mass_wd_dlogd[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_dM_dlogd_Upper_fidas_wd')
+    plot_PSD_wind_sectors('Lower_Fidas','dM/dlogd (μgm⁻³)', u_star_wd,'u_star_law', psd_dataframe_lower_mass_wd_dlogd[0].dropna(), psd_dataframe_lower_mass_wd_dlogd[1].dropna(),
+                          psd_dataframe_lower_mass_wd_dlogd[2].dropna(), psd_dataframe_lower_mass_wd_dlogd[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_dM_dlogd_lower_fidas_wd')
+
+
+
+    plot_PSD_wind_sectors('Upper_Fidas','Norm. dM/dlogd', u_star_wd,'u_star_law', psd_dataframe_upper_mass_wd_dlogd_norm[0].dropna(), psd_dataframe_upper_mass_wd_dlogd_norm[1].dropna(),
+                          psd_dataframe_upper_mass_wd_dlogd_norm[2].dropna(), psd_dataframe_upper_mass_wd_dlogd_norm[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_norm_dM_dlogd_Upper_fidas_wd')
+
+    plot_PSD_wind_sectors('Lower_Fidas','Norm. dM/dlogd', u_star_wd,'u_star_law', psd_dataframe_lower_mass_wd_dlogd_norm[0].dropna(), psd_dataframe_lower_mass_wd_dlogd_norm[1].dropna(),
+                          psd_dataframe_lower_mass_wd_dlogd_norm[2].dropna(), psd_dataframe_lower_mass_wd_dlogd_norm[3].dropna(), diameters,'log_mean',
+                                             path_folder, 'PSD_norm_dM_dlogd_Lower_fidas_wd')
+
+    plot_PSD_wind_sectors('Upper_Fidas','Norm. dM/dlogd', u_star_wd,'u_star_law', psd_dataframe_upper_mass_wd_dlogd_norm_lim[0].dropna(axis=1, how='all'), psd_dataframe_upper_mass_wd_dlogd_norm_lim[1].dropna(axis=1, how='all'),
+                          psd_dataframe_upper_mass_wd_dlogd_norm_lim[2].dropna(axis=1, how='all'), psd_dataframe_upper_mass_wd_dlogd_norm_lim[3].dropna(axis=1, how='all'), diameters.iloc[8:,:],'log_mean',
+                                             path_folder, 'PSD_norm_lim_dM_dlogd_Upper_fidas_wd')
+    plot_PSD_wind_sectors('Lower_Fidas','Norm. dM/dlogd', u_star_wd,'u_star_law', psd_dataframe_lower_mass_wd_dlogd_norm_lim[0].dropna(axis=1, how='all'), psd_dataframe_lower_mass_wd_dlogd_norm_lim[1].dropna(axis=1, how='all'),
+                          psd_dataframe_lower_mass_wd_dlogd_norm_lim[2].dropna(axis=1, how='all'), psd_dataframe_lower_mass_wd_dlogd_norm_lim[3].dropna(axis=1, how='all'), diameters.iloc[8:,:],'log_mean',
+                                             path_folder, 'PSD_norm_lim_dM_dlogd_Lower_fidas_wd')
+
+    plot_PSD_wind_sectors('Upper_Fidas', 'Norm. dM/dlogd', u_star_wd,'u_star_law',
+                          psd_dataframe_upper_mass_wd_dlogd_norm_lim[0].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_mass_wd_dlogd_norm_lim[1].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_mass_wd_dlogd_norm_lim[2].iloc[:, 8:].dropna(),
+                          psd_dataframe_upper_mass_wd_dlogd_norm_lim[3].iloc[:, 8:].dropna(), diameters.iloc[8:, :],
+                          'log_mean',
+                          path_folder, 'PSD_norm_lim_dM_dlogd_Upper_fidas_wd')
+    plot_PSD_wind_sectors('Lower_Fidas', 'Norm. dM/dlogd', u_star_wd,'u_star_law',
+                          psd_dataframe_lower_mass_wd_dlogd_norm_lim[0].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_mass_wd_dlogd_norm_lim[1].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_mass_wd_dlogd_norm_lim[2].iloc[:, 8:].dropna(),
+                          psd_dataframe_lower_mass_wd_dlogd_norm_lim[3].iloc[:, 8:].dropna(), diameters.iloc[8:, :],
+                          'log_mean',
+                          path_folder, 'PSD_norm_lim_dM_dlogd_lower_fidas_wd')
+
+
+
+
+    #We create intervals of friction velocity
+    u_star_law['intervals'] = pd.cut(u_star_law.u_star_law,
+                                     bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 1]).astype(str)
+    index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
+    index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
+    index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
+    index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
+    index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+    index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+    index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+    index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
+    index_040_1 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 1.0]')[0], 0].index
+
+    # We join in a list of list all the timesteps
+    indexes_timestamps = []
+    indexes_timestamps.append([index_0_005])
+    indexes_timestamps.append([index_005_01])
+    indexes_timestamps.append([index_01_015])
+    indexes_timestamps.append([index_015_02])
+    indexes_timestamps.append([index_020_025])
+    indexes_timestamps.append([index_025_030])
+    indexes_timestamps.append([index_030_035])
+    indexes_timestamps.append([index_035_040])
+    indexes_timestamps.append([index_040_1])
+
+    #We create intervals of zeta(z/L)
+    zeta_law['intervals'] = pd.cut(zeta_law.zeta_law,
+                                     bins=[-6, -4,-2,-1,-0.5,0,0.5,1,2]).astype(str)
+    index_m6_m4 = zeta_law.iloc[np.where(zeta_law.intervals == '(-6.0, -4.0]')[0], 0].index
+    index_m4_m2 = zeta_law.iloc[np.where(zeta_law.intervals == '(-4.0, -2.0]')[0], 0].index
+    index_m2_m1 = zeta_law.iloc[np.where(zeta_law.intervals == '(-2.0, -1.0]')[0], 0].index
+    index_m1_m05 = zeta_law.iloc[np.where(zeta_law.intervals == '(-1.0, -0.5]')[0], 0].index
+    index_m05_m0 = zeta_law.iloc[np.where(zeta_law.intervals == '(-0.5, 0.0]')[0], 0].index
+    index_m0_05 = zeta_law.iloc[np.where(zeta_law.intervals == '(0.0, 0.5]')[0], 0].index
+    index_05_1 = zeta_law.iloc[np.where(zeta_law.intervals == '(0.5, 1.0]')[0], 0].index
+    index_1_2 = zeta_law.iloc[np.where(zeta_law.intervals == '(1.0, 2.0]')[0], 0].index
+
+    # We join in a list of list all the timesteps
+    indexes_timestamps_zeta = []
+    indexes_timestamps_zeta.append([index_m6_m4])
+    indexes_timestamps_zeta.append([index_m4_m2])
+    indexes_timestamps_zeta.append([index_m2_m1])
+    indexes_timestamps_zeta.append([index_m1_m05])
+    indexes_timestamps_zeta.append([index_m05_m0])
+    indexes_timestamps_zeta.append([index_m0_05])
+    indexes_timestamps_zeta.append([index_05_1])
+    indexes_timestamps_zeta.append([index_1_2])
+
+    #u* per wind direction and per interval
+    u_star_wd_u_star=variable_classified_per_wd_per_interval_ustar(u_star_wd,limits_sectors,indexes_timestamps)
+
+    #UPPER PSD per wind direction and per u_star
+    psd_dataframe_upper_wd_u_star, psd_dataframe_upper_mass_wd_u_star=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_upper_wd,psd_dataframe_upper_mass_wd,indexes_timestamps,limits_sectors)
+    #Mean PSD per wind direction and per u_star
+    psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,10,limits_sectors,indexes_timestamps)
+    psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,10,limits_sectors,indexes_timestamps)
+    #LOWER PSD per wind direction and per u_star
+    psd_dataframe_lower_wd_u_star, psd_dataframe_lower_mass_wd_u_star=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_lower_wd,psd_dataframe_lower_mass_wd,indexes_timestamps,limits_sectors)
+    #Mean PSD per wind direction and per u_star
+    psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_wd_u_star,dlogd,10,limits_sectors,indexes_timestamps)
+    psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_mass_wd_u_star,dlogd,10,limits_sectors,indexes_timestamps)
+
+    #PSD per wind direction and per zeta
+    psd_dataframe_upper_wd_zeta, psd_dataframe_upper_mass_wd_zeta=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_upper_wd,psd_dataframe_upper_mass_wd,indexes_timestamps_zeta,limits_sectors)
+    psd_dataframe_upper_wd_zeta_avg_dlogd,psd_dataframe_upper_wd_zeta_avg_dlogd_norm,psd_dataframe_upper_wd_zeta_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_zeta,dlogd,10,limits_sectors,indexes_timestamps_zeta,only_normalization=False,last_col=True,limit_PSD=False)
+    psd_dataframe_upper_mass_wd_zeta_avg_dlogd,psd_dataframe_upper_mass_wd_zeta_avg_dlogd_norm,psd_dataframe_upper_mass_wd_zeta_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_zeta,dlogd,limits_sectors,indexes_timestamps_zeta,only_normalization=False,last_col=True,limit_PSD=False)
+
+    psd_dataframe_lower_wd_zeta, psd_dataframe_lower_mass_wd_zeta=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_lower_wd,psd_dataframe_lower_mass_wd,indexes_timestamps_zeta,limits_sectors)
+    psd_dataframe_lower_wd_zeta_avg_dlogd,psd_dataframe_lower_wd_zeta_avg_dlogd_norm,psd_dataframe_lower_wd_zeta_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_wd_zeta,dlogd,10,limits_sectors,indexes_timestamps_zeta,only_normalization=False,last_col=True,limit_PSD=False)
+    psd_dataframe_lower_mass_wd_zeta_avg_dlogd,psd_dataframe_lower_mass_wd_zeta_avg_dlogd_norm,psd_dataframe_lower_mass_wd_zeta_avg_dlogd_norm_lim=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_mass_wd_zeta,dlogd,limits_sectors,indexes_timestamps_zeta,only_normalization=False,last_col=True,limit_PSD=False)
+
+    ############ PSD per wind direction, per u_star and per zeta ###############
+    psd_dataframe_upper_wd_u_star_zeta, psd_dataframe_upper_mass_wd_u_star_zeta = psd_per_wind_direction_per_u_star_per_zeta(
+        psd_dataframe_upper_wd_u_star, psd_dataframe_upper_mass_wd_u_star,
+        indexes_timestamps_zeta, limits_sectors, indexes_timestamps)
+
+    psd_dataframe_lower_wd_u_star_zeta, psd_dataframe_lower_mass_wd_u_star_zeta = psd_per_wind_direction_per_u_star_per_zeta(
+        psd_dataframe_lower_wd_u_star, psd_dataframe_lower_mass_wd_u_star,
+        indexes_timestamps_zeta, limits_sectors, indexes_timestamps)
+
+    # We calculate the mean PSD of diffusive flux per wd per u_star per zeta only taking into account positive values in each bin
+    psd_dataframe_upper_wd_u_star_zeta_avg_dlogd, psd_dataframe_upper_wd_u_star_zeta_avg_dlogd_norm, psd_dataframe_upper_wd_u_star_zeta_avg_dlogd_norm_lim= psd_wd_u_star_zeta_avg(psd_dataframe_upper_wd_u_star_zeta, dlogd, 10, limits_sectors,
+                           indexes_timestamps, indexes_timestamps_zeta)
+    psd_dataframe_upper_mass_wd_u_star_zeta_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_zeta_avg_dlogd_norm, psd_dataframe_upper_mass_wd_u_star_zeta_avg_dlogd_norm_lim= psd_wd_u_star_zeta_avg(psd_dataframe_upper_mass_wd_u_star_zeta, dlogd, 10, limits_sectors,
+                           indexes_timestamps, indexes_timestamps_zeta)
+
+    psd_dataframe_lower_wd_u_star_zeta_avg_dlogd, psd_dataframe_lower_wd_u_star_zeta_avg_dlogd_norm, psd_dataframe_lower_wd_u_star_zeta_avg_dlogd_norm_lim= psd_wd_u_star_zeta_avg(psd_dataframe_lower_wd_u_star_zeta, dlogd, 10, limits_sectors,
+                           indexes_timestamps, indexes_timestamps_zeta)
+    psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd_norm_lim= psd_wd_u_star_zeta_avg(psd_dataframe_lower_mass_wd_u_star_zeta, dlogd, 10, limits_sectors,
+                           indexes_timestamps, indexes_timestamps_zeta)
+
+    labels_intervals_zeta = np.sort(zeta_law.intervals.unique())
+    labels_intervals_zeta = labels_intervals_zeta[0:-1]
+    el0 = np.sort(zeta_law.intervals.unique())[0]
+    el1 = np.sort(zeta_law.intervals.unique())[1]
+    el3 = np.sort(zeta_law.intervals.unique())[3]
+    el4 = np.sort(zeta_law.intervals.unique())[4]
+    labels_intervals_zeta[0] = el4
+    labels_intervals_zeta[1] = el3
+    labels_intervals_zeta[3] = el1
+    labels_intervals_zeta[4] = el0
+    # labels_intervals_zeta =['(-6.0, -4.0]', '(-4.0, -2.0]', '(-2.0, -1.0]', '(-1.0, -0.5]', '(-0.5, 0.0]', '(0.0, 0.5]', '(0.5, 1.0]', '(1.0, 2.0]']
+
+    #In terms of number
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0-0.05]m/s',
+                                                                     'dN/dlogd (# m⁻²s⁻¹)',
+                                                                     psd_dataframe_lower_wd_u_star_zeta_avg_dlogd,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_dn_dlogd_pos_val_zeta')
+
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0.05-0.1]m/s',
+                                                                     'Norm. dN/dlogd',
+                                                                     psd_dataframe_lower_wd_u_star_zeta_avg_dlogd_norm,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_norm_dn_dlogd_neg_val')
+
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0.05-0.1]m/s',
+                                                                     'Norm. dN/dlogd',
+                                                                     psd_dataframe_lower_wd_u_star_zeta_avg_dlogd_norm_lim,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_norm_dn_dlogd_neg_val')
+
+    #In terms of mass
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0-0.05]m/s',
+                                                                     'dM/dlogd (μg m⁻²s⁻¹)',
+                                                                     psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_dn_dlogd_pos_val_zeta')
+
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0.05-0.1]m/s',
+                                                                     'Norm. dM/dlogd',
+                                                                     psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd_norm,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_norm_dn_dlogd_neg_val')
+
+    plot_mean_PSD_flux_per_interval_u_star_per_zeta_all_wind_sectors('Lower Fidas for u* between (0.05-0.1]m/s',
+                                                                     'Norm. dM/dlogd',
+                                                                     psd_dataframe_lower_mass_wd_u_star_zeta_avg_dlogd_norm_lim,
+                                                                     diameters,
+                                                                     0, labels_intervals_zeta, 'log_mean', True,
+                                                                     path_folder, 'F_diff_norm_dn_dlogd_neg_val')
+
+
+    #We plot
+
+    plot_PSD_wind_sectors('Upper_Fidas','dN/dlogd (# m⁻³)', zeta_law_wd,'zeta_law', psd_dataframe_upper_wd_dlogd[0].loc[psd_dataframe_upper_wd_u_star[0][4].dropna().index], psd_dataframe_upper_wd_dlogd[1].loc[psd_dataframe_upper_wd_u_star[1][4].dropna().index],
+                          psd_dataframe_upper_wd_dlogd[2].loc[psd_dataframe_upper_wd_u_star[2][4].dropna().index], psd_dataframe_upper_wd_dlogd[3].loc[psd_dataframe_upper_wd_u_star[3][4].dropna().index], diameters,'log_mean',
+                                             path_folder, 'PSD_dN_dlogd_Upper_fidas_wd')
+
+    plot_all_PSD_colorbar_specific_var('Upper_Fidas, all wind dir and u*', u_star_law, 'u_star_law', psd_dataframe_upper_wd_dlogd,
+                                       psd_dataframe_upper_wd_dlogd_norm,psd_dataframe_upper_wd_dlogd_norm_lim,
+                                       psd_dataframe_upper_mass_wd_dlogd,
+                                       psd_dataframe_upper_mass_wd_dlogd_norm,psd_dataframe_upper_mass_wd_dlogd_norm_lim, diameters,'log_mean',
+                                       path_folder, 'PSD_whole_campaign_per_u*')
+
+    plot_all_PSD_colorbar_specific_var('Lower_Fidas, all wind dir and u*', u_star_law, 'u_star_law', psd_dataframe_lower_wd_dlogd,
+                                       psd_dataframe_lower_wd_dlogd_norm,psd_dataframe_lower_wd_dlogd_norm_lim,
+                                       psd_dataframe_lower_mass_wd_dlogd,
+                                       psd_dataframe_lower_mass_wd_dlogd_norm,psd_dataframe_lower_mass_wd_dlogd_norm_lim, diameters,'log_mean',
+                                       path_folder, 'PSD_whole_campaign_lower_fidas_per_u*')
+
+    plot_all_PSD_colorbar_specific_var('Upper_Fidas, all wind dir and u*', zeta_law, 'zeta_law', psd_dataframe_upper_wd_dlogd,
+                                       psd_dataframe_upper_wd_dlogd_norm,psd_dataframe_upper_wd_dlogd_norm_lim,
+                                       psd_dataframe_upper_mass_wd_dlogd,
+                                       psd_dataframe_upper_mass_wd_dlogd_norm,psd_dataframe_upper_mass_wd_dlogd_norm_lim, diameters,'log_mean',
+                                       path_folder, 'PSD_whole_campaign_per_zeta_law')
+
+    plot_all_PSD_colorbar_specific_var('Lower_Fidas, all wind dir and u*', zeta_law, 'zeta_law', psd_dataframe_lower_wd_dlogd,
+                                       psd_dataframe_lower_wd_dlogd_norm,psd_dataframe_lower_wd_dlogd_norm_lim,
+                                       psd_dataframe_lower_mass_wd_dlogd,
+                                       psd_dataframe_lower_mass_wd_dlogd_norm,psd_dataframe_lower_mass_wd_dlogd_norm_lim, diameters,'log_mean',
+                                       path_folder, 'PSD_whole_campaign_lower_fidas_per_zeta_law')
+
+    fig=plt.figure()
+    dateFmt = md.DateFormatter('%d%b')
+    xlocator = md.DayLocator(interval=1)
+    hours = md.DayLocator(interval=2)  # mark every day at 00min
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    plt.gca().set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+    plt.gca().xaxis.set_major_formatter(dateFmt)
+    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    plt.ylabel('Mass conc.(μgm⁻³)', fontsize=14)
+    plt.rc('ytick', labelsize=12)
+    plt.rc('xtick', labelsize=12)
+    plt.yticks(fontsize=16)
+    plt.xticks(fontsize=16)
+    sc=plt.scatter(psd_dataframe_upper_mass.index, psd_dataframe_upper_mass.Cn_mass, c=zeta_law.zeta_law, cmap='Paired', marker='.', s=12)
+    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+    cbar = plt.colorbar(sc,cax=cbaxes,orientation='horizontal')
+    cbar.mappable.set_clim(-6, 2)
+    cbar.set_label('z/L', fontsize=14, labelpad=-50)
+
+    plt.figure()
+    plt.scatter(zeta_law.zeta_law, u_star_law.u_star_law, c=psd_dataframe_upper_mass.Cn_mass,)
+    plt.
+    cbar = plt.colorbar(sc,locator = ticker.LogLocator())
+    cbar.set_label('Mass conc.(μgm⁻³)', fontsize=25, labelpad=-50, rotation=270)
+
+
+    labels_intervals=np.sort(u_star_law.intervals.unique())
+    labels_intervals=labels_intervals[0:-1]
+
+
+    labels_intervals_zeta=np.sort(zeta_law.intervals.unique())
+    labels_intervals_zeta=labels_intervals_zeta[0:-1]
+    el0=np.sort(zeta_law.intervals.unique())[0]
+    el1=np.sort(zeta_law.intervals.unique())[1]
+    el3=np.sort(zeta_law.intervals.unique())[3]
+    el4=np.sort(zeta_law.intervals.unique())[4]
+    labels_intervals_zeta[0]=el4
+    labels_intervals_zeta[1]=el3
+    labels_intervals_zeta[3]=el1
+    labels_intervals_zeta[4]=el0
+
+    plot_mean_PSD_flux_per_interval_u_star_all_wind_sectors('F_diffusive per zeta', 'dN/dlogd (# m⁻²s⁻¹)',
+                                                                F_diffusive_nb_wd_zeta_avg_dlogd_pos, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'F_diff_DN_dlogd_upper_fidas_wd_zeta_mean')
+
+
+
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas_z/L', 'dN/dlogd (# m⁻³)',
+                                                                psd_dataframe_upper_wd_zeta_avg_dlogd, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_DN_dlogd_upper_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas_z/L','Norm. dN/dlogd',psd_dataframe_upper_wd_zeta_avg_dlogd_norm, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_upper_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas_z/L','dM/dlogd (μgm⁻³)',psd_dataframe_upper_mass_wd_zeta_avg_dlogd, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_DM_dlogd_upper_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas_z/L','Norm. dM/dlogd',psd_dataframe_upper_mass_wd_zeta_avg_dlogd_norm, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_norm_DM_dlogd_upper_fidas_wd_zeta_mean')
+
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas_z/L', 'dN/dlogd (# m⁻³)',
+                                                                psd_dataframe_lower_wd_zeta_avg_dlogd, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_DN_dlogd_lower_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas_z/L','Norm. dN/dlogd',psd_dataframe_lower_wd_zeta_avg_dlogd_norm, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_lower_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas_z/L','dM/dlogd (μgm⁻³)',psd_dataframe_lower_mass_wd_zeta_avg_dlogd, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_DM_dlogd_lower_fidas_wd_zeta_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas_z/L','Norm. dM/dlogd',psd_dataframe_lower_mass_wd_zeta_avg_dlogd_norm, diameters,
+                                                                labels_intervals_zeta, 'log_mean',
+                                                                path_folder, 'PSD_norm_DM_dlogd_lower_fidas_wd_zeta_mean')
+
+
+    for i in range(len(limits_sectors)):
+        plot_mean_PSD_per_interval_u_star_per_wind_sector(limits_sectors_labels[i], psd_dataframe_upper_wd_u_star_avg_dlogd[i],
+                                       psd_dataframe_upper_wd_u_star_avg_dlogd_norm[i],
+                                       psd_dataframe_upper_mass_wd_u_star_avg_dlogd[i],
+                                       psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm[i], diameters,labels_intervals, path_folder, 'test')
+
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','dN/dlogd (# m⁻³)',psd_dataframe_upper_wd_u_star_avg_dlogd, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_DN_dlogd_upper_fidas_wd_mean')
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas', 'dN/dlogd (# m⁻³)',
+                                                                psd_dataframe_lower_wd_u_star_avg_dlogd, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_DN_dlogd_lower_fidas_wd_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','Norm. dN/dlogd',psd_dataframe_upper_wd_u_star_avg_dlogd_norm, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_upper_fidas_wd_mean')
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas','Norm. dN/dlogd',psd_dataframe_lower_wd_u_star_avg_dlogd_norm, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_lower_fidas_wd_mean')
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','Norm. dN/dlogd',psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_upper_fidas_wd_mean_lim')
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Lower_fidas','Norm. dN/dlogd',psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DN_dlogd_lower_fidas_wd_mean_lim')
+
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','dM/dlogd (μgm⁻³)',psd_dataframe_upper_mass_wd_u_star_avg_dlogd, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_DM_dlogd_upper_fidas_wd_mean')
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','Norm. dM/dlogd',psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DM_dlogd_upper_fidas_wd_mean')
+
+    plot_specific_mean_PSD_per_interval_u_star_all_wind_sectors('Upper_fidas','Norm. dM/dlogd',psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, diameters,
+                                                                labels_intervals, 'log_mean',
+                                                                path_folder, 'PSD_norm_DM_dlogd_upper_fidas_wd_mean_lim')
+
+
+
     #We calculate the mean of PSD of whole campaign
-    psd_dataframe_upper_mass_dlogd, psd_dataframe_upper_mass_dlogd_norm = PSD_mean(
+    psd_dataframe_upper_mass_dlogd, psd_dataframe_upper_mass_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_upper_mass, dlogd, only_normalization=True, last_col=True,limit_PSD=False)
-    psd_dataframe_upper_dlogd, psd_dataframe_upper_dlogd_norm = PSD_mean(
+    psd_dataframe_upper_dlogd, psd_dataframe_upper_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_upper, dlogd, only_normalization=True, last_col=True,limit_PSD=False)
 
     #We calculate the mean of PSD of whole campaign removing first 8 bins
-    psd_dataframe_upper_mass_dlogd_lim, psd_dataframe_upper_mass_dlogd_norm_lim = PSD_mean(
+    psd_dataframe_upper_mass_dlogd_lim, psd_dataframe_upper_mass_dlogd_norm_lim,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_upper_mass, dlogd, only_normalization=True, last_col=True,limit_PSD=True)
-    psd_dataframe_upper_dlogd_lim, psd_dataframe_upper_dlogd_norm_lim = PSD_mean(
+    psd_dataframe_upper_dlogd_lim, psd_dataframe_upper_dlogd_norm_lim,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_upper, dlogd, only_normalization=True, last_col=True,limit_PSD=True)
 
     #We calculate the mean of PSD of whole campaign
-    psd_dataframe_lower_mass_dlogd, psd_dataframe_lower_mass_dlogd_norm = PSD_mean(
+    psd_dataframe_lower_mass_dlogd, psd_dataframe_lower_mass_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_lower_mass, dlogd, only_normalization=True, last_col=True,limit_PSD=False)
-    psd_dataframe_lower_dlogd, psd_dataframe_lower_dlogd_norm = PSD_mean(
+    psd_dataframe_lower_dlogd, psd_dataframe_lower_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_lower, dlogd, only_normalization=True, last_col=True,limit_PSD=False)
 
     #We calculate the mean of PSD of whole campaign removing first 8 bins
-    psd_dataframe_lower_mass_dlogd_lim, psd_dataframe_lower_mass_dlogd_norm_lim = PSD_mean(
+    psd_dataframe_lower_mass_dlogd_lim, psd_dataframe_lower_mass_dlogd_norm_lim,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_lower_mass, dlogd, only_normalization=True, last_col=True,limit_PSD=True)
-    psd_dataframe_lower_dlogd_lim, psd_dataframe_lower_dlogd_norm_lim = PSD_mean(
+    psd_dataframe_lower_dlogd_lim, psd_dataframe_lower_dlogd_norm_lim,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(
         psd_dataframe_lower, dlogd, only_normalization=True, last_col=True,limit_PSD=True)
+
+
+
 
     plot_PSD_all_timesteps_limit_norm('Fidas_upper, All u* & Wind.dir.', u_star_law.dropna(), psd_dataframe_upper_dlogd,
                                       psd_dataframe_upper_dlogd_norm,
@@ -261,14 +786,14 @@ def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
                                          path_folder, 'Lower_fidas_all_u*wd')
 
     # Mean
-    psd_dataframe_upper_nb_avg_dlogd, psd_dataframe_upper_nb_avg_dlogd_norm = PSD_mean(psd_dataframe_upper, dlogd, specific_timestep=False,
-                                                                   last_col=True,limit_PSD=True)
-    psd_dataframe_upper_mass_avg_dlogd, psd_dataframe_upper_mass_avg_dlogd_norm = PSD_mean(psd_dataframe_upper_mass, dlogd, specific_timestep=False,
-                                                                   last_col=True,limit_PSD=True)
-    psd_dataframe_lower_nb_avg_dlogd, psd_dataframe_lower_nb_avg_dlogd_norm = PSD_mean(psd_dataframe_lower, dlogd, specific_timestep=False,
-                                                                   last_col=True,limit_PSD=True)
-    psd_dataframe_lower_mass_avg_dlogd, psd_dataframe_lower_mass_avg_dlogd_norm = PSD_mean(psd_dataframe_lower_mass, dlogd, specific_timestep=False,
-                                                                   last_col=True,limit_PSD=True)
+    psd_dataframe_upper_nb_avg_dlogd, psd_dataframe_upper_nb_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(psd_dataframe_upper, dlogd, only_normalization=False,
+                                                                   last_col=True,limit_PSD=False)
+    psd_dataframe_upper_mass_avg_dlogd, psd_dataframe_upper_mass_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(psd_dataframe_upper_mass, dlogd, only_normalization=False,
+                                                                   last_col=True,limit_PSD=False)
+    psd_dataframe_lower_nb_avg_dlogd, psd_dataframe_lower_nb_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(psd_dataframe_lower, dlogd, only_normalization=False,
+                                                                   last_col=True,limit_PSD=False)
+    psd_dataframe_lower_mass_avg_dlogd, psd_dataframe_lower_mass_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm = PSD_mean(psd_dataframe_lower_mass, dlogd, only_normalization=False,
+                                                                   last_col=True,limit_PSD=False)
 
     # Median
     psd_dataframe_upper_nb_median_dlogd, psd_dataframe_upper_nb_median_dlogd_norm = PSD_median(psd_dataframe_upper, dlogd,last_col=True)

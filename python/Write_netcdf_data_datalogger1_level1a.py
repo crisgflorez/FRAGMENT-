@@ -29,11 +29,13 @@ class datalogger1_level1a(object):
         self.curdate = curdate or [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
         #Frequency of the data, in our case 1s
         self.frequency = frequency
-        #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a'
 
-        #File that contains the latitude, longitude and atitude of each instrument
-        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+        #Directory where we want to save the netcdf files
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/'
+
+        #File that contains the latitude, longitude and latitude of each instrument
+        self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_usb/GARMINS/Instrumentation_ElBour_2019_FRAGMENT.xlsx'
+
 
         #Name of the variables of the class datalogger1_level1a
         self.st_lons = 'Longitude(decimal_degrees)'
@@ -984,7 +986,7 @@ class datalogger1_level1a(object):
             for i in range(day_study_s, (end_day + 1)):
                 dia = "%02d" % (i)
                 dia_int = int(dia)
-                path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/2019' + mes + dia
+                path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/2019' + mes + dia
                 if (
                         dia_int < 2 and mes_int == 9):  # For 1st field campaign in Morocco only data from 2nd Sept to 1st Oct
                     continue
@@ -1007,7 +1009,7 @@ class datalogger1_level1a(object):
                         continue
 
                     elif (mes_int == 9 and dia_int == 3 and hora_int == 16):
-                        name2 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190903/Tabla_1_sec_20190903_1531.dat'
+                        name2 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190903/Tabla_1_sec_20190903_1531.dat'
                         data2_datalogger1 = readTob1.read(name2)
                         data_datalogger1 = readTob1.read(name)
                         print(name)
@@ -1017,7 +1019,7 @@ class datalogger1_level1a(object):
                         data_datalogger1 = data_datalogger1.append(data2_datalogger1)
 
                     elif (mes_int == 9 and dia_int == 3 and hora_int == 17):
-                        name3 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190903/Tabla_1_sec_2019-09-03_16-27-52.38125.dat'
+                        name3 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190903/Tabla_1_sec_2019-09-03_16-27-52.38125.dat'
                         print(name3)
                         data_datalogger1 = readTob1.read(name3)
                         print(data_datalogger1.shape[0])
@@ -1026,12 +1028,12 @@ class datalogger1_level1a(object):
                         print(data3_datalogger1.shape[0])
                         data_datalogger1 = data_datalogger1.append(data3_datalogger1)
                     elif (mes_int == 9 and dia_int == 4 and hora_int == 14):
-                        name4 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190904/Tabla_1_sec_2019-09-04_16-27-52.38147.dat'  # data of 4th Sep from 13:00:01 UTC to 13:29:54 UTC
+                        name4 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190904/Tabla_1_sec_2019-09-04_16-27-52.38147.dat'  # data of 4th Sep from 13:00:01 UTC to 13:29:54 UTC
                         data_datalogger1 = readTob1.read(name4)
                         print(name4)
                         print(data_datalogger1.shape[0])
 
-                        name5 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190904/Tabla_1_sec_2019-09-04_13-30-18.3700.dat'  # data of 4th Sep from 13:30:22 UTC to 13:41:52 UTC
+                        name5 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190904/Tabla_1_sec_2019-09-04_13-30-18.3700.dat'  # data of 4th Sep from 13:30:22 UTC to 13:41:52 UTC
                         print(name5)
                         data5_datalogger1 = readTob1.read(name5)
                         print(data5_datalogger1.shape[0])
@@ -1053,12 +1055,12 @@ class datalogger1_level1a(object):
                         data_datalogger1 = data_datalogger1.append(data7_datalogger1)
 
                     elif (mes_int == 9 and dia_int == 5 and hora_int == 10):
-                        name8 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190905/Tabla_1_sec_2019-09-05_13-42-18.46720.dat'  # data of 5th Sep from 09:00:01 UTC to 09:35:46 UTC
+                        name8 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190905/Tabla_1_sec_2019-09-05_13-42-18.46720.dat'  # data of 5th Sep from 09:00:01 UTC to 09:35:46 UTC
                         print(name8)
                         data_datalogger1 = readTob1.read(name8)
                         print(data_datalogger1.shape[0])
 
-                        name9 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/DATA_MOROCCO/DATALOGGER1/20190905/Tabla_1_sec_2019-09-05_09-36-02.2910.dat'  # data of 5th Sep from 09:36:06 UTC to 09:37:45 UTC
+                        name9 = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger1/20190905/Tabla_1_sec_2019-09-05_09-36-02.2910.dat'  # data of 5th Sep from 09:36:06 UTC to 09:37:45 UTC
                         print(name9)
                         data9_datalogger1 = readTob1.read(name9)
                         print(data9_datalogger1.shape[0])
