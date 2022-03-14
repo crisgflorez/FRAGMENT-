@@ -513,9 +513,7 @@ def flux_wd_u_star_or_zeta_avg(F_diffusive_nb_wd_u_sta, dlogd, lower_limit_PSD_b
             F_diffusive_nb_wd_u_star_avg_norm_each_int_u_star[l] = (F_diffusive_nb_wd_u_star_avg_dlogd_for_norm[l] / tot_sum)
 
         F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim[i] = F_diffusive_nb_wd_u_star_avg_norm_each_int_u_star / dlogd
-        prueba=copy.deepcopy(F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim[i])
-        prueba.iloc[:,:]=np.nan
-        se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim[i] = prueba
+        se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim[i]=(F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim[i]*(se_F_diffusive_nb_wd_u_star_avg_dlogd[i]*100/F_diffusive_nb_wd_u_star_avg_dlogd[i]))/100
         nb_samples[i]=pd.DataFrame(nb_samples_used_int)
 
     return F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples
@@ -757,4 +755,9 @@ def PSD_P90(dust_fluxes_above_threshold, dlogd,last_col=True):
 def dN_dlogd_kok2011(x):
 
     equation=(1 / (2 * x ** 3)) * (1 + math.erf(math.log(x / 3.4) / (math.sqrt(2) * math.log(3)))) * (math.exp(-(x / 12) ** 3))
+    return equation
+
+def dM_dlogd_kok2011(x):
+
+    equation=(1/2) * (1 + math.erf(math.log(x / 3.4) / (math.sqrt(2) * math.log(3)))) * (math.exp(-(x / 12) ** 3))
     return equation

@@ -9,11 +9,11 @@ import matplotlib.ticker as mticker
 import numpy as np
 from Open_netcdf_files import open_saltation_netcdf,open_psd_level2_netcdf, open_friction_vel_netcdf, open_datalogger_netcdf, open_any_netcdf
 from collections import OrderedDict
-from calculations_PSD import dN_dlogd_kok2011,flux_u_star_or_zeta_avg,psd_classified_per_interval_ustar,psd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,flux_wd_u_star_or_zeta_avg,psd_per_wind_direction_per_u_star_or_zeta,psd_wd_u_star_or_zeta_avg,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter,variable_classified_per_wd
+from calculations_PSD import dM_dlogd_kok2011,dN_dlogd_kok2011,flux_u_star_or_zeta_avg,psd_classified_per_interval_ustar,psd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,flux_wd_u_star_or_zeta_avg,psd_per_wind_direction_per_u_star_or_zeta,psd_wd_u_star_or_zeta_avg,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter,variable_classified_per_wd
 from plots_PSD import plot_PSD_together_upper_lower,plot_PSD_together_dust_fluxes,plot_total_dust_flux_nb_per_bin, plot_total_dust_flux_mass_per_bin, plot_total_dust_flux_nb, plot_total_dust_flux_mass, plot_comparison_total_dust_flux_nb
 from matplotlib.pyplot import cm
 import math
-from plots_PSD import plot_total_nb_15min1h2h,plot_total_nb_15min
+from plots_PSD import plot_mean_PSD_ustar_int,plot_total_nb_15min1h2h,plot_total_nb_15min
 from matplotlib.ticker import AutoMinorLocator
 import matplotlib.pyplot as plt
 import matplotlib.dates as md
@@ -24,23 +24,62 @@ from matplotlib import ticker, cm
 import matplotlib.ticker as mticker
 import matplotlib.ticker as mtick
 from Dust_flux_calculations_final import calculations_dust_fluxes
-import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.dates as md
 import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 import copy
 from scipy.integrate import quad
+import matplotlib as mpl
 ########################################################################################
 ########################################################################################
 
-corrected_val=False
-limit_int=True
-##For some applications we want to reduce the number of intervals, aggregation by two intervals
-aggreg_int=True
-nb_group_int=3
+#We plot the figures that we want each time
+#take into account that fig03, fig04 and fig05 are done without integrating the PSD
+#fig02: Time series meteo+dust concent. fidas
+fig02=False
+#fig03: Time series dynamical parameters+fluxes+F/Q
+fig03=False
+#fig04: u* highligting F, F/Q and Q
+fig04=False
+#fig05: Tot fluxes vs u* taking into account z/L
+fig05=False
+#fig06 and fig06: PSD of lower fidas
+fig06=False
+fig07=True
+#fig08 and fig09: PSD of diff flux
+fig0809=True
+#fig 10: Comparison PSD fluxes, fidas and Kok
+fig10=True
+fig01appendix=False  #relative terms
+fig02appendix=False  #PM values
 
-def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
+corrected_val=False #We use or not the intercomparison period of fidas to correct the data
+limit_int=True #we remove part of the intervals in the PSD
+
+##For fig07, 08, 09 and 10 we want to reduce the number of intervals, aggregation by 4 the intervals
+if fig02==True or fig03==True or fig04==True or fig05==True or fig06==True or fig01appendix==True or fig02appendix==True:
+    aggreg_int=False
+    nb_group_int=0
+    lower_limit_PSD_bin = 10 #we want to limit the PSD below (e.g. avoid the anthropogenic mode) 10: 0.42-0.45
+    upper_limit_PSD_bin = 54 #we want to limit the PSD upper (e.g. cut in 10 microns) 54: 10-10.74
+    # if aggreg_int==False --> lower_limit_bin=10 and upper_limit_bin=54 .There will be 62 intervals
+    # if aggreg_int=True and nb_group_int=2 --> lower_limit_bin=5 and upper_limit_bin=27 .There will be 31 intervals
+    # if aggreg_int=True and nb_group_int=3 --> lower_limit_bin=3 and upper_limit_bin=18 .There will be 20 intervals
+    # if aggreg_int=True and nb_group_int=4 --> lower_limit_bin=2 and upper_limit_bin=18 .There will be 16 intervals
+    #2: 0.36-0.48  13:8.659-11.547
+else:
+    aggreg_int=True
+    nb_group_int=4
+    if nb_group_int==3:
+        lower_limit_PSD_bin = 3 #we want to limit the PSD below (e.g. avoid the anthropogenic mode)
+        upper_limit_PSD_bin = 18 #we want to limit the PSD upper (e.g. cut in 10 microns)
+    else:
+        lower_limit_PSD_bin = 2 #we want to limit the PSD below (e.g. avoid the anthropogenic mode)
+        upper_limit_PSD_bin = 13 #we want to limit the PSD upper (e.g. cut in 10 microns)
+
+
+def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corrected_val,limit_int,aggreg_int, fig02,fig03,fig04,fig05,fig06,fig07,fig0809,fig10,fig01appendix,fig02appendix):
     ############## NETCDF FILES DATALOGGER 1 ################################
     #We specify the frequency of the data (for instruments connected to datalogger 1 is always 1S) and the path where we have the netcdf files
     Freq = '1S'
@@ -145,19 +184,21 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
     psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
     psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)
 
-    ##For some applications we want to limit the interval to 0.20 to 17.78microns (if  grouping of 2 intervals) or 19.10microns (if grouping of 3 intervals)
-    if ((limit_int == True) and (aggreg_int == True) and (nb_group_int==3)):
-        psd_dataframe_upper=psd_dataframe_upper.iloc[:,10:73]
-        psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
-        psd_dataframe_lower=psd_dataframe_lower.iloc[:,10:73]
-        psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
-        diameters = diameters[10:73].reset_index(drop=True)
-    elif limit_int==True: #this is to group two contiguous intervals
+    ##For some applications we want to limit the size intervals
+    # 0.2 to 17.78microns (if  grouping of 2 intervals)
+    # 0.2 to 19.10microns (if grouping of 3 or 4 intervals or without grouping)
+    if ((limit_int == True) and (aggreg_int == True) and (nb_group_int==2)): #this is to group two contiguous intervals
         psd_dataframe_upper=psd_dataframe_upper.iloc[:,10:72]
         psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
         psd_dataframe_lower=psd_dataframe_lower.iloc[:,10:72]
         psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
         diameters = diameters[10:72].reset_index(drop=True)
+    elif (limit_int==True and aggreg_int==False) or ((limit_int == True) and (aggreg_int == True) and (nb_group_int==4))or((limit_int == True) and (aggreg_int == True) and (nb_group_int==3)):
+        psd_dataframe_upper=psd_dataframe_upper.iloc[:,10:73]
+        psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
+        psd_dataframe_lower=psd_dataframe_lower.iloc[:,10:73]
+        psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
+        diameters = diameters[10:73].reset_index(drop=True)
 
     #We transform psd from number to mass in micrograms/m³
     psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1,min_count=1)
@@ -180,11 +221,14 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
             psd_dataframe_lower=psd_dataframe_lower.iloc[:,:-1]
             F_diffusive_nb=F_diffusive_nb.iloc[:,:-1]
         for idx, i in enumerate(range(0, psd_dataframe_upper.shape[1], nb_group_int)):
-            psd_dataframe_upper_aggregate[idx] = (psd_dataframe_upper.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=nb_group_int)
-            psd_dataframe_lower_aggregate[idx] = (psd_dataframe_lower.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=nb_group_int)
-            F_diffusive_nb_aggregate[idx] = (F_diffusive_nb.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=nb_group_int)
+            psd_dataframe_upper_aggregate[idx] = (psd_dataframe_upper.iloc[:, i:i + nb_group_int]).sum(axis=1)
+            psd_dataframe_lower_aggregate[idx] = (psd_dataframe_lower.iloc[:, i:i + nb_group_int]).sum(axis=1)
+            F_diffusive_nb_aggregate[idx] = (F_diffusive_nb.iloc[:, i:i + nb_group_int]).sum(axis=1)
             diameters_aggregate_min.append(diameters.iloc[i, 0])
-            diameters_aggregate_max.append(diameters.iloc[i + nb_group_int-1, 2])
+            if nb_group_int==4 and i==60:
+                diameters_aggregate_max.append(diameters.iloc[i + nb_group_int - 2, 2])
+            else:
+                diameters_aggregate_max.append(diameters.iloc[i + nb_group_int-1, 2])
 
         diameters = pd.DataFrame({'diam_min': diameters_aggregate_min, 'diam_max': diameters_aggregate_max})
         # We calculate mean_diameter for each interval
@@ -192,8 +236,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         return psd_dataframe_upper_aggregate, psd_dataframe_lower_aggregate,F_diffusive_nb_aggregate, diameters
 
     # We load diffusive fluxes
-    #upper_limit_bin=73 if we want to group later by 3 contiguous bins
-    #upper_llimit_bin=72 if we want to group ñater by 2 contiguous bins  or without grouping
+    #upper_limit_bin=73 if we want to group later by 3 or 4 contiguous bins or without grouping
+    #when we group by 4 last bin contains 3 original bins instead of 4 due to the total amount of bins
+    #upper_llimit_bin=72 if we want to group later by 2 contiguous bins
     psd_dataframe_lower_rep, psd_dataframe_lower_mass_rep, psd_dataframe_upper_rep, psd_dataframe_upper_mass_rep, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper_inst, b_upper_inst, c_upper_inst, C_r_nb_upper_inst, C_r_nb_upper_mean, C_r_nb_lower_inst, C_r_nb_lower_mean, C_r_upper_inst, C_r_upper_mean, C_r_lower_inst, C_r_lower_mean, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper_inst, surf_deposition_flux_mass_upper_inst, dust_flux_nb, dust_flux_mass, diameters, u_star_law_rep = calculations_dust_fluxes(
         upper_limit_bin=73,limit_int=True, aggreg_int=False, corrected_val=False, friction_vel='law')
 
@@ -208,18 +253,20 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         psd_dataframe_upper_mass, psd_dataframe_lower_mass,F_diffusive_mass, diameters = aggregation_intervals(psd_dataframe_upper_mass,
                                                                                     psd_dataframe_lower_mass, F_diffusive_mass,diameters,nb_group_int,last_col=True)
 
-
-    psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1,min_count=1)
-    psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(axis=1, min_count=1)
-    psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1,min_count=1)
-    psd_dataframe_lower_mass['Cn_mass'] = psd_dataframe_lower_mass.iloc[:, 0:(psd_dataframe_lower_mass.shape[1])].sum(axis=1,min_count=1)
-    F_diffusive_nb['Cn'] = F_diffusive_nb.iloc[:, 0:(F_diffusive_nb.shape[1])].sum(axis=1,min_count=1)
-    F_diffusive_mass['Cn_mass'] = F_diffusive_mass.iloc[:, 0:(F_diffusive_mass.shape[1])].sum(axis=1,min_count=1)
+        #In case we integrate intervals we need to calculate Cn and Cn_mass otherwise it is already calculated
+        psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1,min_count=1)
+        psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(axis=1, min_count=1)
+        psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1,min_count=1)
+        psd_dataframe_lower_mass['Cn_mass'] = psd_dataframe_lower_mass.iloc[:, 0:(psd_dataframe_lower_mass.shape[1])].sum(axis=1,min_count=1)
+        F_diffusive_nb['Cn'] = F_diffusive_nb.iloc[:, 0:(F_diffusive_nb.shape[1])].sum(axis=1,min_count=1)
+        F_diffusive_mass['Cn_mass'] = F_diffusive_mass.iloc[:, 0:(F_diffusive_mass.shape[1])].sum(axis=1,min_count=1)
 
     ################# TIME PERIODS FOR FILES FROM DATALOGGER 1 ######################
     #We specify the dates to have the same timestamp in all the measurements
-    interval_of_study_start = '2019-09-03 11:15:00'
-    interval_of_study_end = '2019-09-29 23:45:00'
+    #interval_of_study_start = '2019-09-03 11:15:00'
+    interval_of_study_start = '2019-09-04 00:00:00'
+    #interval_of_study_end = '2019-09-29 23:45:00'
+    interval_of_study_end = '2019-10-01 08:00:00'
     t_avg15min= t_avg15min.loc[interval_of_study_start:interval_of_study_end]
     t005_avg15min= t005_avg15min.loc[interval_of_study_start:interval_of_study_end]
     rh005_avg15min= rh005_avg15min.loc[interval_of_study_start:interval_of_study_end]
@@ -230,22 +277,79 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
     hfx_law = hfx_law.loc[interval_of_study_start:interval_of_study_end]
     zeta_law = zeta_law.loc[interval_of_study_start:interval_of_study_end]
     Q_avg15min = Q_avg15min.loc[interval_of_study_start:interval_of_study_end]
+    #We have less values of Q because data finish on 29sept at 23:45h so we add nans until 1oct 8h
+    Q_avg15min = Q_avg15min.reindex(
+        pd.date_range(start=u_star_law.index[0], end=u_star_law.index[-1],
+                      freq='900s'))  # Filling the gaps with NaN
     psd_dataframe_upper = psd_dataframe_upper.loc[interval_of_study_start:interval_of_study_end]
     psd_dataframe_upper_mass = psd_dataframe_upper_mass.loc[interval_of_study_start:interval_of_study_end]
     psd_dataframe_lower = psd_dataframe_lower.loc[interval_of_study_start:interval_of_study_end]
     psd_dataframe_lower_mass = psd_dataframe_lower_mass.loc[interval_of_study_start:interval_of_study_end]
     F_diffusive_nb = F_diffusive_nb.loc[interval_of_study_start:interval_of_study_end]
     F_diffusive_mass = F_diffusive_mass.loc[interval_of_study_start:interval_of_study_end]
-
-
+    #F_diffusive_nb_without_heavy_correction =F_diffusive_nb_without_heavy_correction.loc[interval_of_study_start:interval_of_study_end]
+    #F_diffusive_mass_without_heavy_correction = F_diffusive_mass_without_heavy_correction.loc[interval_of_study_start:interval_of_study_end]
     sandblasting_eff = pd.DataFrame((F_diffusive_mass.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
     sandblasting_eff.iloc[(np.where(sandblasting_eff < 0))[0]] = np.nan
 
 
-    path_folder = '/home/Earth/cgonzal6/Documents/Cristina//M_HAMID/graphs/Figures_paper1/'
+    path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Figures_paper1/final_figs/until1oct/'
 
 
-    def temp_rh_wind_dust_conc(t_avg15min,t005_avg15min,rh005_avg15min,wspd_avg15min,sdir_avg15min,dataframe_15min, dataframe_15min_mass,diameters,type_mean_diam,lab_15min,x,yaxis_log,rel_conc, path_folder):
+    #We create intervals of friction velocity
+    u_star_law['intervals'] = pd.cut(u_star_law.u_star_law,
+                                     bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.60]).astype(str)
+
+    u_star_law['colors']=np.nan
+    u_star_law.colors[u_star_law.intervals == '(0.0, 0.05]']='purple'
+    u_star_law.colors[u_star_law.intervals == '(0.05, 0.1]']='blue'
+    u_star_law.colors[u_star_law.intervals == '(0.1, 0.15]']='cyan'
+    u_star_law.colors[u_star_law.intervals == '(0.15, 0.2]']='green'
+    u_star_law.colors[u_star_law.intervals == '(0.2, 0.25]']='yellow'
+    u_star_law.colors[u_star_law.intervals == '(0.25, 0.3]']='orange'
+    u_star_law.colors[u_star_law.intervals == '(0.3, 0.35]']='red'
+    u_star_law.colors[u_star_law.intervals == '(0.35, 0.4]']='brown'
+    u_star_law.colors[u_star_law.intervals == '(0.4, 0.6]']='grey'
+
+    def timestamps_friction_vel_intervals(u_star_law):
+        index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
+        index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
+        index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
+        index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
+        index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+        index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+        index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+        index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
+        index_040_060 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.6]')[0], 0].index
+
+        # We join in a list of list all the timesteps
+        indexes_timestamps = []
+        indexes_timestamps.append([index_0_005])
+        indexes_timestamps.append([index_005_01])
+        indexes_timestamps.append([index_01_015])
+        indexes_timestamps.append([index_015_02])
+        indexes_timestamps.append([index_020_025])
+        indexes_timestamps.append([index_025_030])
+        indexes_timestamps.append([index_030_035])
+        indexes_timestamps.append([index_035_040])
+        indexes_timestamps.append([index_040_060])
+        return indexes_timestamps
+
+    indexes_timestamps=timestamps_friction_vel_intervals(u_star_law)
+
+
+
+    dlogd = [(math.log(diameters.diam_max.iloc[idx] * pow(10, -6)) - math.log(diameters.diam_min.iloc[idx] * pow(10, -6))) for idx in range(len(diameters))]
+
+    #We create new sectors of wind direction only two directions
+    limits_sectors = [((sdir_avg15min.sdir02 >= 330) & (sdir_avg15min.sdir02 <= 360))|
+                      ((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 150)),
+                                 ((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 330))]
+    limits_sectors_labels=['((sdir_avg15min.sdir02 >= 330) & (sdir_avg15min.sdir02 <= 360))|((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 150))',
+                      '((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 330))']
+
+
+    def plot_fig02(u_star_law,t_avg15min,t005_avg15min,rh005_avg15min,wspd_avg15min,sdir_avg15min,dataframe_15min, dataframe_15min_mass,diameters,type_mean_diam,lab_15min,x,yaxis_log,rel_conc, path_folder):
 
         # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
         # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
@@ -261,7 +365,8 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         # type_mean_diam=='mean' or type_mean_diam=='log_mean'
         # daily plot x==1; monthly plot x==2; hourly plot x==3
         hours, dateFmt, xlocator = type_plot(x)
-
+        plt.rc('ytick', labelsize=18)
+        plt.rc('xtick', labelsize=18)
         # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
         # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
         mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
@@ -362,7 +467,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
 
         #Subplot wind direction
         ax6=top_axes[3]
-        for index_lines in sdir_avg15min.sdir02[wspd_avg15min.wspd02>6]:
+        for index_lines in sdir_avg15min.sdir02[u_star_law.u_star_law>0.2]:
             ax6.axhline(y=index_lines, color='grey',alpha=0.05)
         ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir004'], label='Wind dir. 0.4m', color=[0,0,0.5],s=0.5)
         ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir008'], label='Wind dir. 0.8m', color=[0,0.83,1],s=0.5)
@@ -408,9 +513,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax_cbar1.xaxis.set_ticks_position("top")
         ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
         if rel_conc == True:
-            cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% Number conc. 0.2-19.1µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
         else:
-            cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('Number conc. 0.2-19.1µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
         ax2.set_ylabel('$d_P (µm)$', fontsize=18)
         leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
         leg1.set_zorder(20)
@@ -430,8 +535,6 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax3.set_yscale('log')
         # ax1.set_ylim(bottom=0, top = 1200)
         ax3.tick_params(axis='both', labelsize=18)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
         ax3.grid(b=True, which='major', color='k', linestyle='-')
         ax3.grid(b=True, which='minor', color='grey', linestyle='--')
         # ax1.yaxis.set_minor_locator(AutoMinorLocator())
@@ -448,9 +551,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax_cbar1.xaxis.set_ticks_position("top")
         ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
         if rel_conc == True:
-            cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% Mass conc. 0.2-19.1µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
         else:
-            cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('Mass conc. 0.2-19.1µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
         ax4.set_ylabel('$d_P (µm)$', fontsize=18)
         leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
         leg1.set_zorder(20)
@@ -476,19 +579,21 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         fig.text(0.07,0.23,'f)', fontsize=18,fontweight='bold')
         fig.tight_layout()
         fig.set_size_inches(21,29.7)
-        name ='/temp_rel_hum_wind_speed_dir_dust.png'
-        fig.savefig(path_folder+name,bbox_inches='tight')
+        name ='/temp_rel_hum_wind_speed_dir_dust_from4thsept_02_19.png'
+        fig.savefig(path_folder+name,bbox_inches='tight',dpi=150)
 
-    temp_rh_wind_dust_conc(t_avg15min, t005_avg15min, rh005_avg15min, wspd_avg15min, sdir_avg15min, psd_dataframe_lower,
-                           psd_dataframe_lower_mass, diameters, 'log_mean', '15min_avg', 2, True, False, path_folder)
 
+    if fig02==True:
+        plot_fig02(u_star_law,t_avg15min, t005_avg15min, rh005_avg15min, wspd_avg15min, sdir_avg15min, psd_dataframe_lower,
+                               psd_dataframe_lower_mass, diameters, 'log_mean', '15min_avg', 2, True, False, path_folder)
 
     #statistics first figure
-    t=(t_avg15min.resample('D')['t02'].agg(['min', 'max']))
-    wind=(wspd_avg15min.resample('D')['wspd02'].agg(['min', 'max']))
+    #t=(t_avg15min.resample('D')['t02'].agg(['min', 'max'])).mean()
+    #wind=(wspd_avg15min.resample('D')['wspd02'].agg(['min', 'max'])).mean()
+    #dust_concent=psd_dataframe_lower.Cn.mean()
+    #psd_dataframe_lower_mass.Cn_mass[psd_dataframe_lower_mass.Cn_mass > 10 ** 4].index.day
 
-
-    def first_fig_appendix(diameters,path_folder):
+    def plot_fig01appendix(diameters,path_folder):
         def psd_relative(psd_dataframe_lower, psd_dataframe_lower_mass):
             # psd_dataframe_lower must contain a column called "Cn" with the total amount of particles
             # psd_dataframe_lower_mass must contain a column called "Cn_mass" with the total amount of particles
@@ -518,13 +623,13 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         psd_dataframe_lower_rel, psd_dataframe_lower_mass_rel = psd_relative(psd_dataframe_lower,psd_dataframe_lower_mass)
         plot_total_nb_15min(psd_dataframe_lower_rel, psd_dataframe_lower_mass_rel,diameters,'log_mean', '15min_avg',
                             'Lower fidas', 2, True, True, path_folder,
-                            'fidas_lower_nb_mass_15min_rel_whole_campaign_log_scale')
+                            'fidas_lower_nb_mass_15min_rel_whole_campaign_yaxislog_scale_from4thsept_02_20')
 
-    first_fig_appendix(diameters, path_folder)
+    if fig01appendix==True:
+        plot_fig01appendix(diameters, path_folder)
 
 
-
-    def friction_vel_z0_zeta_saltation_diff_flux_sandb_eff(u_star_law,zeta_law,Q_avg15min,dataframe_15min,dataframe_15min_mass,sandblasting_eff,diameters,type_mean_diam,lab_15min,x,yaxis_log,rel_conc, path_folder):
+    def plot_fig03(u_star_law,zeta_law,Q_avg15min,dataframe_15min,dataframe_15min_mass,sandblasting_eff,diameters,type_mean_diam,lab_15min,x,yaxis_log,rel_conc, path_folder):
 
         # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
         # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
@@ -540,7 +645,8 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         # type_mean_diam=='mean' or type_mean_diam=='log_mean'
         # daily plot x==1; monthly plot x==2; hourly plot x==3
         hours, dateFmt, xlocator = type_plot(x)
-
+        plt.rc('ytick', labelsize=18)
+        plt.rc('xtick', labelsize=18)
         # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
         # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
         mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
@@ -571,6 +677,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         #Subplot friction velocity
         ax7=top_axes[0]
         ax7.plot(u_star_law.index, u_star_law['u_star_law'], color="black")
+        ax7.scatter(u_star_law.index, u_star_law['u_star_law'],s=2, color='black')
         #ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
         ax7.set_ylim(bottom=0, top = 0.65)
         ax7.yaxis.set_minor_locator(AutoMinorLocator())
@@ -584,11 +691,12 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
             ax7.axvline(x=index_lines, color='grey',alpha=0.2)
 
-        #Subplot friction velocity
+        #Subplot z0
         ax10=top_axes[1]
         ax10.plot(z0_law.index, z0_law['z0_law'], color="black")
+        ax10.scatter(z0_law.index, z0_law['z0_law'],s=2, color='black')
         #ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
-        ax10.set_ylim(bottom=0, top = 0.06)
+        ax10.set_ylim(bottom=0, top = 0.063)
         ax10.yaxis.set_minor_locator(AutoMinorLocator())
         ax10.grid(b=True, which='major', color='k', linestyle='-')
         ax10.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -603,6 +711,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         #Subplot zeta
         ax8=top_axes[2]
         ax8.plot(zeta_law.index, zeta_law['zeta_law'], color="black")
+        ax8.scatter(zeta_law.index, zeta_law['zeta_law'],s=2, color='black')
         #ax8.set_ylabel('z/L', fontsize=18)
         ax8.set_ylim(bottom=-6, top = 2)
         ax8.yaxis.set_minor_locator(AutoMinorLocator())
@@ -620,8 +729,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax9=top_axes[3]
         #ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri5_bb, label='Santri5_bb', color=[0,0,0.5])
         #ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri5_bf, label='Santri5_bf', color=[0.67, 1,0.3])
-        #ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bb, label='Santri4_bb', color=[1,0.7,0])
-        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bf, label='Santri4_bf',color=[0.5,0,0])
+        #ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bb, label='Santri4_bb', color=[1,0.7,0]) #color=[0.5,0,0]
+        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bf, label='Santri4_bf',color='black')
+        ax9.scatter(Q_avg15min.index, Q_avg15min.Q_santri4_bf, s=2,color='black')
         #ax9.set_ylabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=18)
         #ax1.set_ylim(bottom=0, top = 360)
         ax9.grid(b=True, which='major', color='k', linestyle='-')
@@ -642,6 +752,8 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax1=bottom_axes[0]
         ax1.plot(dataframe_15min.index,
                  dataframe_15min['Cn'], label=lab_15min, color='black')
+        ax1.scatter(dataframe_15min.index,
+                 dataframe_15min['Cn'], s=2, color='black')
         # plt.ylim(-20, 40) #the maximum is around 27m/s
         #ax1.set_ylabel(' Number conc.(# m⁻³)', fontsize=18)
         # ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
@@ -653,10 +765,17 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax1.grid(b=True, which='major', color='k', linestyle='-')
         ax1.grid(b=True, which='minor', color='grey', linestyle='--')
         # ax1.yaxis.set_minor_locator(AutoMinorLocator())
+        a = np.linspace(-800000, 5600000, 9)
+        colors_new_cmap = ["blue", "gold","lime", "green", "darkorange", "red", "brown", "grey"]
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
 
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
         ax2 = ax1.twinx()
         CS = ax2.contourf(dataframe_15min.index, diameters.diam_mean, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
-                        cmap='Dark2', alpha=0.5)
+                        cmap=cmap,ticks=a, alpha=0.5)
         if yaxis_log == True:
             ax2.set_yscale('log')
         p2 = ax2.get_position().get_points().flatten()
@@ -665,9 +784,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax_cbar1.xaxis.set_ticks_position("top")
         ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
         if rel_conc == True:
-            cbar.set_label('% per bin between 0.20-17.78µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% per bin between 0.2-19.1µm (# m⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
         else:
-            cbar.set_label(' Per bin between 0.20-17.78µm (#/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label(' Per bin between 0.2-19.1µm (# m⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
         ax2.set_ylabel('$d_P (µm)$', fontsize=18)
         leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
         leg1.set_zorder(20)
@@ -682,6 +801,8 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax3=bottom_axes[1]
         ax3.plot(dataframe_15min_mass.index,
                  dataframe_15min_mass['Cn_mass'], label=lab_15min, color='black')
+        ax3.scatter(dataframe_15min_mass.index,
+                 dataframe_15min_mass['Cn_mass'], s=2, color='black')
         # plt.ylim(-20, 40) #the maximum is around 27m/s
         #ax3.set_ylabel(' Mass conc.(μgm⁻³)', fontsize=18)
         #ax3.set_yscale('log')
@@ -693,9 +814,17 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         # ax1.yaxis.set_minor_locator(AutoMinorLocator())
         ax3.grid(b=True, which='minor', color='grey', linestyle='--')
         ax4 = ax3.twinx()
+        a = np.linspace(-50, 350, 9)
+        colors_new_cmap = ["blue", "gold","lime", "green", "darkorange", "red", "brown", "grey"]
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
+
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
         CS = ax4.contourf(dataframe_15min_mass.index, diameters.diam_mean,
                           np.transpose(dataframe_15min_mass.iloc[:, 0:last_col]),
-                        cmap='Dark2', alpha=0.5)
+                        cmap=cmap,ticks=a, alpha=0.5)
         if yaxis_log == True:
             ax4.set_yscale('log')
         p2 = ax4.get_position().get_points().flatten()
@@ -704,9 +833,9 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax_cbar1.xaxis.set_ticks_position("top")
         ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
         if rel_conc == True:
-            cbar.set_label('% per bin between 0.20-17.78µm (μg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% per bin between 0.2-19.1µm (μgm⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
         else:
-            cbar.set_label(' Per bin between 0.20-17.78µm (μg/(m²s))', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label(' Per bin between 0.2-19.1µm (μgm⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
         ax4.set_ylabel('$d_P (µm)$', fontsize=18)
         leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
         leg1.set_zorder(20)
@@ -716,9 +845,10 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         ax3.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
 
 
-        #Subplot zeta
+        #Subplot F/Q
         ax6=top_axes[4]
         ax6.plot(sandblasting_eff.index, sandblasting_eff[0], color="black")
+        ax6.scatter(sandblasting_eff.index, sandblasting_eff[0], s=2,color="black")
         #ax8.set_ylabel('z/L', fontsize=18)
         #ax6.set_ylim(bottom=-6, top = 2)
         ax6.yaxis.set_minor_locator(AutoMinorLocator())
@@ -751,327 +881,112 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         fig.text(0.07,0.21,'g)', fontsize=18,fontweight='bold')
         fig.tight_layout()
         fig.set_size_inches(21,29.7)
-        name ='/frict_vel_z0_zeta_salt_diff_sand.png'
-        fig.savefig(path_folder+name,bbox_inches='tight')
+        name ='/frict_vel_z0_zeta_salt_diff_sand_from4thsept_02_19.png'
+        fig.savefig(path_folder+name,bbox_inches='tight',dpi=300)
 
-    friction_vel_z0_zeta_saltation_diff_flux_sandb_eff(u_star_law, zeta_law, Q_avg15min, F_diffusive_nb,
-                                                    F_diffusive_mass, sandblasting_eff, diameters, 'log_mean',
-                                                    '15min_avg', 2, False, False, path_folder)
+    if fig03==True:
+        plot_fig03(u_star_law, zeta_law, Q_avg15min, F_diffusive_nb,
+                                                        F_diffusive_mass, sandblasting_eff, diameters, 'log_mean',
+                                                        '15min_avg', 2, False, False, path_folder)
 
-    ######### Finally this figure was changed ##############
-    def wind_friction_vel_z0_zeta_saltation_dust_conc(wspd_avg15min,sdir_avg15min,u_star_law,zeta_law,Q_avg15min,dataframe_15min, dataframe_15min_mass,diameters,type_mean_diam,lab_15min,x,yaxis_log,rel_conc, path_folder):
-
-        # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
-        # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
-        # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
-        # Title of the whole plot: example -> Fidas1 or Fidas2
-        # daily plot x==1; monthly plot x==2; hourly plot x==3
-        # diameters is a dataframe containing 3 columns called "diam_min", "diam_mean" and "diam_max"
-        # type_mean_diam=='mean' or type_mean_diam=='log_mean'
-        # If we choose mean this means we use the intermediate value between the two ends of each size interval
-        # if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
-        # yaxis_log == True or ==False
-        # rel_conc == True or ==False
-        # type_mean_diam=='mean' or type_mean_diam=='log_mean'
-        # daily plot x==1; monthly plot x==2; hourly plot x==3
-        hours, dateFmt, xlocator = type_plot(x)
-
-        # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
-        # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
-        mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                    np.log(diameters.diam_max) - np.log(diameters.diam_min))
-        if type_mean_diam == 'log_mean':
-            diameters.diam_mean = mean_log_diam
-
-        last_col = dataframe_15min.shape[1] - 1
-
-        gs_top = plt.GridSpec(7, 1, hspace=0.05)
-        gs_base = plt.GridSpec(7, 1, hspace=0.30)
-        fig = plt.figure()
-        ax_top = fig.add_subplot(gs_top[0, :])  # Need to create the first one to share...
-        other_axes_top = [fig.add_subplot(gs_top[i, :], sharex=ax_top) for i in range(1, 5)]
-        top_axes = [ax_top] + other_axes_top
-
-        ax_bo = fig.add_subplot(gs_base[5, :])  # Need to create the first one to share...
-        other_axes_bo = [fig.add_subplot(gs_base[i, :], sharex=ax_bo) for i in range(6, 7)]
-        bottom_axes = [ax_bo] + other_axes_bo
-
-        # Hide shared x-tick labels
-        for ax in top_axes:
-            plt.setp(ax.get_xticklabels(), visible=False)
-        for ax in bottom_axes[:-1]:
-            plt.setp(ax.get_xticklabels(), visible=False)
-
-        #fig, (ax5, ax6, ax7, ax8,ax9,ax1,ax3) = plt.subplots(7, sharex=True,gridspec_kw={'height_ratios': [1, 1,1,1,1,0.8,0.8],'hspace': 0.09})
-        ax5=top_axes[0]
-        #Subplot wind speed
-        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd004'], label='0.4m', color=[0,0,0.5])
-        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd008'], label='0.8m', color=[0,0.83,1])
-        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd02'], label='2m', color=[0.67, 1,0.3])
-        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd05'], label='5m', color=[1,0.7,0])
-        ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd10'], label='10m', color=[0.5,0,0])
-        # colors: (252 / 255, 209 / 255, 197 / 255), (112 / 255, 160 / 255, 205 / 255), (178 / 255, 178 / 255, 178 / 255), (128 / 255, 205 / 255, 193 / 255),(153 / 255, 0 / 255, 2 / 255)
-        #ax5.set_ylabel('Wind (m/s)', fontsize=18)
-        ax5.set_ylim(bottom=0, top = 15)
-        #ax2.margins(0)
-        leg = ax5.legend(framealpha=0.5, frameon=True, fontsize=18, markerscale=7, loc='best', ncol=5)
-        leg_lines = leg.get_lines()
-        ax5.yaxis.set_minor_locator(AutoMinorLocator())
-        ax5.grid(b=True, which='major', color='k', linestyle='-')
-        ax5.grid(b=True, which='minor', color='grey', linestyle='--')
-        ax5.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index)-1])
-        ax5.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax5.xaxis.set_major_locator(hours) #Set the locator of the major ticker
-        ax5.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
-            ax5.axvline(x=index_lines, color='grey',alpha=0.2)
-
-        #ax6 = ax5.twinx()
-        #mn, mx = ax5.get_ylim()
-        #ax6.set_ylim(mn * 3600 / 1000, mx * 3600 / 1000)
-        #ax6.set_yticks(np.linspace(mn, mx * 3600 / 1000, 7))
-        #ax6.set_ylabel('Wind (km/h)', fontsize=16)
-
-        #Subplot wind direction
-        ax6=top_axes[1]
-        ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir004'], label='Wind dir. 0.4m', color=[0,0,0.5],s=0.5)
-        ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir008'], label='Wind dir. 0.8m', color=[0,0.83,1],s=0.5)
-        ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir02'], label='Wind dir. 2m', color=[0.67, 1,0.3],s=0.5)
-        ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir05'], label='Wind dir. 5m', color=[1,0.7,0],s=0.5)
-        ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir10'], label='Wind dir. 10m', color=[0.5,0,0],s=0.5)
-        #ax6.set_ylabel('Wind Dir. (º)', fontsize=18)
-        ax6.set_ylim(bottom=0, top = 360)
-        ax6.yaxis.set_minor_locator(AutoMinorLocator())
-        #ax6.legend(bbox_to_anchor=(0.984, 0.236),handletextpad=0.04,framealpha=0.5, frameon=False, fontsize=12, markerscale=7, loc='best', ncol=1)
-        ax6.grid(b=True, which='major', color='k', linestyle='-')
-        ax6.grid(b=True, which='minor', color='grey', linestyle='--')
-        ax6.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index)-1])
-        ax6.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax6.xaxis.set_major_locator(hours) #Set the locator of the major ticker
-        ax6.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax6.tick_params(axis='x', labelsize=18)
-        for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
-            ax6.axvline(x=index_lines, color='grey',alpha=0.2)
-
-        #Subplot friction velocity
-        ax7=top_axes[2]
-        ax7.plot(u_star_law.index, u_star_law['u_star_law'], color="black")
-        #ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
-        ax7.set_ylim(bottom=0, top = 0.65)
-        ax7.yaxis.set_minor_locator(AutoMinorLocator())
-        ax7.grid(b=True, which='major', color='k', linestyle='-')
-        ax7.grid(b=True, which='minor', color='grey', linestyle='--')
-        ax7.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index)-1])
-        ax7.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax7.xaxis.set_major_locator(hours) #Set the locator of the major ticker
-        ax7.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax7.tick_params(axis='x', labelsize=18)
-        for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
-            ax7.axvline(x=index_lines, color='grey',alpha=0.2)
-
-        #Subplot zeta
-        ax8=top_axes[3]
-        ax8.plot(zeta_law.index, zeta_law['zeta_law'], color="black")
-        #ax8.set_ylabel('z/L', fontsize=18)
-        ax8.set_ylim(bottom=-6, top = 2)
-        ax8.yaxis.set_minor_locator(AutoMinorLocator())
-        ax8.grid(b=True, which='major', color='k', linestyle='-')
-        ax8.grid(b=True, which='minor', color='grey', linestyle='--')
-        ax8.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index)-1])
-        ax8.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax8.xaxis.set_major_locator(hours) #Set the locator of the major ticker
-        ax8.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax8.tick_params(axis='x', labelsize=18)
-        for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
-            ax8.axvline(x=index_lines, color='grey',alpha=0.2)
-
-        #Subplot Q
-        ax9=top_axes[4]
-        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri5_bb, label='Santri5_bb', color=[0,0,0.5])
-        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri5_bf, label='Santri5_bf', color=[0.67, 1,0.3])
-        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bb, label='Santri4_bb', color=[1,0.7,0])
-        ax9.plot(Q_avg15min.index, Q_avg15min.Q_santri4_bf, label='Santri4_bf',color=[0.5,0,0])
-        #ax9.set_ylabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=18)
-        #ax1.set_ylim(bottom=0, top = 360)
-        ax9.grid(b=True, which='major', color='k', linestyle='-')
-        ax9.grid(b=True, which='minor', color='grey', linestyle='--')
-        ax9.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index)-1])
-        ax9.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax9.xaxis.set_major_locator(hours) #Set the locator of the major ticker
-        ax9.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax9.tick_params(axis='x', labelsize=18)
-        ax9.set_yscale('log')
-        #ax9.yaxis.set_minor_locator(AutoMinorLocator())
-        ax9.tick_params(axis='y', which='minor')
-        for index_lines in u_star_law[u_star_law.u_star_law>0.2].index:
-            ax9.axvline(x=index_lines, color='grey',alpha=0.2)
-        ax9.legend(framealpha=0.5, frameon=True, fontsize=18, markerscale=7, loc='best', ncol=4)
-
-
-        # Subplot total number particles
-        ax1=bottom_axes[0]
-        ax1.plot(dataframe_15min.index,
-                 dataframe_15min['Cn'], label=lab_15min, color='black')
-        # plt.ylim(-20, 40) #the maximum is around 27m/s
-        #ax1.set_ylabel(' Number conc.(# m⁻³)', fontsize=18)
-        # ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
-        ax1.set_yscale('log')
-        # ax1.set_ylim(bottom=0, top = 1200)
-        ax1.tick_params(axis='both', labelsize=18)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
-        ax1.grid(b=True, which='major', color='k', linestyle='-')
-        ax1.grid(b=True, which='minor', color='grey', linestyle='--')
-        # ax1.yaxis.set_minor_locator(AutoMinorLocator())
-
-        ax2 = ax1.twinx()
-        CS = ax2.contourf(dataframe_15min.index, diameters.diam_mean, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
-                          locator=ticker.LogLocator(), cmap='jet', alpha=0.5)
-        if yaxis_log == True:
-            ax2.set_yscale('log')
-        p2 = ax2.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0], 0.313, p2[2] - p2[0], 0.006])
-        cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
-        ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
-        if rel_conc == True:
-            cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
-        else:
-            cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
-        ax2.set_ylabel('$d_P (µm)$', fontsize=18)
-        leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
-        leg1.set_zorder(20)
-        # ax2.add_artist(leg1)
-        # leg1.remove()
-        ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index) - 1])
-        # ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
-        ax1.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
-        ax1.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-
-        # Subplot mass concent 15min
-        ax3=bottom_axes[1]
-        ax3.plot(dataframe_15min_mass.index,
-                 dataframe_15min_mass['Cn_mass'], label=lab_15min, color='black')
-        # plt.ylim(-20, 40) #the maximum is around 27m/s
-        #ax3.set_ylabel(' Mass conc.(μgm⁻³)', fontsize=18)
-        ax3.set_yscale('log')
-        # ax1.set_ylim(bottom=0, top = 1200)
-        ax3.tick_params(axis='both', labelsize=18)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
-        ax3.grid(b=True, which='major', color='k', linestyle='-')
-        ax3.grid(b=True, which='minor', color='grey', linestyle='--')
-        # ax1.yaxis.set_minor_locator(AutoMinorLocator())
-
-        ax4 = ax3.twinx()
-        CS = ax4.contourf(dataframe_15min_mass.index, diameters.diam_mean,
-                          np.transpose(dataframe_15min_mass.iloc[:, 0:last_col]),
-                          locator=ticker.LogLocator(), cmap='jet', alpha=0.5)
-        if yaxis_log == True:
-            ax4.set_yscale('log')
-        p2 = ax4.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0], 0.20, p2[2] - p2[0], 0.006])
-        cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
-        ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
-        if rel_conc == True:
-            cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
-        else:
-            cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
-        ax4.set_ylabel('$d_P (µm)$', fontsize=18)
-        leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
-        leg1.set_zorder(20)
-        ax3.set_xlim(dataframe_15min_mass.index[0], dataframe_15min_mass.index[len(dataframe_15min_mass.index) - 1])
-        ax3.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
-        ax3.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
-        ax3.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-
-        fig.text(0.08,0.81,'Wind (ms⁻¹)', fontsize=18, rotation=90)
-        fig.text(0.08,0.69,'Wind Dir. (º)', fontsize=18,rotation=90)
-        fig.text(0.08,0.59,'u* (ms⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.08,0.48,'z/L', fontsize=18,rotation=90)
-        fig.text(0.08,0.335,'Saltation flux (kgm⁻¹s⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.08,0.225,' Number conc. (# m⁻³)', fontsize=18,rotation=90)
-        fig.text(0.08,0.115,' Mass conc. (μgm⁻³)', fontsize=18,rotation=90)
-        fig.tight_layout()
-        fig.set_size_inches(21,29.7)
-        name ='/wind_speed_dir_u*_zeta_salt_dust.png'
-        fig.savefig(path_folder+name,bbox_inches='tight')
-
-
-    wind_friction_vel_z0_zeta_saltation_dust_conc(wspd_avg15min, sdir_avg15min, u_star_law, zeta_law, Q_avg15min,
-                                                      psd_dataframe_lower, psd_dataframe_lower_mass, diameters,
-                                                      'log_mean', '15min_avg', 2, True, False, path_folder)
-
-
-    def F_diff_salt_flux_F_Q_vs_u_star_Q(u_star_law,zeta_law,F_diffusive_mas,F_diffusive_n,Q_avg15min,sandblasting_eff,path_folder):
+    def plot_fig05(u_star_law,zeta_law,F_diffusive_mas,Q_avg15min,sandblasting_eff,path_folder):
         F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
-        F_diffusive_nb = copy.deepcopy(F_diffusive_n)
-        # We remove the diffusive_flux values in which total net diffusive flux in mass or number is negative
+        # We remove the diffusive_flux values in which total net diffusive flux in mass is negative
         F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
-        F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
         F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
-        F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
 
         fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,gridspec_kw={'hspace': 0.19})
         #We plot diffusive flux in microg/m²s versus u_star_law
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        a = np.array(
+            [[-6, -1, -0.5,-0.25, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08,0.25, 0.5, 1, 2]])
+        # defining the colormap
+        #colors_new_cmap = ["dimgray", "rosybrown", "lightcoral", "brown", "sienna", "bisque", "orange", "gold",
+        #                   "darkkhaki",
+        #                   "olivedrab", "aquamarine", "steelblue", "blue",
+        #                   "mediumpurple", "indigo", "violet", "magenta"]
+        #colors_new_cmap = ["lightcoral", "red", "maroon", "chocolate", "darkorange", "orange", "gold", "olive","yellowgreen",
+        #                   "chartreuse",
+        #                   "darkgreen",  "deepskyblue", "blue",
+        #                   "blueviolet", "fuchsia", "thistle"]
+        #b = []
+        #for i in colors_new_cmap:
+        #    b.append(mpl.colors.to_hex(i))
 
-        ax1.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc=ax1.scatter(u_star_law.u_star_law,F_diffusive_mass.Cn_mass,c=zeta_law.zeta_law,cmap='tab20b',norm=norm,s=15,alpha=0.7)
+        #cmap = mpl.colors.LinearSegmentedColormap.from_list(
+         #   'Custom cmap', b, len(a[0]) - 1)
+
+        # this is to change a color of a predefine colormap pallete
+        cmap = plt.cm.tab20b
+        # extracting all colors
+        cmaplist = [cmap(i) for i in range(len(a[0]) - 1)]
+        cmaplist[-1] = 'thistle'
+        cmap = mpl.colors.LinearSegmentedColormap.from_list('Custom cmap', cmaplist, len(a[0]) - 1)
+
+        norm = mpl.colors.BoundaryNorm(a[0], len(a[0])-1)
+        ax1.minorticks_on()
+        sc=ax1.scatter(u_star_law.u_star_law,F_diffusive_mass.Cn_mass,c=zeta_law.zeta_law,cmap=cmap,marker="*",s=21,norm=norm,alpha=1,edgecolors='none')
         ax1.set_xscale('log')
         ax1.set_yscale('log')
-        ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)',fontsize=15)
-        ax1.set_xlabel('u* (ms⁻¹)',fontsize=15)
-        ax1.set_ylim(8 * 10 ** (-4), 5 * 10 ** 3)
+        ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)',fontsize=17)
+        ax1.set_xlabel('u* (ms⁻¹)',fontsize=17)
+        ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
         ax1.set_xlim(0.01,1)
+        ax1.set_axisbelow(True)
+        ax1.yaxis.grid(which='major',color='black', linestyle='dashed')
+        ax1.xaxis.grid(which='minor',color='gray', linestyle='dashed')
 
         #We plot diffusive flux in microg/m²s versus u_star_law
-        ax2.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc=ax2.scatter(u_star_law.u_star_law,Q_avg15min.Q_santri4_bf,c=zeta_law.zeta_law,cmap='tab20b',norm=norm,s=15,alpha=0.7)
+        ax2.minorticks_on()
+        sc=ax2.scatter(u_star_law.u_star_law,Q_avg15min.Q_santri4_bf,c=zeta_law.zeta_law,cmap=cmap,marker="*",s=21,norm=norm,alpha=1,edgecolors='none')
         ax2.set_xscale('log')
         ax2.set_yscale('log')
-        ax2.set_ylabel('Saltation flux (kgm⁻¹s⁻¹)',fontsize=15)
-        ax2.set_xlabel('u* (ms⁻¹)',fontsize=15)
+        ax2.set_ylabel('Saltation flux (kgm⁻¹s⁻¹)',fontsize=17)
+        ax2.set_xlabel('u* (ms⁻¹)',fontsize=17)
         ax2.set_ylim(1 * 10 ** (-7), 10 ** 0)
         ax2.set_xlim(0.01,1)
+        ax2.set_axisbelow(True)
+        ax2.yaxis.grid(which='major',color='black', linestyle='dashed')
+        ax2.xaxis.grid(which='minor',color='gray', linestyle='dashed')
 
-        ax3.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
-                         s=15,alpha=0.7)
+
+        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=zeta_law.zeta_law, cmap=cmap,marker="*",s=21,norm=norm,alpha=1,edgecolors='none')
         ax3.set_xscale('log')
         ax3.set_yscale('log')
         ax3.set_ylim(10 ** (-8), 10 ** (-2))
         ax3.set_xlim(0.01,1)
-        ax3.set_ylabel('F/Q (m⁻¹)', fontsize=15)
-        ax3.set_xlabel('u* (ms⁻¹)', fontsize=15)
+        ax3.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+        ax3.set_xlabel('u* (ms⁻¹)', fontsize=17)
+        ax3.set_axisbelow(True)
+        ax3.yaxis.grid(which='major',color='black', linestyle='dashed')
+        ax3.xaxis.grid(which='minor',color='gray', linestyle='dashed')
+        ax3.minorticks_on()
 
-        ax4.grid()
-        sc = plt.scatter(Q_avg15min.Q_santri4_bf, sandblasting_eff , c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
-                         s=15,alpha=0.7)
+        sc = plt.scatter(Q_avg15min.Q_santri4_bf, sandblasting_eff , c=zeta_law.zeta_law, cmap=cmap,marker="*",s=21,norm=norm,alpha=1,edgecolors='none') #s=18 and alpha=0.2 //alpha=0.3 and marker='o'
         ax4.set_xscale('log')
         ax4.set_yscale('log')
         ax4.set_ylim(10 ** (-8), 10 ** (-2))
         ax4.set_xlim(10 ** (-7), 10 ** (0))
-        ax4.set_ylabel('F/Q (m⁻¹)', fontsize=15)
-        ax4.set_xlabel('Q(kgm⁻¹s⁻1)', fontsize=15)
-
+        ax4.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+        ax4.set_xlabel('Q (kgm⁻¹s⁻¹)', fontsize=17)
+        ax4.set_axisbelow(True)
+        ax4.yaxis.grid(which='major',color='black', linestyle='dashed')
+        ax4.xaxis.grid(which='minor',color='gray', linestyle='dashed')
+        ax4.minorticks_on()
 
         # Adding the colorbar
         cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
-        axcb = fig2.colorbar(sc,cax=cbaxes, orientation = 'horizontal')
-        axcb.mappable.set_clim(-6,2)
-        axcb.set_label('z/L', fontsize=16, labelpad=-40)
+        axcb = fig2.colorbar(sc,cax=cbaxes, ticks=a,orientation = 'horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.solids.set(alpha=1)
+        #axcb.mappable.set_clim(-6,2)
+        axcb.set_label('z/L', fontsize=17, labelpad=-44)
 
         fig2.tight_layout()
-        fig2.set_size_inches(12, 10)
-        name = '/diff_salt_sand_vs_fric_zeta.png'
-        fig2.savefig(path_folder + name, bbox_inches='tight')
+        fig2.set_size_inches(16, 12)
+        name = '/diff_salt_sand_vs_fric_zeta_from4thsept_02_19_new_colorbar_final.png'
+        fig2.savefig(path_folder + name, bbox_inches='tight',dpi=600)
 
         #plt.xlim(0.1,1)
         #x=np.arange(0.1,1,0.001)
@@ -1093,444 +1008,412 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
         #plt.plot(x,y4,label='F~5*10⁴u*⁴')
         #plt.plot(x1,y6,label='F~3*10³u*³')
         #plt.legend(fontsize=18)
+    if fig05==True:
+        plot_fig05(u_star_law,zeta_law,F_diffusive_mass,Q_avg15min,sandblasting_eff,path_folder)
 
-    F_diff_salt_flux_F_Q_vs_u_star_Q(u_star_law,zeta_law,F_diffusive_mass,F_diffusive_nb,Q_avg15min,sandblasting_eff,path_folder)
-
-
-
-    def F_diff_salt_flux_F_Q_vs_wind_Q(wspd_avg15min,F_diffusive_mas,F_diffusive_n,Q_avg15min,sandblasting_eff,path_folder):
-        F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
-        F_diffusive_nb = copy.deepcopy(F_diffusive_n)
-        # We remove the diffusive_flux values in which total net diffusive flux in mass or number is negative
-        F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
-        F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
-        F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
-        F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
-
-        fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,gridspec_kw={'hspace': 0.19,'wspace': 0.22})
-        #We plot diffusive flux in microg/m²s versus u_star_law
-
-        ax1.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc=ax1.scatter(wspd_avg15min.wspd02,F_diffusive_mass.Cn_mass,c=zeta_law.zeta_law,cmap='tab20b',norm=norm,s=15,alpha=0.7)
-        ax1.set_xscale('log')
-        ax1.set_yscale('log')
-        ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)',fontsize=15)
-        ax1.set_xlabel('Wind (ms⁻¹)',fontsize=15)
-        ax1.tick_params(axis='both', labelsize=15)
-        ax1.set_ylim(8 * 10 ** (-4), 5 * 10 ** 3)
-        ax1.set_xlim(0.2,11.5)
-
-        #We plot diffusive flux in microg/m²s versus u_star_law
-        ax2.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc=ax2.scatter(wspd_avg15min.wspd02,Q_avg15min.Q_santri4_bf,c=zeta_law.zeta_law,cmap='tab20b',norm=norm,s=15,alpha=0.7)
-        ax2.set_xscale('log')
+    def plot_extra(u_star_law, sandblasting_eff,Q_avg15min,F_diffusive_mass, zeta_law):
+        fig2, (ax2,ax3,ax1) = plt.subplots(nrows=3, ncols=1, sharex=True, sharey=False,
+                                                      gridspec_kw={'hspace': 0.28})
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        ax2.plot(Q_avg15min.Q_santri4_bf, color='lightgrey')
+        ax2.scatter(Q_avg15min.index, Q_avg15min.Q_santri4_bf,s=3, color='magenta',zorder=7)
+        sc=ax2.scatter(Q_avg15min.index, Q_avg15min.Q_santri4_bf, c=u_star_law.u_star_law, cmap='jet', s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax2.grid(b=True, which='major', color='k', linestyle='-')
+        ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax2.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax2.set_ylabel('u* (ms⁻¹)', fontsize=15)
         ax2.set_yscale('log')
-        ax2.set_ylabel('Saltation flux (kgm⁻¹s⁻¹)',fontsize=15)
-        ax2.tick_params(axis='both', labelsize=15)
-        ax2.set_xlabel('Wind (ms⁻¹)',fontsize=15)
-        ax2.set_ylim(1 * 10 ** (-7), 10 ** 0)
-        ax2.set_xlim(0.2,11.5)
-
-        ax3.grid()
-        a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04,0.06,0.08,0.5, 1, 2]])
-        norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0])-1)
-        sc = ax3.scatter(wspd_avg15min.wspd02, sandblasting_eff, c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
-                         s=15,alpha=0.7)
-        ax3.set_xscale('log')
-        ax3.set_yscale('log')
-        ax3.set_ylim(10 ** (-8), 10 ** (-2))
-        ax3.set_xlim(0.2,11.5)
-        ax3.set_ylabel('F/Q (m⁻¹)', fontsize=15)
-        ax3.set_xlabel('Wind (ms⁻¹)', fontsize=15)
-        ax3.tick_params(axis='both', labelsize=15)
-
-        ax4.grid()
-        sc = plt.scatter(Q_avg15min.Q_santri4_bf, sandblasting_eff , c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
-                         s=15,alpha=0.7)
-        ax4.set_xscale('log')
-        ax4.set_yscale('log')
-        ax4.set_ylim(10 ** (-8), 10 ** (-2))
-        ax4.set_xlim(10 ** (-7), 10 ** (0))
-        ax4.set_ylabel('F/Q (m⁻¹)', fontsize=15)
-        ax4.set_xlabel('Q(kgm⁻¹s⁻1)', fontsize=15)
-        ax4.tick_params(axis='both', labelsize=15)
-
+        ax2.xaxis.set_major_formatter(dateFmt)
+        ax2.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax2.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
         # Adding the colorbar
-        cbaxes = fig2.add_axes([0.15, 0.91, 0.72, 0.01])
-        axcb = fig2.colorbar(sc,cax=cbaxes, orientation = 'horizontal')
-        axcb.mappable.set_clim(-6,2)
-        axcb.set_label('z/L', fontsize=15, labelpad=-42)
-        axcb.ax.tick_params(labelsize=15)
+        cbaxes = fig2.add_axes([0.15, 0.904, 0.72, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.set_label('Q', fontsize=15, labelpad=-44)
 
+        ax3.plot(Q_avg15min.Q_santri4_bf, color='lightgrey')
+        ax3.scatter(Q_avg15min.index, Q_avg15min.Q_santri4_bf,s=5, color='lightgrey')
+        a = np.array(
+            [[-6, -1, -0.5,-0.25, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08,0.25, 0.5, 1, 2]])
+        # this is to change a color of a predefine colormap pallete
+        cmap = plt.cm.tab20b
+        # extracting all colors
+        cmaplist = [cmap(i) for i in range(len(a[0]) - 1)]
+        cmaplist[-1] = 'thistle'
+        cmap = mpl.colors.LinearSegmentedColormap.from_list('Custom cmap', cmaplist, len(a[0]) - 1)
+
+        norm = mpl.colors.BoundaryNorm(a[0], len(a[0])-1)
+        sc=ax3.scatter(Q_avg15min.index, Q_avg15min.Q_santri4_bf, c=zeta_law.zeta_law, cmap=cmap,norm=norm, s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax3.grid(b=True, which='major', color='k', linestyle='-')
+        ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax3.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax3.set_ylabel('Q', fontsize=15)
+        ax3.set_yscale('log')
+        ax3.xaxis.set_major_formatter(dateFmt)
+        ax3.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax3.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        # Adding the colorbar
+        cbaxes = fig2.add_axes([0.15, 0.627, 0.72, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes,ticks=a, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.set_label('z/L', fontsize=15, labelpad=-44)
+
+        ax1.plot(zeta_law.zeta_law, color='black')
+        ax1.scatter(zeta_law.index, zeta_law.zeta_law,s=5, color='black')
+        #sc=ax1.scatter(u_star_law.index, u_star_law.u_star_law, c=Q_avg15min.Q_santri4_bf, cmap='jet', norm=mpl.colors.LogNorm(),s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax1.grid(b=True, which='major', color='k', linestyle='-')
+        ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax1.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax1.set_ylabel('z/L', fontsize=15)
+        ax1.xaxis.set_major_formatter(dateFmt)
+        ax1.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax1.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
         fig2.tight_layout()
-        fig2.set_size_inches(12, 10)
-        name = '/diff_salt_sand_vs_wind_zeta.png'
-        fig2.savefig(path_folder + name, bbox_inches='tight')
-
-    F_diff_salt_flux_F_Q_vs_wind_Q(wspd_avg15min, F_diffusive_mass, F_diffusive_nb, Q_avg15min, sandblasting_eff,
-                                     path_folder)
-
-    fig=plt.figure()
-    plt.grid()
-    a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.5, 1, 2]])
-    norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0]) - 1)
-    sc=plt.scatter(u_star_law.u_star_law, wspd_avg15min.wspd02,c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
-                         s=15,alpha=0.7)
-    plt.ylabel('Wind 2m (m/s)',fontsize=16)
-    plt.xlabel('u* (m/s)', fontsize=16)
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.mappable.set_clim(-6, 2)
-    axcb.set_label('z/L', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
-
-    plt.figure()
-    plt.plot(wspd_avg15min.wspd02, label='Wind speed 2m')
-    plt.plot(u_star_law.u_star_law*10, label='Friction vel * 10')
-    plt.legend()
-    plt.ylabel('(m/s)')
-    dateFmt = md.DateFormatter('%d%b')
-    xlocator = md.DayLocator(interval=1)
-    hours = md.DayLocator(interval=2)  # mark every day at 00min
-    plt.grid(b=True, which='major', color='k', linestyle='-')
-    plt.grid(b=True, which='minor', color='grey', linestyle='--')
-    plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
-    plt.gca().xaxis.set_major_formatter(dateFmt)
-    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
-    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-
-    plt.figure()
-    plt.plot(zeta_law.zeta_law, label='z/L')
-    plt.legend()
-    plt.ylabel('z/L')
-    dateFmt = md.DateFormatter('%d%b')
-    xlocator = md.DayLocator(interval=1)
-    hours = md.DayLocator(interval=2)  # mark every day at 00min
-    plt.grid(b=True, which='major', color='k', linestyle='-')
-    plt.grid(b=True, which='minor', color='grey', linestyle='--')
-    plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
-    plt.gca().xaxis.set_major_formatter(dateFmt)
-    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
-    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-
-    def calculations_PM(psd_dataframe_lower,psd_dataframe_lower_mass):
-        # We calculate the total number particle concentrations
-        psd_dataframe_lower['Cn_0.2_1'] = psd_dataframe_lower.iloc[:, 0:22].sum(axis=1)
-        psd_dataframe_lower_mass['Cn_mass_0.2_1'] = psd_dataframe_lower_mass.iloc[:, 0:22].sum(axis=1)
-
-        psd_dataframe_lower['Cn_0.2_2.5'] = psd_dataframe_lower.iloc[:, 0:35].sum(axis=1)
-        psd_dataframe_lower_mass['Cn_mass_0.2_2.5'] = psd_dataframe_lower_mass.iloc[:, 0:35].sum(axis=1)
-
-        psd_dataframe_lower['Cn_0.2_10'] = psd_dataframe_lower.iloc[:, 0:54].sum(axis=1)
-        psd_dataframe_lower_mass['Cn_mass_0.2_10'] = psd_dataframe_lower_mass.iloc[:, 0:54].sum(axis=1)
-
-        psd_dataframe_lower['Ratio_2.5_1'] = psd_dataframe_lower['Cn_0.2_2.5'] / psd_dataframe_lower['Cn_0.2_1']
-        psd_dataframe_lower_mass['Ratio_2.5_1'] = psd_dataframe_lower_mass['Cn_mass_0.2_2.5'] / psd_dataframe_lower_mass[
-            'Cn_mass_0.2_1']
-
-        psd_dataframe_lower['Ratio_10_2.5'] = psd_dataframe_lower['Cn_0.2_10'] / psd_dataframe_lower['Cn_0.2_2.5']
-        psd_dataframe_lower_mass['Ratio_10_2.5'] = psd_dataframe_lower_mass['Cn_mass_0.2_10'] / psd_dataframe_lower_mass[
-            'Cn_mass_0.2_2.5']
-
-        psd_dataframe_lower['Ratio_tot_10'] = psd_dataframe_lower['Cn'] / psd_dataframe_lower['Cn_0.2_10']
-        psd_dataframe_lower_mass['Ratio_tot_10'] = psd_dataframe_lower_mass['Cn_mass'] / psd_dataframe_lower_mass[
-            'Cn_mass_0.2_10']
-        return psd_dataframe_lower, psd_dataframe_lower_mass
-
-    psd_dataframe_lower, psd_dataframe_lower_mass=calculations_PM(psd_dataframe_lower,psd_dataframe_lower_mass)
-    psd_dataframe_upper, psd_dataframe_upper_mass=calculations_PM(psd_dataframe_upper,psd_dataframe_upper_mass)
-    F_diffusive_nb, F_diffusive_mass = calculations_PM(F_diffusive_nb, F_diffusive_mass)
-
-    fig=plt.figure()
-    sc=plt.scatter(psd_dataframe_lower_mass.Cn_mass[u_star_law.u_star_law>0.2].index,sdir_avg15min.sdir02[u_star_law.u_star_law>0.2],c=psd_dataframe_lower_mass['Ratio_2.5_1'][u_star_law.u_star_law>0.2],cmap='tab20c', s=15,
-                     alpha=0.7,label='Lower Fidas')
-    plt.ylabel('Wind direction (º)', fontsize=15)
-    plt.grid()
-    plt.legend()
-    dateFmt = md.DateFormatter('%d%b')
-    xlocator = md.DayLocator(interval=1)
-    hours = md.DayLocator(interval=2)  # mark every day at 00min
-    plt.grid(b=True, which='major', color='k', linestyle='-')
-    plt.grid(b=True, which='minor', color='grey', linestyle='--')
-    plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
-    plt.gca().xaxis.set_major_formatter(dateFmt)
-    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
-    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+        fig2.set_size_inches(18, 12)
+        name = '/extra_fig_saltation_stability.png'
+        fig2.savefig(path_folder + name, bbox_inches='tight', dpi=600)
 
 
-    a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.5, 1, 2]])
-    norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0]) - 1)
-    fig=plt.figure()
-    sc=plt.scatter(psd_dataframe_upper_mass['Ratio_2.5_1'],sdir_avg15min.sdir02,c=zeta_law.zeta_law,cmap='tab20c',norm=norm, s=15,
-                     alpha=0.7,label='Upper Fidas')
-    plt.xlabel('Ratio PM2.5/PM1', fontsize=15)
-    plt.ylabel('Wind direction (º)', fontsize=15)
-    plt.grid()
-    plt.legend()
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('z/L', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+    def plot_fig04(u_star_law, sandblasting_eff,Q_avg15min,F_diffusive_mass):
+        fig2, (ax2,ax3,ax1) = plt.subplots(nrows=3, ncols=1, sharex=True, sharey=False,
+                                                      gridspec_kw={'hspace': 0.28})
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        ax2.plot(u_star_law.u_star_law, color='lightgrey')
+        ax2.scatter(u_star_law.index, u_star_law.u_star_law,s=5, color='lightgrey')
+        sc=ax2.scatter(u_star_law.index, u_star_law.u_star_law, c=sandblasting_eff[0], cmap='jet', norm=mpl.colors.LogNorm(),s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax2.grid(b=True, which='major', color='k', linestyle='-')
+        ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax2.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax2.set_ylabel('u* (ms⁻¹)', fontsize=15)
+        ax2.xaxis.set_major_formatter(dateFmt)
+        ax2.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax2.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        # Adding the colorbar
+        cbaxes = fig2.add_axes([0.15, 0.904, 0.72, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.set_label('F/Q (m⁻¹)', fontsize=15, labelpad=-44)
+
+        ax3.plot(u_star_law.u_star_law, color='lightgrey')
+        ax3.scatter(u_star_law.index, u_star_law.u_star_law,s=5, color='lightgrey')
+        sc=ax3.scatter(u_star_law.index, u_star_law.u_star_law, c=F_diffusive_mass.Cn_mass, cmap='jet', norm=mpl.colors.LogNorm(),s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax3.grid(b=True, which='major', color='k', linestyle='-')
+        ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax3.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax3.set_ylabel('u* (ms⁻¹)', fontsize=15)
+        ax3.xaxis.set_major_formatter(dateFmt)
+        ax3.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax3.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        # Adding the colorbar
+        cbaxes = fig2.add_axes([0.15, 0.627, 0.72, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.set_label('F (μgm⁻²s⁻¹)', fontsize=15, labelpad=-44)
+
+        ax1.plot(u_star_law.u_star_law, color='lightgrey')
+        ax1.scatter(u_star_law.index, u_star_law.u_star_law,s=5, color='lightgrey')
+        sc=ax1.scatter(u_star_law.index, u_star_law.u_star_law, c=Q_avg15min.Q_santri4_bf, cmap='jet', norm=mpl.colors.LogNorm(),s=5,zorder=10)
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.DayLocator(interval=1)
+        hours = md.DayLocator(interval=2)  # mark every day at 00min
+        ax1.grid(b=True, which='major', color='k', linestyle='-')
+        ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax1.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+        ax1.set_ylabel('u* (ms⁻¹)', fontsize=15)
+        ax1.xaxis.set_major_formatter(dateFmt)
+        ax1.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax1.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        # Adding the colorbar
+        cbaxes = fig2.add_axes([0.15, 0.35, 0.72, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.set_label('Q (kgm⁻¹s⁻¹)', fontsize=15, labelpad=-44)
+        fig2.tight_layout()
+        fig2.set_size_inches(18, 12)
+        name = '/u_star_F_Q_FQ.png'
+        fig2.savefig(path_folder + name, bbox_inches='tight', dpi=600)
+
+    if fig04==True:
+        plot_fig04(u_star_law, sandblasting_eff, Q_avg15min, F_diffusive_mass)
 
 
 
-    fig=plt.figure()
-    sc=plt.scatter(zeta_law.zeta_law,u_star_law.u_star_law,c=psd_dataframe_lower_mass['Ratio_2.5_1'],cmap='tab20c', s=15,
-                     alpha=0.7,label='Lower Fidas')
-    plt.xlabel('z/L', fontsize=15)
-    plt.ylabel('u* (ms⁻¹)', fontsize=15)
-    plt.grid()
-    plt.legend()
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+    def plot_fig02appendix(zeta_law, u_star_law, psd_dataframe_lower, psd_dataframe_lower_mass, psd_dataframe_upper,
+                             psd_dataframe_upper_mass, path_folder):
+
+        def calculations_PM(psd_dataframe_lowe,psd_dataframe_lower_mas):
+            # We calculate the total number particle concentrations
+            psd_dataframe_lower = copy.deepcopy(psd_dataframe_lowe)
+            psd_dataframe_lower_mass=copy.deepcopy(psd_dataframe_lower_mas)
+
+            #We want to remove the anthropogenic mode so we start in 0.42170microns to calculate the PM
+            psd_dataframe_lower['Cn_0.2_1'] = psd_dataframe_lower.iloc[:, 10:22].sum(axis=1)
+            psd_dataframe_lower_mass['Cn_mass_0.2_1'] = psd_dataframe_lower_mass.iloc[:, 10:22].sum(axis=1)
+
+            psd_dataframe_lower['Cn_0.2_2.5'] = psd_dataframe_lower.iloc[:, 10:35].sum(axis=1)
+            psd_dataframe_lower_mass['Cn_mass_0.2_2.5'] = psd_dataframe_lower_mass.iloc[:, 10:35].sum(axis=1)
+
+            psd_dataframe_lower['Cn_0.2_10'] = psd_dataframe_lower.iloc[:, 10:54].sum(axis=1)
+            psd_dataframe_lower_mass['Cn_mass_0.2_10'] = psd_dataframe_lower_mass.iloc[:, 10:54].sum(axis=1)
+
+            psd_dataframe_lower['Ratio_2.5_1'] = psd_dataframe_lower['Cn_0.2_2.5'] / psd_dataframe_lower['Cn_0.2_1']
+            psd_dataframe_lower_mass['Ratio_2.5_1'] = psd_dataframe_lower_mass['Cn_mass_0.2_2.5'] / psd_dataframe_lower_mass[
+                'Cn_mass_0.2_1']
+
+            psd_dataframe_lower['Ratio_10_2.5'] = psd_dataframe_lower['Cn_0.2_10'] / psd_dataframe_lower['Cn_0.2_2.5']
+            psd_dataframe_lower_mass['Ratio_10_2.5'] = psd_dataframe_lower_mass['Cn_mass_0.2_10'] / psd_dataframe_lower_mass[
+                'Cn_mass_0.2_2.5']
+
+            psd_dataframe_lower['Ratio_tot_10'] = psd_dataframe_lower['Cn'] / psd_dataframe_lower['Cn_0.2_10']
+            psd_dataframe_lower_mass['Ratio_tot_10'] = psd_dataframe_lower_mass['Cn_mass'] / psd_dataframe_lower_mass[
+                'Cn_mass_0.2_10']
+            return psd_dataframe_lower, psd_dataframe_lower_mass
+
+        psd_dataframe_lower, psd_dataframe_lower_mass=calculations_PM(psd_dataframe_lower,psd_dataframe_lower_mass)
+        psd_dataframe_upper, psd_dataframe_upper_mass=calculations_PM(psd_dataframe_upper,psd_dataframe_upper_mass)
+        #F_diffusive_nb, F_diffusive_mass = calculations_PM(F_diffusive_nb, F_diffusive_mass)
 
 
+        fig = plt.figure()
+        spec = plt.GridSpec(ncols=8, nrows=5, height_ratios=[1, 0.12, 0.35, 0.35, 0.35],
+                            width_ratios=[0.4, 0.4, 0.15, 0.4, 0.4, 0.15, 0.4, 0.4], wspace=0.01,
+                            hspace=0.1)  # 6 columns evenly divides both 2 & 3
+        all_axes = []
+        for i in range(40):
+            if i == 0:
+                ax1 = fig.add_subplot(spec[i, 0:2])  # row 0 with axes spanning 2 cols on evens
+                ax2 = fig.add_subplot(spec[i, 3:5])
+                ax3 = fig.add_subplot(spec[i, 6:8])
+            elif i == 17:
+                ax1 = fig.add_subplot(spec[2, 0:7])  # row 0 with axes spanning 2 cols on evens
+                ax2 = []
+                ax3 = []
+            elif i == 24:
+                ax1 = fig.add_subplot(spec[3, 0:7])  # row 0 with axes spanning 2 cols on evens
+                ax2 = []
+                ax3 = []
+            elif i == 31:
+                ax1 = fig.add_subplot(spec[4, 0:7])  # row 0 with axes spanning 2 cols on evens
+                ax2 = []
+                ax3 = []
+            else:
+                continue
+            all_axes = all_axes + [ax1] + [ax2] + [ax3]
 
-    fig=plt.figure()
-    sc=plt.scatter(u_star_law.u_star_law,zeta_law.zeta_law,c=psd_dataframe_lower_mass['Ratio_10_2.5'],cmap='tab20c', s=15,
-                     alpha=0.7,label='Lower Fidas')
-    plt.ylabel('z/L', fontsize=15)
-    plt.xlabel('u* (ms⁻¹)', fontsize=15)
-    plt.grid()
-    plt.legend()
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM10/PM2.5', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+            # Hide shared x-tick labels
 
-    fig=plt.figure()
-    sc=plt.scatter(u_star_law.u_star_law,zeta_law.zeta_law,c=psd_dataframe_lower_mass['Ratio_tot_10'],cmap='tab20c', s=15,
-                     alpha=0.7,label='Lower Fidas')
-    plt.ylabel('z/L', fontsize=15)
-    plt.xlabel('u* (ms⁻¹)', fontsize=15)
-    plt.grid()
-    plt.legend()
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PMtot/PM10', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+        plt.setp(all_axes[3].get_xticklabels(), visible=False)
+        plt.setp(all_axes[6].get_xticklabels(), visible=False)
+        a = np.linspace(2.5, 22.5, 11)
+        colors_new_cmap = ["salmon", "red", "maroon", "orange", "yellow",
+                           "chartreuse", "deepskyblue",
+                           "blueviolet", "fuchsia", "thistle"]
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
 
-    fig = plt.figure()
-    sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_tot_10'],
-                     s=15,
-                     alpha=0.7, label='PMtot/PM10')
-    sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_10_2.5'],
-                     s=15,
-                     alpha=0.7, label='PM10/PM2.5')
-    sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_2.5_1'],
-                     s=15,
-                     alpha=0.7, label='PM2.5/PM1')
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
 
-    plt.ylabel('Ratio PM', fontsize=15)
-    plt.xlabel('u* (ms⁻¹)', fontsize=15)
-    plt.grid()
-    plt.legend()
+        norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
 
-    fig = plt.figure()
-    plt.grid()
-    sc = plt.scatter(Q_avg15min.Q_santri4_bf, F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_2.5_1'],cmap='tab20c', s=15,
-                     alpha=0.7)
-    plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
-    plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
-    plt.yscale('log')
-    plt.xlabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=15)
-    plt.xscale('log')
-    plt.xlim(1 * 10 ** (-7), 10 ** 0)
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+        ax1 = all_axes[0]
+        ax1.set_axisbelow(True)
+        ax1.yaxis.grid(color='gray', linestyle='dashed')
+        ax1.xaxis.grid(color='gray', linestyle='dashed')
+        ax1.minorticks_on()
+        sc = ax1.scatter(zeta_law.zeta_law, u_star_law.u_star_law, c=psd_dataframe_lower_mass['Ratio_2.5_1'], cmap=cmap,
+                         norm=norm, s=10,
+                         alpha=0.25, label='Lower Fidas')
+        ax1.set_xlabel('z/L', fontsize=18)
+        ax1.set_ylabel('u* (ms⁻¹)', fontsize=18)
+        leg = ax1.legend(fontsize=20, handlelength=0, handletextpad=0, fancybox=False, frameon=True)
+        for item in leg.legendHandles:
+            item.set_visible(False)
+        ax1.tick_params(axis='both', labelsize=18)
+        cbaxes = fig.add_axes([0.127, 0.91, 0.22, 0.01])
+        axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal', ticks=a)
+        axcb.solids.set(alpha=1)
+        axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-44)
+        axcb.ax.tick_params(labelsize=12)
 
+        ax2 = all_axes[1]
+        ax2.set_axisbelow(True)
+        ax2.yaxis.grid(color='gray', linestyle='dashed')
+        ax2.xaxis.grid(color='gray', linestyle='dashed')
+        ax2.minorticks_on()
+        sc = ax2.scatter(zeta_law.zeta_law, u_star_law.u_star_law, c=psd_dataframe_lower_mass['Ratio_10_2.5'], cmap=cmap,
+                         norm=norm, s=10,
+                         alpha=0.25, label='Lower Fidas')
+        ax2.set_xlabel('z/L', fontsize=18)
+        ax2.set_ylabel('u* (ms⁻¹)', fontsize=18)
+        leg = ax2.legend(fontsize=20, handlelength=0, handletextpad=0, fancybox=False, frameon=True)
+        for item in leg.legendHandles:
+            item.set_visible(False)
+        ax2.tick_params(axis='both', labelsize=18)
+        cbaxes = fig.add_axes([0.401, 0.91, 0.22, 0.01])
+        axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal', ticks=a)
+        axcb.solids.set(alpha=1)
+        axcb.set_label('Ratio PM10/PM2.5', fontsize=15, labelpad=-44)
+        axcb.ax.tick_params(labelsize=12)
 
-    fig = plt.figure()
-    plt.grid()
-    sc = plt.scatter(Q_avg15min.Q_santri4_bf, F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_10_2.5'],cmap='tab20c', s=15,
-                     alpha=0.7)
-    plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
-    plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
-    plt.yscale('log')
-    plt.xlabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=15)
-    plt.xscale('log')
-    plt.xlim(1 * 10 ** (-7), 10 ** 0)
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM10/PM2.5', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+        a = np.linspace(1, 4, 7)
+        colors_new_cmap = ["maroon", "orange",
+                           "chartreuse", "deepskyblue",
+                           "blueviolet", "fuchsia"]
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
 
-    fig = plt.figure()
-    plt.grid()
-    sc = plt.scatter(u_star_law.u_star_law,F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_2.5_1'],cmap='tab20c', s=15,
-                     alpha=0.7)
-    plt.xscale('log')
-    plt.yscale('log')
-    plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
-    plt.xlabel('u* (ms⁻¹)', fontsize=15)
-    plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
-    plt.xlim(0.01, 1)
-    cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
-    axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
-    axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
-    axcb.ax.tick_params(labelsize=15)
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
 
+        norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+        ax3 = all_axes[2]
+        ax3.set_axisbelow(True)
+        ax3.yaxis.grid(color='gray', linestyle='dashed')
+        ax3.xaxis.grid(color='gray', linestyle='dashed')
+        ax3.minorticks_on()
+        sc = ax3.scatter(zeta_law.zeta_law, u_star_law.u_star_law, c=psd_dataframe_lower_mass['Ratio_tot_10'], cmap=cmap,
+                         norm=norm, s=10,
+                         alpha=0.25, label='Lower Fidas')
+        ax3.set_xlabel('z/L', fontsize=18)
+        ax3.set_ylabel('u* (ms⁻¹)', fontsize=18)
+        leg = ax3.legend(fontsize=20, handlelength=0, handletextpad=0, fancybox=False, frameon=True)
+        for item in leg.legendHandles:
+            item.set_visible(False)
+        ax3.tick_params(axis='both', labelsize=18)
+        cbaxes = fig.add_axes([0.675, 0.91, 0.22, 0.01])
+        axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal', ticks=a)
+        axcb.set_label('Ratio PMtot/PM10', fontsize=15, labelpad=-44)
+        axcb.solids.set(alpha=1)
+        axcb.ax.tick_params(labelsize=12)
 
-    # We remove the psd values in which we do not have a value of diffusive flux
-    #psd_dataframe_lower.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-    #psd_dataframe_lower_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+        ax4 = all_axes[3]
+        ax4.plot(psd_dataframe_lower_mass['Ratio_2.5_1'], color='orange', label='Lower Fidas')
+        ax4.plot(psd_dataframe_upper_mass['Ratio_2.5_1'], color='black', label='Upper Fidas')
+        ax4.tick_params(axis='both', labelsize=18)
+        hours = md.DayLocator(interval=1)  # mark every day at 00min
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.HourLocator(byhour=[12])  # Limits the datetimes to those whose hours are equal to 12
+        ax4.minorticks_on()
+        ax4.set_ylim(2.5, 22)
+        ax4.grid(b=True, which='major', color='k', linestyle='-')
+        ax4.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax4.set_xlim(psd_dataframe_lower.index[0], psd_dataframe_lower.index[len(psd_dataframe_lower.index) - 1])
+        ax4.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax4.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        ax4.legend(framealpha=0.3,frameon=True, fontsize=20, markerscale=14, ncol=2)
+        for index_lines in u_star_law[u_star_law.colors.notnull()].index:
+            ax4.axvline(x=index_lines, color=u_star_law.loc[index_lines].colors, alpha=0.1)
 
-    #psd_dataframe_upper.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-    #psd_dataframe_upper_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+        ax5 = all_axes[6]
+        ax5.plot(psd_dataframe_lower_mass['Ratio_10_2.5'], color='orange', label='Lower Fidas')
+        ax5.plot(psd_dataframe_upper_mass['Ratio_10_2.5'], color='black', label='Upper Fidas')
+        ax5.tick_params(axis='both', labelsize=18)
+        hours = md.DayLocator(interval=1)  # mark every day at 00min
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.HourLocator(byhour=[12])  # Limits the datetimes to those whose hours are equal to 12
+        ax5.minorticks_on()
+        ax5.set_ylim(2.5, 22)
+        ax5.grid(b=True, which='major', color='k', linestyle='-')
+        ax5.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax5.set_xlim(psd_dataframe_lower.index[0], psd_dataframe_lower.index[len(psd_dataframe_lower.index) - 1])
+        ax5.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax5.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        ax5.legend(framealpha=0.3,frameon=True, fontsize=20, markerscale=14, ncol=2)
+        for index_lines in u_star_law[u_star_law.colors.notnull()].index:
+            ax5.axvline(x=index_lines, color=u_star_law.loc[index_lines].colors, alpha=0.1)
 
-    dlogd = [(math.log(diameters.diam_max.iloc[idx] * pow(10, -6)) - math.log(diameters.diam_min.iloc[idx] * pow(10, -6))) for idx in range(len(diameters))]
+        ax6 = all_axes[9]
+        ax6.plot(psd_dataframe_lower_mass['Ratio_tot_10'], color='orange', label='Lower Fidas')
+        ax6.plot(psd_dataframe_upper_mass['Ratio_tot_10'], color='black', label='Upper Fidas')
+        ax6.tick_params(axis='both', labelsize=18)
+        hours = md.DayLocator(interval=1)  # mark every day at 00min
+        dateFmt = md.DateFormatter('%d%b')
+        xlocator = md.HourLocator(byhour=[12])  # Limits the datetimes to those whose hours are equal to 12
+        ax6.minorticks_on()
+        ax6.grid(b=True, which='major', color='k', linestyle='-')
+        ax6.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax6.set_xlim(psd_dataframe_lower.index[0], psd_dataframe_lower.index[len(psd_dataframe_lower.index) - 1])
+        ax6.xaxis.set_major_formatter(dateFmt)
+        ax6.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax6.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        ax6.legend(loc='upper left',framealpha=0.3,frameon=True, fontsize=20, markerscale=14, ncol=2)
+        ax6.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+        ax6.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+        ax6.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+        ax6.set_ylim(1, 4.1)
+        for index, label in enumerate(ax6.xaxis.get_ticklabels()):
+            if index % 2 != 0:
+                label.set_visible(False)
+        for index_lines in u_star_law[u_star_law.colors.notnull()].index:
+            ax6.axvline(x=index_lines, color=u_star_law.loc[index_lines].colors, alpha=0.1)
 
-    #We create new sectors of wind direction only two directions
-    limits_sectors = [((sdir_avg15min.sdir02 >= 330) & (sdir_avg15min.sdir02 <= 360))|
-                      ((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 150)),
-                                 ((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 330))]
-    limits_sectors_labels=['((sdir_avg15min.sdir02 >= 330) & (sdir_avg15min.sdir02 <= 360))|((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 150))',
-                      '((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 330))']
+        a = np.linspace(0, 0.45, 10)
+        colors_new_cmap = ["purple", "blue", "cyan", "green", "yellow", "orange", "red", "brown", "grey"]
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
 
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
 
-    #We create intervals of friction velocity
-    u_star_law['intervals'] = pd.cut(u_star_law.u_star_law,
-                                     bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 1]).astype(str)
+        norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+        cbaxes = fig.add_axes([0.80, 0.11, 0.01, 0.38])
+        cb1 = mpl.colorbar.ColorbarBase(cbaxes, cmap=cmap, norm=norm, orientation='vertical', ticks=a)
 
-    def timestamps_friction_vel_intervals(u_star_law):
-        index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
-        index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
-        index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
-        index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
-        index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
-        index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
-        index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
-        index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
-        index_040_1 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 1.0]')[0], 0].index
+        fig.text(0.08, 0.119, 'PMtot/PM10', fontsize=16, rotation=90)
+        fig.text(0.08, 0.243, 'PM10/PM2.5', fontsize=16, rotation=90)
+        fig.text(0.08, 0.376, 'PM2.5/PM1', fontsize=16, rotation=90)
+        fig.text(0.86, 0.25, 'u* (m/s)', fontsize=16, rotation=270)
+        fig.tight_layout()
+        fig.set_size_inches(20, 12)
+        name = '/RatiosPM_starting042_u_star_z_L.png'
+        fig.savefig(path_folder + name, bbox_inches='tight', dpi=600)
 
-        # We join in a list of list all the timesteps
-        indexes_timestamps = []
-        indexes_timestamps.append([index_0_005])
-        indexes_timestamps.append([index_005_01])
-        indexes_timestamps.append([index_01_015])
-        indexes_timestamps.append([index_015_02])
-        indexes_timestamps.append([index_020_025])
-        indexes_timestamps.append([index_025_030])
-        indexes_timestamps.append([index_030_035])
-        indexes_timestamps.append([index_035_040])
-        indexes_timestamps.append([index_040_1])
-        return indexes_timestamps
+    if fig02appendix==True:
+        plot_fig02appendix(zeta_law, u_star_law, psd_dataframe_lower, psd_dataframe_lower_mass, psd_dataframe_upper,
+                         psd_dataframe_upper_mass, path_folder)
 
-    indexes_timestamps=timestamps_friction_vel_intervals(u_star_law)
 
     #There are some strange values of the PSD on 3rd September we remove them
-    psd_dataframe_lower.loc['2019-09-03 16:45:00']=np.nan
-    psd_dataframe_upper.loc['2019-09-03 16:45:00']=np.nan
-    F_diffusive_nb.loc['2019-09-03 16:45:00']=np.nan
-    psd_dataframe_lower_mass.loc['2019-09-03 16:45:00']=np.nan
-    psd_dataframe_upper_mass.loc['2019-09-03 16:45:00']=np.nan
-    F_diffusive_mass.loc['2019-09-03 16:45:00'] = np.nan
-    psd_dataframe_lower.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
-    psd_dataframe_upper.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
-    F_diffusive_nb.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
-    psd_dataframe_lower_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
-    psd_dataframe_upper_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
-    F_diffusive_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #psd_dataframe_lower.loc['2019-09-03 16:45:00']=np.nan
+    #psd_dataframe_upper.loc['2019-09-03 16:45:00']=np.nan
+    #F_diffusive_nb.loc['2019-09-03 16:45:00']=np.nan
+    #psd_dataframe_lower_mass.loc['2019-09-03 16:45:00']=np.nan
+    #psd_dataframe_upper_mass.loc['2019-09-03 16:45:00']=np.nan
+    #F_diffusive_mass.loc['2019-09-03 16:45:00'] = np.nan
+    #psd_dataframe_lower.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #psd_dataframe_upper.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #F_diffusive_nb.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #psd_dataframe_lower_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #psd_dataframe_upper_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
+    #F_diffusive_mass.loc['2019-09-03 18:00:00':'2019-09-03 19:15:00'] = np.nan
 
-    lower_limit_PSD_bin=3
-    upper_limit_PSD_bin=18
+    plt.rc('ytick', labelsize=20)
+    plt.rc('xtick', labelsize=20)
 
-    #Lower fidas per wind direction
-    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd, psd_dataframe_lower_wd_dlogd_norm, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd, psd_dataframe_lower_mass_wd_dlogd_norm=psd_classified_per_wd(psd_dataframe_lower,psd_dataframe_lower_mass,sdir_avg15min,limits_sectors,dlogd,'','',only_normalization=True,last_col=True,lower_limit_PSD=False,upper_limit_PSD=False)
-    #We remove the finner mode to normalize the PSD
-    #if aggreg_int==False lower_limit_bin=10 and upper_limit_bin=54 there will be 62 intervals
-    #if aggreg_int=True and nb_group_int=2 lower_limit_bin=5 and upper_limit_bin=27 there will be 31 intervals
-    #if aggreg_int=True and nb_group_int=3 lower_limit_bin=3 and upper_limit_bin=18 there will be 20 intervals
-
-    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd_lim, psd_dataframe_lower_wd_dlogd_norm_lim, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd_lim, psd_dataframe_lower_mass_wd_dlogd_norm_lim=psd_classified_per_wd(psd_dataframe_lower,psd_dataframe_lower_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,'',only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-
-    #We remove the finner mode and cut in 10 microns to normalize the PSD
-    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd_lim2, psd_dataframe_lower_wd_dlogd_norm_lim2, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd_lim2, psd_dataframe_lower_mass_wd_dlogd_norm_lim2=psd_classified_per_wd(psd_dataframe_lower,psd_dataframe_lower_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=True)
-
-    #Lower fidas per wind direction and per u_star
-    #First we separate data according to wind direction and u_star
-    psd_dataframe_lower_wd_u_star, psd_dataframe_lower_mass_wd_u_star=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_lower_wd,psd_dataframe_lower_mass_wd,indexes_timestamps,limits_sectors)
-    #Mean PSD per wind direction and per u_star
-    #Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
-    psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
-    psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_mass_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
-
-    #Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
-    psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_lower_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
-    psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
-        psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps, upper_limit_PSD=True)
-
-
-    #Upper fidas per wind direction
-    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd, psd_dataframe_upper_wd_dlogd_norm, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd, psd_dataframe_upper_mass_wd_dlogd_norm=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,'','',only_normalization=True,last_col=True,lower_limit_PSD=False,upper_limit_PSD=False)
-    #We remove the finner mode to normalize the PSD
-    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd_lim, psd_dataframe_upper_wd_dlogd_norm_lim, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd_lim, psd_dataframe_upper_mass_wd_dlogd_norm_lim=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,'',only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-
-    #We remove the finner mode and cut in 10 microns to normalize the PSD
-    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd_lim2, psd_dataframe_upper_wd_dlogd_norm_lim2, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd_lim2, psd_dataframe_upper_mass_wd_dlogd_norm_lim2=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=True)
-
-    #Upper fidas per wind direction and per u_star
-    #First we separate data according to wind direction and u_star
-    psd_dataframe_upper_wd_u_star, psd_dataframe_upper_mass_wd_u_star=psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_upper_wd,psd_dataframe_upper_mass_wd,indexes_timestamps,limits_sectors)
-    #Mean PSD per wind direction and per u_star
-    #Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
-    psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
-    psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
-
-    #Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
-    psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
-    psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
-
-
-
-    # Diffusive flux per wind direction
-    F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd, F_diffusive_nb_wd_dlogd_norm, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd, F_diffusive_mass_wd_dlogd_norm = psd_classified_per_wd(F_diffusive_nb, F_diffusive_mass, sdir_avg15min, limits_sectors, dlogd, '','', only_normalization=True,last_col=True,lower_limit_PSD=False,upper_limit_PSD=False)
-    #We remove the finner mode to normalize the PSD
-    F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd_lim, F_diffusive_nb_wd_dlogd_norm_lim, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd_lim, F_diffusive_mass_wd_dlogd_norm_lim=psd_classified_per_wd(F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,'',only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-
-    # We remove the finner mode and cut in 10 microns to normalize the PSD
-    F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd_lim, F_diffusive_nb_wd_dlogd_norm_lim, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd_lim, F_diffusive_mass_wd_dlogd_norm_lim=psd_classified_per_wd(F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=True)
-
-
-    ######## F_diffusive per wind direction and per u_star ###########
-    #First we separate data according to wind direction and u_star
-    F_diffusive_nb_wd_u_star, F_diffusive_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(F_diffusive_nb_wd, F_diffusive_mass_wd, indexes_timestamps, limits_sectors)
-
-    # F_diffusive_dlogd per wind direction and per u_star
-    F_diffusive_nb_wd_u_star_dlogd, F_diffusive_mass_wd_u_star_dlogd = psd_per_wind_direction_per_u_star_or_zeta(
-        F_diffusive_nb_wd_dlogd, F_diffusive_mass_wd_dlogd, indexes_timestamps, limits_sectors)
-
-    # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
-    F_diffusive_nb_wd_u_star_avg_dlogd_all, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_all = flux_wd_u_star_or_zeta_avg(
-        F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'all', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-    F_diffusive_mass_wd_u_star_avg_dlogd_all, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all = flux_wd_u_star_or_zeta_avg(
-        F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'all', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-
-    # We calculate the mean PSD of diffusive flux per wd and u_star only taking into account positive values in each bin
-    F_diffusive_nb_wd_u_star_avg_dlogd_pos, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_nb_wd_u_star_avg_dlogd_pos,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_pos = flux_wd_u_star_or_zeta_avg(
-        F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'positive', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-    F_diffusive_mass_wd_u_star_avg_dlogd_pos, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_pos = flux_wd_u_star_or_zeta_avg(
-        F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'positive', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
-
-
-    labels_intervals=np.sort(u_star_law.intervals.unique())
-    labels_intervals=labels_intervals[0:-1]
-
-
-    def plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm(title, lab_var_top,lab_var_bottom, psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,
-                                                                psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters, labels_u_star_intervals, type_mean_diam,
+    def plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm(title, lab_var_top,lab_var_bottom, psd_dataframe_lower_wd_u_star_avg_dlog,se_psd_dataframe_lower_wd_u_star_avg_dlog,
+                                                                psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters, u_star_law, type_mean_diam,
                                                                 path_folder, name):
         #title can be 'Upper fidas', 'Lower fidas' or 'Diffusive flux'
         #type_mean_diam=='mean' or type_mean_diam=='log_mean'
@@ -1541,75 +1424,102 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
 
         # lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
 
+        psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(psd_dataframe_lower_wd_u_star_avg_dlog)
+        se_psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_dataframe_lower_wd_u_star_avg_dlog)
+
+        if lower_limit_PSD_bin == 10:
+            t = 3
+        elif (lower_limit_PSD_bin == 5):
+            t = 2
+        elif (lower_limit_PSD_bin == 3) or (lower_limit_PSD_bin == 2):
+            t = 1
+
+        if lab_var_top == 'dN/dlogd (# m⁻²s⁻¹)' or lab_var_top == 'dM/dlogd (μgm⁻²s⁻¹)':
+            for s in range(len(psd_dataframe_lower_wd_u_star_avg_dlogd)):
+                psd_dataframe_lower_wd_u_star_avg_dlogd[s].iloc[:,0:t]=np.nan
+                se_psd_dataframe_lower_wd_u_star_avg_dlogd[s].iloc[:,0:t]=np.nan
+
+        if title=='Lower fidas' or title=='Upper fidas':
+            labels_u_star_intervals = np.sort(u_star_law.intervals.unique())
+            labels_u_star_intervals = labels_u_star_intervals[0:-1]
+        else:
+            # For Diffusive flux we only plot from friction vel >0.2m/s
+            labels_u_star_intervals = ['(0.2, 0.25]', '(0.25, 0.3]', '(0.3, 0.35]', '(0.35, 0.4]', '(0.4, 0.6]']
+
         if lab_var_top == 'dN/dlogd (# m⁻³)':
-            y_top0 = 0.46
-            y_bottom0 = 0.33
-            y_top1 = 0.28
-            y_bottom1 = 0.21
-            x_left0 = 0.28
-            x_right0 = 0.47
-            x_left1 = 0.704
-            x_right1 = 0.894
+            #y_top0 = 0.46
+            y_top0 = 0.464
+            y_bottom0 = 0.31
+            #y_bottom0 = 0.33
+            x_left0 = 0.295
+            x_right0 = 0.474
+            x_left1 = 0.718
+            x_right1 = 0.897
             ymin_top = 10 ** 4
             ymax_top = 6 * 10 ** 8
             colors_lab = ['purple', 'blue', 'cyan', 'green', 'yellow', 'orange', 'red', 'brown', 'grey']
 
         elif lab_var_top == 'dN/dlogd (# m⁻²s⁻¹)':
             y_top0 = 0.464
-            y_bottom0 = 0.30
-            y_top1 = 0.28
-            y_bottom1 = 0.21
-            x_left0 = 0.31
-            x_right0 = 0.47
-            x_left1 = 0.734
-            x_right1 = 0.894
-            ymin_top = 10 ** 2
+            #y_bottom0 = 0.30
+            y_bottom0 = 0.31
+            x_left0 = 0.295
+            x_right0 = 0.474
+            x_left1 = 0.718
+            x_right1 = 0.897
+            ymin_top = 10 ** 4
             ymax_top = 6 * 10 ** 7
             colors_lab = ['yellow', 'orange', 'red', 'brown', 'grey']
+
 
         elif lab_var_top == 'dM/dlogd (μgm⁻³)':
             y_top0 = 0.464
             y_bottom0 = 0.26
-            y_top1 = 0.28
-            y_bottom1 = 0.196
             x_left0 = 0.16
             x_right0 = 0.35
             x_left1 = 0.584
             x_right1 = 0.774
-            ymin_top = 1 * 10 ** (-2)
+            ymin_top = 1 * 10 ** (-1)
             ymax_top = 5 * 10 ** (4)
             colors_lab = ['purple', 'blue', 'cyan', 'green', 'yellow', 'orange', 'red', 'brown', 'grey']
 
         elif lab_var_top == 'dM/dlogd (μgm⁻²s⁻¹)':
             y_top0 = 0.464
-            y_bottom0 = 0.340
-            y_top1 = 0.28
-            y_bottom1 = 0.196
+            y_bottom0 = 0.26
             x_left0 = 0.16
-            x_right0 = 0.34
+            x_right0 = 0.35
             x_left1 = 0.584
-            x_right1 = 0.764
-            ymin_top = 10 ** (-4)
+            x_right1 = 0.774
+
+            #y_top0 = 0.464
+            #y_bottom0 = 0.340
+            #y_top1 = 0.28
+            #y_bottom1 = 0.196
+            #x_left0 = 0.16
+            #x_right0 = 0.34
+            #x_left1 = 0.584
+            #x_right1 = 0.764
+            ymin_top = 10 ** (-3)
             ymax_top = 5*10 ** (3)
             colors_lab = ['yellow', 'orange', 'red', 'brown', 'grey']
 
         if lab_var_bottom == 'Norm. dN/dlogd':
             if title == 'Upper fidas' or title == 'Lower fidas':
-                ymin_bottom = 1 * 10 ** (-3)
+                ymin_bottom = 8 * 10 ** (-4)
                 ymax_bottom = 0.85
             if title == 'Diffusive flux':
-                ymin_bottom = 3 * 10 ** (-4)
-                ymax_bottom = 0.8
+                ymin_bottom = 8 * 10 ** (-4)
+                ymax_bottom = 0.85
         elif lab_var_bottom == 'Norm. dM/dlogd':
             if (title == 'Upper fidas' or title == 'Lower fidas') and (upper_limit_PSD_bin==27):
-                ymin_bottom = 1 * 10 ** (-3)
-                ymax_bottom = 1.2
+                ymin_bottom = 6 * 10 ** (-4)
+                ymax_bottom = 1.05 #0.75
             elif title == 'Upper fidas' or title == 'Lower fidas':
-                ymin_bottom = 1 * 10 ** (-3)
-                ymax_bottom = 0.75
+                ymin_bottom = 6 * 10 ** (-4)
+                ymax_bottom = 1.05
             if title == 'Diffusive flux':
-                ymin_bottom = 4 * 10 ** (-4)
-                ymax_bottom = 1
+                ymin_bottom = 6 * 10 ** (-4)
+                ymax_bottom = 1.05
 
         if type_mean_diam == 'log_mean':
             diameters.diam_mean = mean_log_diam
@@ -1646,7 +1556,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                     if j==0 or j==1 or j==2 or j==3:
                         continue
                     else:
-                        ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j,:], '.-', markersize=4, color=colors_lab[j-4])
+                        ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j,:], '.-', markersize=7, color=colors_lab[j-4])
                         ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
                                          se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
                                          psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] +
@@ -1655,7 +1565,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
 
                 if title == 'Upper fidas' or title =='Lower fidas':
                     ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], '.-',
-                             markersize=4, color=colors_lab[j])
+                             markersize=7, color=colors_lab[j])
                     ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
 
             labs_int=[]
@@ -1667,30 +1577,24 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                     labs_int.append(labels_u_star_intervals[s] + ' , ' + str(
                         nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[s, 0]))
 
-            if lower_limit_PSD_bin==10:
-                t=3
-            elif (lower_limit_PSD_bin == 5):
-                t=2
-            elif (lower_limit_PSD_bin == 3):
-                t = 1
 
             ax1.axvline(x=mean_log_diam[t], color='darkred',linestyle='dashed',linewidth=4)
             ax1.axvline(x=mean_log_diam[lower_limit_PSD_bin], color='darkblue', linestyle='dashed', linewidth=4)
-            ax1.set_ylabel(lab_var_top, fontsize=20)
+            ax1.set_ylabel(lab_var_top, fontsize=22)
             ax1.set_ylim(ymin_top, ymax_top)
-            ax1.set_xlim(0.18, 18)
-            plt.rc('ytick', labelsize=18)
-            plt.rc('xtick', labelsize=18)
+            ax1.set_xlim(0.18, 19.2)
+            plt.rc('ytick', labelsize=20)
+            plt.rc('xtick', labelsize=20)
             ax1.grid(b=True, which='major', color='k', linestyle='-')
             ax1.grid(b=True, which='minor', color='grey', linestyle='--')
             ax1.yaxis.set_minor_locator(AutoMinorLocator())
             ax1.set_xscale('log')
             ax1.set_yscale('log')
             #ax1.title.set_text(titles_subplots[i])
-            ax1.set_title(titles_subplots[i],fontsize=20)
-            ax1.set_xlabel('Mean diameter', fontsize=20)
-            ax1.legend(labs_int, title='Friction velocity (m/s), nb samples',title_fontsize=16,framealpha=1, frameon=True, fontsize=16, markerscale=4,
-                           handletextpad=0.1,loc='best', ncol=2)
+            ax1.set_title(titles_subplots[i],fontsize=22)
+            ax1.set_xlabel('Mean diameter (µm)', fontsize=22)
+            ax1.legend(labs_int, title='Friction velocity (ms⁻¹), nb samples',title_fontsize=16,framealpha=1, frameon=True, fontsize=18, markerscale=1,
+                           handletextpad=0.1,columnspacing=0.7,loc='best', ncol=2)
 
         # Bottom subplots
         for i in range(2,4):
@@ -1700,7 +1604,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                     if j==0 or j==1 or j==2 or j==3:
                         continue
                     else:
-                        ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j,:], '.-', markersize=4, color=colors_lab[j-4])
+                        ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j,:], '.-', markersize=7, color=colors_lab[j-4])
                         ax1.fill_between(diameters.diam_mean,
                                          psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
                                          se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
@@ -1710,7 +1614,7 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
 
                 if title == 'Upper fidas' or title =='Lower fidas':
                     ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], '.-',
-                             markersize=4, color=colors_lab[j])
+                             markersize=7, color=colors_lab[j])
                     ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
 
             labs_int=[]
@@ -1721,19 +1625,19 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                 else:
                     labs_int.append(labels_u_star_intervals[s] + ' , ' + str(
                         nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd[i-2].iloc[s, 0]))
-            ax1.set_ylabel(lab_var_bottom, fontsize=20)
+            ax1.set_ylabel(lab_var_bottom, fontsize=22)
             ax1.set_ylim(ymin_bottom, ymax_bottom)
-            ax1.set_xlim(0.18, 18)
-            plt.rc('ytick', labelsize=18)
-            plt.rc('xtick', labelsize=18)
+            ax1.set_xlim(0.18, 19.2)
+            plt.rc('ytick', labelsize=20)
+            plt.rc('xtick', labelsize=20)
             ax1.grid(b=True, which='major', color='k', linestyle='-')
             ax1.grid(b=True, which='minor', color='grey', linestyle='--')
             ax1.yaxis.set_minor_locator(AutoMinorLocator())
             ax1.set_xscale('log')
             #ax1.set_yscale('log')
-            ax1.set_title(titles_subplots[i-2], fontsize=20)
+            ax1.set_title(titles_subplots[i-2], fontsize=22)
 
-            ax1.set_xlabel('Mean diameter', fontsize=20)
+            ax1.set_xlabel('Mean diameter (µm)', fontsize=22)
             #ax1.legend(labs_int, title='Friction velocity (m/s), nb samples',title_fontsize=16,framealpha=1, frameon=True, fontsize=16, markerscale=4,
             #               handletextpad=0.1,loc='lower left', ncol=2)
 
@@ -1746,17 +1650,29 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                         continue
                     else:
                         ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
-                                 '.-', markersize=4, color=colors_lab[j-4])
+                                 '.-', markersize=7, color=colors_lab[j-4])
+                        ax1.fill_between(diameters.diam_mean,
+                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
+                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] +
+                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                         alpha=0.3, facecolor=colors_lab[j-4])
                 if title == 'Upper fidas' or title =='Lower fidas':
                     ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :], '.-',
-                             markersize=4, color=colors_lab[j])
+                             markersize=7, color=colors_lab[j])
+                    ax1.fill_between(diameters.diam_mean,
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                     alpha=0.3, facecolor=colors_lab[j])
 
 
             #ax1.set_ylabel(lab_var_bottom, fontsize=20)
             ax1.set_ylim(ymin_bottom, ymax_bottom)
-            ax1.set_xlim(0.18, 18)
-            plt.rc('ytick', labelsize=18)
-            plt.rc('xtick', labelsize=18)
+            ax1.set_xlim(0.18, 19.2)
+            plt.rc('ytick', labelsize=20)
+            plt.rc('xtick', labelsize=20)
             ax1.grid(b=True, which='major', color='k', linestyle='-')
             ax1.grid(b=True, which='minor', color='grey', linestyle='--')
             ax1.yaxis.set_minor_locator(AutoMinorLocator())
@@ -1764,70 +1680,652 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
             ax1.set_yscale('log')
 
 
-        fig.text(0.09,0.89,'a)', fontsize=20)
-        fig.text(0.09,0.48,'b)', fontsize=20)
+        fig.text(0.09,0.89,'a)', fontsize=22)
+        fig.text(0.09,0.48,'b)', fontsize=22)
         fig.suptitle(title, fontsize=26,y=0.92)
         fig.tight_layout()
         fig.set_size_inches(21,29.7)
-        fig.savefig(path_folder+name,bbox_inches='tight')
+        fig.savefig(path_folder+name,bbox_inches='tight',dpi=200)
 
-    #Plot dN normalising without finner mode
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dN/dlogd (# m⁻³)','Norm. dN/dlogd',
-                                                                psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,
-                                                                nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dN_dNnorm_lower_fidas_two_wind_dir_whole_campaign_remov3rdsept_group3int_recalculated.png')
-    #in recalculated.png plot the integration of bins was done after converting PSD of original resolution to mass
-    #Plot dN normalising without finner mode and cutting at 10 micras
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dN/dlogd (# m⁻³)','Norm. dN/dlogd',
-                                                                psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,
-                                                                nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dN_dNnorm_lower_fidas_two_wind_dir_cutting_above10micras_whole_campaign_remov3rdsept_group3int.png')
-    #Plot dM normalising without finner mode
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dM/dlogd (μgm⁻³)','Norm. dM/dlogd',
-                                                                psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,
-                                                                nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dM_dMnorm_lower_fidas_two_wind_dir_whole_campaign_remov3rdsept_group3int_recalculated.png')
-    #Plot dM normalising without finner mode and cutting at 10 micras
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dM/dlogd (μgm⁻³)','Norm. dM/dlogd',
-                                                                psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2,
-                                                                nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dM_dMnorm_lower_fidas_two_wind_dir_cutting_above10micras_whole_campaign_remov3rdsept_group3int.png')
+    def mean_fidas(psd_dataframe_lowe, psd_dataframe_lower_mas,F_diffusive_n,F_diffusive_mas,sdir_avg15min,indexes_timestamps,limits_sectors, dlogd,type_val_flux,lower_limit_PSD_bin,upper_limit_PSD_bin,same_val_as_flux,cut_10microns,mean_norm_as_flux):
+        #psd_dataframe_lower includes a column called 'Cn'
+        #psd_dataframe_lower_mass includes a column called 'Cn_mass'
 
-    #For Diffusive flux we only plot from friction vel >0.2m/s
-    labels_intervals = ['(0.2, 0.25]', '(0.25, 0.3]', '(0.3, 0.35]', '(0.35, 0.4]', '(0.4, 1.0]']
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dN/dlogd (# m⁻²s⁻¹)','Norm. dN/dlogd',
-                                                                F_diffusive_nb_wd_u_star_avg_dlogd_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_all,
-                                                                F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,
-                                                                nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_all,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dN_dNnorm_diff_flux_without_corr_pos&negval_two_wind_dir_remov3rdsept_group3int.png')
+        psd_dataframe_lower = copy.deepcopy(psd_dataframe_lowe)
+        psd_dataframe_lower_mass = copy.deepcopy(psd_dataframe_lower_mas)
 
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dM/dlogd (μgm⁻²s⁻¹)','Norm. dM/dlogd',
-                                                                F_diffusive_mass_wd_u_star_avg_dlogd_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_all,
-                                                                F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,
-                                                                nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dM_dMnorm_diff_flux_without_corr_pos&negval_two_wind_dir_remov3rdsept_group3int.png')
+        F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+        F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
 
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dN/dlogd (# m⁻²s⁻¹)','Norm. dN/dlogd',
-                                                                F_diffusive_nb_wd_u_star_avg_dlogd_pos, se_F_diffusive_nb_wd_u_star_avg_dlogd_pos,
-                                                                F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,
-                                                                nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_pos,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dN_dNnorm_diff_flux_without_corr_posval_two_wind_dir_remov3rdsept_group3int.png')
 
-    plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dM/dlogd (μgm⁻²s⁻¹)','Norm. dM/dlogd',
-                                                                F_diffusive_mass_wd_u_star_avg_dlogd_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_pos,
-                                                                F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,
-                                                                nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                labels_intervals, 'log_mean',
-                                                                path_folder, 'PSD_dM_dMnorm_diff_flux_without_corr_posval_two_wind_dir_remov3rdsept_group3int.png')
+        if type_val_flux=='all_bins_positive':
+            # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+            # from 0.42170 microns (first interval) not grouping
+            # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
+            # as mass is porpotional to radius³
+            # for this reason we filter these values:
+            F_diffusive_nb.loc[
+                F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            F_diffusive_mass.loc[
+                F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            # we filter the rest of the negative values
+            F_diffusive_nb.loc[
+                F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            F_diffusive_mass.loc[
+                F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+
+        if same_val_as_flux==True:
+            # We remove the psd values in which we do not have a value of diffusive flux
+            psd_dataframe_lower.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+            psd_dataframe_lower_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+
+        # Lower fidas per wind direction whole distribution without cutting anything below or upper
+        psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd, psd_dataframe_lower_wd_dlogd_norm, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd, psd_dataframe_lower_mass_wd_dlogd_norm = psd_classified_per_wd(
+            psd_dataframe_lower, psd_dataframe_lower_mass, sdir_avg15min, limits_sectors, dlogd, '', '',
+            only_normalization=True, last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
+
+        # Lower fidas per wind direction and per u_star
+        # First we separate data according to wind direction and u_star
+        psd_dataframe_lower_wd_u_star, psd_dataframe_lower_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(
+            psd_dataframe_lower_wd, psd_dataframe_lower_mass_wd, indexes_timestamps, limits_sectors)
+
+        if mean_norm_as_flux==False:
+            #This means we first normalize each PSD per timestamp and then we do the mean
+            # We normalize with the finner mode and without it
+            # Mean PSD per wind direction and per u_star
+            if cut_10microns == False:
+                psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                    psd_dataframe_lower_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+                    upper_limit_PSD=False)
+                psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                    psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+                    upper_limit_PSD=False)
+            else: #We want to cut in 10 microns for the normalization
+                # Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
+                psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(
+                    psd_dataframe_lower_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,
+                    upper_limit_PSD=True)
+                psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                  psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps,
+                    upper_limit_PSD=True)
+
+        else: # We do the mean with positive and negative values and normalize later
+            psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'all', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+            psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, 'all', only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+
+        return psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd
+
+    #Mean Lower Fidas per wd per u_star. For normalization we normalize first each timestep and then we calculate the normalized mean
+    #We remove the anthropogenic mode in the normalization
+    psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd=mean_fidas(
+        psd_dataframe_lower, psd_dataframe_lower_mass,F_diffusive_nb,F_diffusive_mass,sdir_avg15min,indexes_timestamps,limits_sectors, dlogd,'',lower_limit_PSD_bin,upper_limit_PSD_bin,same_val_as_flux=False,cut_10microns=False,mean_norm_as_flux=False)
+
+    #Mean Lower Fidas per wd per u_star using only the values in which flux is completely positive in all the bins
+    #psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = mean_fidas(
+    #    psd_dataframe_lower, psd_dataframe_lower_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
+    #    indexes_timestamps, limits_sectors, dlogd, 'all_bins_positive', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=True,
+    #    cut_10microns=False, mean_norm_as_flux=False)
+
+    #Mean Lower Fidas per wd per u_star using only the values in which there is a value of the flux
+    #psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = mean_fidas(
+    #    psd_dataframe_lower, psd_dataframe_lower_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
+    #    indexes_timestamps, limits_sectors, dlogd, '', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=True,
+    #    cut_10microns=False, mean_norm_as_flux=False)
+
+
+    #Mean upper Fidas per wd per u_star
+    #psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=mean_fidas(
+    #    psd_dataframe_upper, psd_dataframe_upper_mass,F_diffusive_nb,F_diffusive_mass,sdir_avg15min,indexes_timestamps,limits_sectors, dlogd,'',lower_limit_PSD_bin,upper_limit_PSD_bin,same_val_as_flux=False,cut_10microns=False,mean_norm_as_flux=False)
+
+    #Mean upper Fidas per wd per u_star using only the values in which flux is completely positive in all the bins
+    #psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd = mean_fidas(
+    #    psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
+    #    indexes_timestamps, limits_sectors, dlogd, 'all_bins_positive', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=True,
+    #    cut_10microns=False, mean_norm_as_flux=False)
+
+    #Mean upper Fidas per wd per u_star using only the values in which there is a value of the flux
+    #psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd = mean_fidas(
+    #    psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
+    #    indexes_timestamps, limits_sectors, dlogd, '', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=True,
+    #    cut_10microns=False, mean_norm_as_flux=False)
+
+
+    # Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
+    # psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
+    # psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
+
+    def mean_diff_flux(F_diffusive_n,F_diffusive_mas,type_val,norm_as_fidas):
+
+        #if norm_as_fidas=True we select only the PSD in which all the bins from 0.421 microns are positive
+        # also, for normalization we normalize first each PSD and then we calculate the mean
+
+        #if norm_as_fidas=False we normalize the mean of the PSD. We have two methods, one using positive and neg values
+        # or only using positive values in each bin for the mean
+
+        #type_val can be 'all' or 'positive'
+        #type_val=all means we use positive and neg values for the mean
+        #type_val=positive means we use only positive values for the mean
+
+        F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+        F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+
+        if norm_as_fidas==True:
+            # Diffusive flux per wind direction
+            #We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+            #from 0.42170 microns (first interval) not grouping
+            #Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
+            #as mass is porpotional to radius³
+            #for this reason we filter these values:
+            F_diffusive_nb.loc[F_diffusive_mass[(F_diffusive_mass.iloc[:,lower_limit_PSD_bin:] <= 0).any(axis=1)].index]=np.nan
+            F_diffusive_mass.loc[F_diffusive_nb[(F_diffusive_nb.iloc[:,lower_limit_PSD_bin:] <= 0).any(axis=1)].index]=np.nan
+            #we filter the rest of the negative values
+            F_diffusive_nb.loc[F_diffusive_nb[(F_diffusive_nb.iloc[:,lower_limit_PSD_bin:] <= 0).any(axis=1)].index]=np.nan
+            F_diffusive_mass.loc[F_diffusive_mass[(F_diffusive_mass.iloc[:,lower_limit_PSD_bin:] <= 0).any(axis=1)].index]=np.nan
+
+
+        F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd, F_diffusive_nb_wd_dlogd_norm, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd, F_diffusive_mass_wd_dlogd_norm = psd_classified_per_wd(F_diffusive_nb, F_diffusive_mass, sdir_avg15min, limits_sectors, dlogd, '','', only_normalization=True,last_col=True,lower_limit_PSD=False,upper_limit_PSD=False)
+        #We remove the finner mode to normalize the PSD
+        F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd_lim, F_diffusive_nb_wd_dlogd_norm_lim, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd_lim, F_diffusive_mass_wd_dlogd_norm_lim=psd_classified_per_wd(F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,'',only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+
+        # We remove the finner mode and cut in 10 microns to normalize the PSD
+        #F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd_lim, F_diffusive_nb_wd_dlogd_norm_lim, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd_lim, F_diffusive_mass_wd_dlogd_norm_lim=psd_classified_per_wd(F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=True)
+
+
+        ######## F_diffusive per wind direction and per u_star ###########
+        #First we separate data according to wind direction and u_star
+        F_diffusive_nb_wd_u_star, F_diffusive_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(F_diffusive_nb_wd, F_diffusive_mass_wd, indexes_timestamps, limits_sectors)
+
+        # F_diffusive_dlogd per wind direction and per u_star
+        F_diffusive_nb_wd_u_star_dlogd, F_diffusive_mass_wd_u_star_dlogd = psd_per_wind_direction_per_u_star_or_zeta(
+            F_diffusive_nb_wd_dlogd, F_diffusive_mass_wd_dlogd, indexes_timestamps, limits_sectors)
+
+        if norm_as_fidas==False:
+            # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
+            F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+                F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, type_val, only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+            F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+                F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin,'', limits_sectors, indexes_timestamps, type_val, only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+        else:
+
+            # We first normalize each PSD per timestamp and then we do the mean and calculate the mean normalized PSD
+            #Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
+            #but first we delete all the PSD in which the total amount of particles is negative
+            #def filter_neg_val(F_diffusive_nb_wd_u_star):
+            #    for i in range(len(F_diffusive_nb_wd_u_star)):
+            #        for j in range(len(F_diffusive_nb_wd_u_star[i])):
+            #            F_diffusive_nb_wd_u_star[i][j][F_diffusive_nb_wd_u_star[i][j].Cn < 0]=np.nan
+            #    return F_diffusive_nb_wd_u_star
+
+            #F_diffusive_nb_wd_u_star=filter_neg_val(F_diffusive_nb_wd_u_star)
+
+            F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_norm,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(F_diffusive_nb_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
+            F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd_norm,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(F_diffusive_mass_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
+
+        return F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd
+
+    F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,type_val='',norm_as_fidas=True)
+    #F_diffusive_nb_wd_u_star_avg_dlogd_all, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all, se_F_diffusive_nb_wd_u_star_avg_dlogd_all, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_all, F_diffusive_mass_wd_u_star_avg_dlogd_all, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all, se_F_diffusive_mass_wd_u_star_avg_dlogd_all, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,type_val='all',norm_as_fidas=False)
+    #F_diffusive_nb_wd_u_star_avg_dlogd_pos, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos, se_F_diffusive_nb_wd_u_star_avg_dlogd_pos, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_pos, F_diffusive_mass_wd_u_star_avg_dlogd_pos, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos, se_F_diffusive_mass_wd_u_star_avg_dlogd_pos, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_pos=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,type_val='positive',norm_as_fidas=False)
+
+
+
+    if fig06==True:
+        #Plot dN normalising without finner mode
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dN/dlogd (# m⁻³)','Norm. dN/dlogd',
+                                                                    psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,
+                                                                    nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean',
+                                                                    path_folder, 'PSD_dN_dNnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_without_integrating_02_19.png')
+        #in recalculated.png plot the integration of bins was done after converting PSD of original resolution to mass
+        #Plot dN normalising without finner mode and cutting at 10 micras
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dN/dlogd (# m⁻³)','Norm. dN/dlogd',
+        #                                                            psd_dataframe_lower_wd_u_star_avg_dlogd,se_psd_dataframe_lower_wd_u_star_avg_dlogd,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim2,
+        #                                                            nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dN_dNnorm_lower_fidas_two_wind_dir_cutting_above10micras_whole_campaign_remov3rdsept_group3int.png')
+        #plot dN normalising normalizing as in F_diffusive
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dN/dlogd (# m⁻³)',
+        #                                                                    'Norm. dN/dlogd',
+        #                                                                    psd_dataframe_lower_wd_u_star_avg_dlogd_3,
+        #                                                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd_3,
+        #                                                                    psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_3,
+        #                                                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_3,
+        #                                                                    nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_3,
+        #                                                                    lower_limit_PSD_bin, upper_limit_PSD_bin,
+        #                                                                    diameters,
+        #                                                                    u_star_law, 'log_mean',
+        #                                                                    path_folder,
+        #                                                                    'PSD_dN_dNnorm_lower_fidas_two_wind_dir_whole_campaign_remov3rdsept_group3int_recalculated_new_normalization.png')
+    if fig07==True:
+        #Plot dM normalising without finner mode
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dM/dlogd (μgm⁻³)','Norm. dM/dlogd',
+                                                                    psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,
+                                                                    nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean',
+                                                                    path_folder, 'PSD_dM_dMnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_integrating4int_02_19.png')
+
+        #Plot dM normalising without finner mode and cutting at 10 micras
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dM/dlogd (μgm⁻³)','Norm. dM/dlogd',
+        #                                                            psd_dataframe_lower_mass_wd_u_star_avg_dlogd,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim2,
+        #                                                            nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dM_dMnorm_lower_fidas_two_wind_dir_cutting_above10micras_whole_campaign_remov3rdsept_group3int.png')
+        #plot dM normalising normalizing as in F_diffusive
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Lower fidas', 'dM/dlogd (μgm⁻³)',
+        #                                                                    'Norm. dM/dlogd',
+        #                                                                    psd_dataframe_lower_mass_wd_u_star_avg_dlogd_3,
+        #                                                                    se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_3,
+        #                                                                    psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_3,
+        #                                                                    se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_3,
+        #                                                                    nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_3,
+        #                                                                    lower_limit_PSD_bin, upper_limit_PSD_bin,
+        #                                                                    diameters,
+        #                                                                    u_star_law, 'log_mean',
+        #                                                                    path_folder,
+        #                                                                    'PSD_dM_dMnorm_lower_fidas_two_wind_dir_whole_campaign_remov3rdsept_group3int_recalculated_new_normalization.png')
+
+        #### Upper Fidas dN
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Upper fidas', 'dN/dlogd (# m⁻³)','Norm. dN/dlogd',
+        #                                                            psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim,
+        #                                                            nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dN_dNnorm_upper_fidas_two_wind_dir_whole_campaign_from4thsept_integrating3int_02_19_when_value_diff_flux.png')
+
+
+        #### Upper Fidas dM
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Upper fidas', 'dM/dlogd (μgm⁻³)',
+        #                                                                    'Norm. dM/dlogd',
+        #                                                                    psd_dataframe_upper_mass_wd_u_star_avg_dlogd,
+        #                                                                    se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,
+        #                                                                    psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim,
+        #                                                                    se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim,
+        #                                                                    nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,
+        #                                                                    lower_limit_PSD_bin, upper_limit_PSD_bin,
+        #                                                                    diameters,
+        #                                                                    u_star_law, 'log_mean',
+        #                                                                    path_folder,
+        #                                                                    'PSD_dM_dMnorm_upper_fidas_two_wind_dir_whole_campaign_from4thsept_integrating3int_02_19_when_value_diff_flux.png')
+
+    if fig0809==True:
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dN/dlogd (# m⁻²s⁻¹)','Norm. dN/dlogd',
+        #                                                            F_diffusive_nb_wd_u_star_avg_dlogd_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_all,
+        #                                                            F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all,
+        #                                                            nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_all,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dN_dNnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration3int_02_19_pos&negval_with_stand_err.png')
+
+        #in the next plot nb samples represents the number of positive values used for calculating the mean that are in the bin number 15
+        #In reality each bin has a different number of positive values
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dN/dlogd (# m⁻²s⁻¹)',
+        #                                                                    'Norm. dN/dlogd',
+        #                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_pos,
+        #                                                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_pos,
+        #                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,
+        #                                                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos,
+        #                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_pos,
+        #                                                                    lower_limit_PSD_bin, upper_limit_PSD_bin,
+        #                                                                    diameters,
+        #                                                                    u_star_law, 'log_mean',
+        #                                                                    path_folder,
+        #                                                                    'PSD_dN_dNnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration3int_02_19_only_pos_val_with_stand_err.png')
+
+        #plot dN normalising first each step  and then doing the average
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dN/dlogd (# m⁻²s⁻¹)','Norm. dN/dlogd',
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean',
+                                                                    path_folder, 'PSD_dN_dNnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration4int_02_19_as_fidas_filtering_all_neg_val_from042.png')
+
+
+
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dM/dlogd (μgm⁻²s⁻¹)','Norm. dM/dlogd',
+        #                                                            F_diffusive_mass_wd_u_star_avg_dlogd_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_all,
+        #                                                            F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all,
+        #                                                            nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dM_dMnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration3int_02_19_pos&negval_with_stand_err.png')
+
+        #plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dM/dlogd (μgm⁻²s⁻¹)','Norm. dM/dlogd',
+        #                                                            F_diffusive_mass_wd_u_star_avg_dlogd_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_pos,
+        #                                                            F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos,
+        #                                                            nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_pos,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+        #                                                            u_star_law, 'log_mean',
+        #                                                            path_folder, 'PSD_dM_dMnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration3int_02_19_only_pos_val_with_stand_err.png')
+
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'dM/dlogd (μgm⁻²s⁻¹)','Norm. dM/dlogd',
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean',
+                                                                    path_folder, 'PSD_dM_dMnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration4int_02_19_as_fidas_filtering_all_neg_val_from042.png')
+
+
+    def comparison_PSD_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe,psd_dataframe_lower_mas,psd_dataframe_uppe,psd_dataframe_upper_mas,F_diffusive_n,F_diffusive_mas,indexes_timestamps,dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,type_val_flux,type_val_fidas,path_folder,name_png):
+        plt.rc('ytick', labelsize=13)
+        plt.rc('xtick', labelsize=13)
+        #Final figure
+        psd_dataframe_lower = copy.deepcopy(psd_dataframe_lowe)
+        psd_dataframe_lower_mass = copy.deepcopy(psd_dataframe_lower_mas)
+
+        psd_dataframe_upper = copy.deepcopy(psd_dataframe_uppe)
+        psd_dataframe_upper_mass = copy.deepcopy(psd_dataframe_upper_mas)
+
+        F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+        F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+
+        if type_val_flux == 'only_positive':
+            # Diffusive flux per wind direction
+            # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+            # from 0.42170 microns (first interval) not grouping
+            # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
+            # as mass is porpotional to radius³
+            # for this reason we filter these values:
+            F_diffusive_nb.loc[
+                F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            F_diffusive_mass.loc[
+                F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            # we filter the rest of the negative values
+            F_diffusive_nb.loc[
+                F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+            F_diffusive_mass.loc[
+                F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+
+        if type_val_fidas == 'only_as_flux':
+            #We want to use the same data for fidas concent and diffusive flux
+            # We remove the psd values in which we do not have a value of diffusive flux
+            psd_dataframe_lower.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+            psd_dataframe_lower_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+
+            psd_dataframe_upper.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+            psd_dataframe_upper_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
+
+
+        # LOWER FIDAS
+        #We merge all the wind directions and separate per friction velocity
+        psd_dataframe_lower_u_star,psd_dataframe_lower_mass_u_star=psd_classified_per_interval_ustar(psd_dataframe_lower, psd_dataframe_lower_mass, indexes_timestamps)
+        #Mean PSD per u_star
+        psd_dataframe_lower_u_star_avg_dlogd, psd_dataframe_lower_u_star_avg_dlogd_norm, psd_dataframe_lower_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_u_star_avg_dlogd, se_psd_dataframe_lower_u_star_avg_dlogd_norm, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_u_star=psd_u_star_or_zeta_avg(
+            psd_dataframe_lower_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
+
+        psd_dataframe_lower_mass_u_star_avg_dlogd, psd_dataframe_lower_mass_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_u_star_avg_dlogd, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_u_star=psd_u_star_or_zeta_avg(
+            psd_dataframe_lower_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
+
+        # UPPER FIDAS
+        #We merge all the wind directions and separate per friction velocity
+        psd_dataframe_upper_u_star,psd_dataframe_upper_mass_u_star=psd_classified_per_interval_ustar(psd_dataframe_upper, psd_dataframe_upper_mass, indexes_timestamps)
+        #Mean PSD per u_star
+        psd_dataframe_upper_u_star_avg_dlogd, psd_dataframe_upper_u_star_avg_dlogd_norm, psd_dataframe_upper_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_u_star_avg_dlogd, se_psd_dataframe_upper_u_star_avg_dlogd_norm, se_psd_dataframe_upper_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_u_star=psd_u_star_or_zeta_avg(
+            psd_dataframe_upper_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,upper_limit_PSD=False)
+
+        psd_dataframe_upper_mass_u_star_avg_dlogd, psd_dataframe_upper_mass_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_u_star_avg_dlogd, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_u_star=psd_u_star_or_zeta_avg(
+            psd_dataframe_upper_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
+
+        # DIFFUSIVE FLUX
+        # We merge all the wind directions and separate per friction velocity
+        F_diffusive_nb_u_star, F_diffusive_mass_u_star = psd_classified_per_interval_ustar(F_diffusive_nb,F_diffusive_mass,
+                                                                                                        indexes_timestamps)
+
+        #Mean PSD per u_star normalizing first each timestamp
+        F_diffusive_nb_u_star_avg_dlogd, F_diffusive_nb_u_star_avg_dlogd_norm, F_diffusive_nb_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_u_star_avg_dlogd, se_F_diffusive_nb_u_star_avg_dlogd_norm, se_F_diffusive_nb_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_u_star_avg_dlogd=psd_u_star_or_zeta_avg(
+            F_diffusive_nb_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,upper_limit_PSD=False)
+
+        F_diffusive_mass_u_star_avg_dlogd, F_diffusive_mass_u_star_avg_dlogd_norm, F_diffusive_mass_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_u_star_avg_dlogd, se_F_diffusive_mass_u_star_avg_dlogd_norm, se_F_diffusive_mass_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_u_star_avg_dlogd=psd_u_star_or_zeta_avg(
+            F_diffusive_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,upper_limit_PSD=False)
+
+        # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
+        # and we normalized the mean PSD
+        F_diffusive_nb_u_star_avg_dlogd_all, F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_nb_u_star_avg_dlogd_all,se_F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_nb_u_star_all=flux_u_star_or_zeta_avg(
+            F_diffusive_nb_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'all',lower_limit_PSD=True,upper_limit_PSD=False)
+
+        F_diffusive_mass_u_star_avg_dlogd_all, F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_mass_u_star_avg_dlogd_all,se_F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_mass_u_star_all=flux_u_star_or_zeta_avg(
+            F_diffusive_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'all',lower_limit_PSD=True,upper_limit_PSD=False)
+
+
+        # We calculate the mean PSD of diffusive flux per wd and u_star taking into account only positive values in each bin
+        # and we normalized the mean PSD
+        F_diffusive_nb_u_star_avg_dlogd_pos, F_diffusive_nb_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_nb_u_star_avg_dlogd_pos,se_F_diffusive_nb_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_nb_u_star_pos=flux_u_star_or_zeta_avg(
+            F_diffusive_nb_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'positive',lower_limit_PSD=True,upper_limit_PSD=False)
+
+        F_diffusive_mass_u_star_avg_dlogd_pos, F_diffusive_mass_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_mass_u_star_avg_dlogd_pos,se_F_diffusive_mass_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_mass_u_star_pos=flux_u_star_or_zeta_avg(
+            F_diffusive_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'positive',lower_limit_PSD=True,upper_limit_PSD=False)
+
+
+        # number distribution dN/dlnD
+        integraldN = quad(dN_dlogd_kok2011, 0.39242, 19.10953)
+        integraldM = quad(dM_dlogd_kok2011, 0.39242, 19.10953)
+
+        def Norm_dN_dlogd_kok2011(x):
+
+            equation = (1 / (2 *integraldN[0]* x ** 2)) * (1 + math.erf(math.log(x / 3.4) / (math.sqrt(2) * math.log(3)))) * (
+                math.exp(-(x / 12) ** 3))
+            return equation
+
+        def Norm_dM_dlogd_kok2011(x):
+            equation=(x / (2 *integraldM[0]))*(1 + math.erf(math.log(x / 3.4) / (math.sqrt(2) * math.log(3)))) * (
+                     math.exp(-(x / 12) ** 3))
+            return equation
+
+        DN_kok=pd.DataFrame(list(map(Norm_dN_dlogd_kok2011, np.arange(0.437, 17.187, 0.01))))
+        DM_kok=pd.DataFrame(list(map(Norm_dM_dlogd_kok2011, np.arange(0.437, 17.187, 0.01))))
+        diam_kok= np.arange(0.437, 17.187, 0.01)
+        labels_u_star_intervals = ['(0.2, 0.25]', '(0.25, 0.3]', '(0.3, 0.35]', '(0.35, 0.4]', '(0.4, 0.6]']
+
+        #plot_mean_PSD_ustar_int('Norm. dN/dlogd',DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dlogd_norm_lim,psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
+        #                        psd_dataframe_upper_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, True,
+        #                        path_folder, 'PSD_dNnorm_diff_flux_vs_lower_fidas_vs_kok_log_scale_group3int_039_19_filtering_neg_val_only_flux')
+        #plot_mean_PSD_ustar_int('Norm. dN/dlogd',DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dlogd_norm_lim,psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
+        #                        psd_dataframe_upper_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, False,
+        #                        path_folder, 'PSD_dNnorm_diff_flux_vs_lower_fidas_vs_kok_linear_scale_group3int_039_19_filtering_neg_val_only_flux')
+
+        #plot_mean_PSD_ustar_int('Norm. dM/dlogd',DM_kok,diam_kok,F_diffusive_mass_u_star_avg_dlogd_norm_lim,psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
+        #                        psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, True,
+        #                        path_folder, 'PSD_dMnorm_diff_flux_vs_lower_fidas_log_scale_group3int_039_19_filtering_neg_val_only_flux')
+        #plot_mean_PSD_ustar_int('Norm. dM/dlogd',DM_kok,diam_kok,F_diffusive_mass_u_star_avg_dlogd_norm_lim,psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
+        #                        psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, False,
+        #                        path_folder, 'PSD_dMnorm_diff_flux_vs_lower_fidas_linear_scale_group3int_039_19_filtering_neg_val_only_flux')
+
+        def plot_together_mean_PSDs_per_ustar_int(DN_kok, DM_kok, diam_kok,
+                                                  F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,
+                                                  F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,
+                                                  psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
+                                                  psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
+                                                  psd_dataframe_upper_u_star_avg_dlogd_norm_lim,
+                                                  psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_intervals,
+                                                  diameters, path_folder, name):
+            fig = plt.figure()
+            spec = plt.GridSpec(ncols=2, nrows=5, height_ratios=[1, 1, 1, 1, 1], width_ratios=[0.5, 0.5], left=0.1,
+                                right=0.95, top=0.98, bottom=0.03, hspace=0.02,
+                                wspace=0.26)  # 6 columns evenly divides both 2 & 3
+            all_axes = []
+            for i in range(5):
+                ax1 = fig.add_subplot(spec[i, 0])  # row 0 with axes spanning 2 cols on evens
+                ax2 = fig.add_subplot(spec[i, 1])
+                all_axes = all_axes + [ax1] + [ax2]
+
+            gs_extra1 = plt.GridSpec(1, 1, top=0.912, bottom=0.803, left=0.130, right=0.34)
+            gs_extra2 = plt.GridSpec(1, 1, top=0.912, bottom=0.803, left=0.736, right=0.946)
+            gs_extra3 = plt.GridSpec(1, 1, top=0.722, bottom=0.613, left=0.130, right=0.34)
+            gs_extra4 = plt.GridSpec(1, 1, top=0.722, bottom=0.613, left=0.736, right=0.946)
+            gs_extra5 = plt.GridSpec(1, 1, top=0.531, bottom=0.422, left=0.130, right=0.34)
+            gs_extra6 = plt.GridSpec(1, 1, top=0.531, bottom=0.422, left=0.736, right=0.946)
+            gs_extra7 = plt.GridSpec(1, 1, top=0.340, bottom=0.231, left=0.130, right=0.34)
+            gs_extra8 = plt.GridSpec(1, 1, top=0.340, bottom=0.231, left=0.736, right=0.946)
+            gs_extra9 = plt.GridSpec(1, 1, top=0.149, bottom=0.040, left=0.130, right=0.34)
+            gs_extra10 = plt.GridSpec(1, 1, top=0.149, bottom=0.040, left=0.736, right=0.946)
+            extra_axes = []
+            extra1 = fig.add_subplot(gs_extra1[0, 0])
+            extra2 = fig.add_subplot(gs_extra2[0, 0])
+            extra3 = fig.add_subplot(gs_extra3[0, 0])
+            extra4 = fig.add_subplot(gs_extra4[0, 0])
+            extra5 = fig.add_subplot(gs_extra5[0, 0])
+            extra6 = fig.add_subplot(gs_extra6[0, 0])
+            extra7 = fig.add_subplot(gs_extra7[0, 0])
+            extra8 = fig.add_subplot(gs_extra8[0, 0])
+            extra9 = fig.add_subplot(gs_extra9[0, 0])
+            extra10 = fig.add_subplot(gs_extra10[0, 0])
+            extra_axes = [extra1, extra2, extra3, extra4, extra5, extra6, extra7, extra8, extra9, extra10]
+            for i in range(4):
+                plt.setp(all_axes[i].get_xticklabels(), visible=False)
+
+            # Top subplots
+            k = 4
+            t = 3
+            for idx, i in enumerate(all_axes):
+                if idx % 2 == 0:
+                    ax = all_axes[idx]
+                    j = idx + k
+                    ax.plot(diam_kok, DN_kok, '.-', markersize=1,
+                            label='Kok, 2011', color='grey')
+                    ax.plot(diameters.diam_mean, F_diffusive_nb_u_star_avg_dlogd_norm_lim_all.loc[j, :], '.-',
+                            markersize=4,
+                            label='Diff. flux', color='blue')
+                    ax.plot(diameters.diam_mean, psd_dataframe_lower_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Lower fidas', color='red')
+                    ax.plot(diameters.diam_mean, psd_dataframe_upper_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Upper fidas', color='gold')
+                    ax.set_ylabel('Norm. dN/dlogd', fontsize=16)
+                    ax.set_ylim(bottom=5 * 10 ** -4, top=1)  # 5*10**-4, top=0.65
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    ax.grid(b=True, which='major', color='k', linestyle='-')
+                    ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax.set_xscale('log')
+                    ax.set_yscale('log')
+                    if idx == 0:
+                        ax.legend(bbox_to_anchor=(0, 0.903, 2.25, 0.2), loc="upper left",
+                                  mode="expand", borderaxespad=0, ncol=4)
+                    if idx == 8:
+                        ax.set_xlabel('Mean diameter (µm)', fontsize=16, labelpad=-2)
+                    # ax.set_title(labels_intervals[j-4], fontsize=20)
+                    ax = extra_axes[idx]
+                    ax.plot(diam_kok, DN_kok, '.-', markersize=1,
+                            label='Kok', color='grey')
+                    ax.plot(diameters.diam_mean, F_diffusive_nb_u_star_avg_dlogd_norm_lim_all.loc[j, :], '.-',
+                            markersize=4,
+                            label='F_diffusive', color='blue')
+                    ax.plot(diameters.diam_mean, psd_dataframe_lower_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Lower fidas', color='red')
+                    ax.plot(diameters.diam_mean, psd_dataframe_upper_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Upper fidas', color='gold')
+                    ax.set_ylim(bottom=5 * 10 ** -4, top=0.65)
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    plt.rc('xtick', labelsize=13)
+                    ax.tick_params(axis='y', which='major', pad=-3)
+                    ax.tick_params(axis='x', which='major', pad=-2)
+                    ax.grid(b=True, which='major', color='k', linestyle='-')
+                    ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax.set_xscale('log')
+                    k = k - 1
+                if idx % 2 != 0:
+                    ax = all_axes[idx]
+                    j = idx + t
+                    ax.plot(diam_kok, DM_kok, '.-', markersize=1,
+                            label='Kok', color='grey')
+                    ax.plot(diameters.diam_mean, F_diffusive_mass_u_star_avg_dlogd_norm_lim_all.loc[j, :], '.-',
+                            markersize=4,
+                            label='F_diffusive_all', color='blue')
+                    ax.plot(diameters.diam_mean, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Lower fidas', color='red')
+                    ax.plot(diameters.diam_mean, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Upper fidas', color='gold')
+                    ax.set_ylabel('Norm. dM/dlogd', fontsize=16)
+                    if idx == 9:
+                        ax.set_xlabel('Mean diameter (µm)', fontsize=16, labelpad=-2)
+                    ax.set_ylim(bottom=5 * 10 ** -4, top=1)  # 7*10**-4, top=1.1
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    plt.rc('xtick', labelsize=13)
+                    ax.grid(b=True, which='major', color='k', linestyle='-')
+                    ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax.set_xscale('log')
+                    ax.set_yscale('log')
+                    # ax.set_title(labels_intervals[j-4], fontsize=20)
+                    ax = extra_axes[idx]
+                    ax.plot(diam_kok, DM_kok, '.-', markersize=1,
+                            label='Kok', color='grey')
+                    ax.plot(diameters.diam_mean, F_diffusive_mass_u_star_avg_dlogd_norm_lim_all.loc[j, :], '.-',
+                            markersize=4,
+                            label='F_diffusive_all', color='blue')
+                    ax.plot(diameters.diam_mean, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Lower fidas', color='red')
+                    ax.plot(diameters.diam_mean, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim.loc[j, :], '.-',
+                            markersize=4,
+                            label='Upper fidas', color='gold')
+                    ax.tick_params(axis='y', which='major', pad=-3)
+                    ax.tick_params(axis='x', which='major', pad=-2)
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    plt.rc('xtick', labelsize=13)
+                    ax.grid(b=True, which='major', color='k', linestyle='-')
+                    ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax.set_xscale('log')
+                    ax.set_ylim(bottom=5 * 10 ** -4, top=0.9)
+                    t = t - 1
+
+            fig.text(0.257, 0.967, 'u* ϵ ' + str(labels_intervals[0]) + ' m/s', fontsize=16)
+            fig.text(0.585, 0.967, 'u* ϵ ' + str(labels_intervals[0]) + ' m/s', fontsize=16)
+            fig.text(0.257, 0.777, 'u* ϵ ' + str(labels_intervals[1]) + ' m/s', fontsize=16)
+            fig.text(0.585, 0.777, 'u* ϵ ' + str(labels_intervals[1]) + ' m/s', fontsize=16)
+            fig.text(0.257, 0.586, 'u* ϵ ' + str(labels_intervals[2]) + ' m/s', fontsize=16)
+            fig.text(0.585, 0.586, 'u* ϵ ' + str(labels_intervals[2]) + ' m/s', fontsize=16)
+            fig.text(0.257, 0.395, 'u* ϵ ' + str(labels_intervals[3]) + ' m/s', fontsize=16)
+            fig.text(0.585, 0.395, 'u* ϵ ' + str(labels_intervals[3]) + ' m/s', fontsize=16)
+            fig.text(0.27, 0.204, 'u* ϵ ' + str(labels_intervals[4]) + ' m/s', fontsize=16)
+            fig.text(0.585, 0.204, 'u* ϵ ' + str(labels_intervals[4]) + ' m/s', fontsize=16)
+            fig.tight_layout()
+            fig.set_size_inches(10, 18)
+            fig.savefig(path_folder + name, dpi=600)
+
+        plot_together_mean_PSDs_per_ustar_int(DN_kok, DM_kok, diam_kok,
+                                              F_diffusive_nb_u_star_avg_dlogd_norm_lim,
+                                              F_diffusive_mass_u_star_avg_dlogd_norm_lim,
+                                              psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
+                                              psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
+                                              psd_dataframe_upper_u_star_avg_dlogd_norm_lim,
+                                              psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_u_star_intervals,
+                                              diameters, path_folder,name_png)
+
+
+    if fig10==True:
+        comparison_PSD_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lower, psd_dataframe_lower_mass,
+                                                             psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb,
+                                                             F_diffusive_mass, indexes_timestamps, dlogd,
+                                                             lower_limit_PSD_bin, upper_limit_PSD_bin, 'only_positive',
+                                                             'only_as_flux',path_folder,'PSD_dN_dMnorm_diff_flux_vs_lower_fidas_filtering_neg_val_both_cases_integrating4int_02_19.png')
+        #comparison_PSD_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lower, psd_dataframe_lower_mass,
+        #                                                     psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb,
+        #                                                     F_diffusive_mass, indexes_timestamps, dlogd,
+        #                                                     lower_limit_PSD_bin, upper_limit_PSD_bin, 'only_positive',
+        #                                                     'all_available_data','PSD_dN_dMnorm_diff_flux_vs_lower_fidas_filtering_neg_val_diff_flux_all_val_fidas.png')
 
     psd_dataframe_lower_avg_dlogd, psd_dataframe_lower_avg_dlogd_norm, se_psd_dataframe_lower_avg_dlogd, se_psd_dataframe_lower_avg_dlogd_norm, nb_samples_psd_dataframe_lower_avg= PSD_mean(psd_dataframe_lower, dlogd,10,'',only_normalization=False,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
+
+
+paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corrected_val,limit_int,aggreg_int, fig02,fig03,fig04,fig05,fig06,fig0708, fig09,fig01appendix,fig02appendix)
+
+
+
+
+
+
+
+
 
 
     #We study what happens with the PSD when u*>0.4
@@ -2098,88 +2596,6 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
                                                                 path_folder, 'PSD_dM_dMnorm_diff_flux_posval.png')
 
 
-
-    #Final figure
-    #We want to use the same data for fidas concent and diffusive flux
-    # We remove the psd values in which we do not have a value of diffusive flux
-    psd_dataframe_lower.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-    psd_dataframe_lower_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-
-    psd_dataframe_upper.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-    psd_dataframe_upper_mass.iloc[F_diffusive_nb.Cn.isna().nonzero()[0],:] = np.nan
-
-
-    # LOWER FIDAS
-    #We merge all the wind directions and separate per friction velocity
-    psd_dataframe_lower_u_star,psd_dataframe_lower_mass_u_star=psd_classified_per_interval_ustar(psd_dataframe_lower, psd_dataframe_lower_mass, indexes_timestamps)
-    #Mean PSD per u_star
-    psd_dataframe_lower_u_star_avg_dlogd, psd_dataframe_lower_u_star_avg_dlogd_norm, psd_dataframe_lower_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_u_star_avg_dlogd, se_psd_dataframe_lower_u_star_avg_dlogd_norm, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_u_star=psd_u_star_or_zeta_avg(
-        psd_dataframe_lower_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
-
-    psd_dataframe_lower_mass_u_star_avg_dlogd, psd_dataframe_lower_mass_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_u_star_avg_dlogd, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_u_star=psd_u_star_or_zeta_avg(
-        psd_dataframe_lower_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
-
-    # UPPER FIDAS
-    #We merge all the wind directions and separate per friction velocity
-    psd_dataframe_upper_u_star,psd_dataframe_upper_mass_u_star=psd_classified_per_interval_ustar(psd_dataframe_upper, psd_dataframe_upper_mass, indexes_timestamps)
-    #Mean PSD per u_star
-    psd_dataframe_upper_u_star_avg_dlogd, psd_dataframe_upper_u_star_avg_dlogd_norm, psd_dataframe_upper_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_u_star_avg_dlogd, se_psd_dataframe_upper_u_star_avg_dlogd_norm, se_psd_dataframe_upper_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_u_star=psd_u_star_or_zeta_avg(
-        psd_dataframe_upper_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,upper_limit_PSD=False)
-
-    psd_dataframe_upper_mass_u_star_avg_dlogd, psd_dataframe_upper_mass_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_u_star_avg_dlogd, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_u_star=psd_u_star_or_zeta_avg(
-        psd_dataframe_upper_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin, indexes_timestamps,upper_limit_PSD=False)
-
-    # DIFFUSIVE FLUX
-    # We merge all the wind directions and separate per friction velocity
-    F_diffusive_nb_u_star, F_diffusive_mass_u_star = psd_classified_per_interval_ustar(F_diffusive_nb,F_diffusive_mass,
-                                                                                                    indexes_timestamps)
-
-    # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
-    F_diffusive_nb_u_star_avg_dlogd_all, F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_nb_u_star_avg_dlogd_all,se_F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_nb_u_star_all=flux_u_star_or_zeta_avg(
-        F_diffusive_nb_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'all',lower_limit_PSD=True,upper_limit_PSD=False)
-
-    F_diffusive_mass_u_star_avg_dlogd_all, F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,se_F_diffusive_mass_u_star_avg_dlogd_all,se_F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,nb_samples_F_diffusive_mass_u_star_all=flux_u_star_or_zeta_avg(
-        F_diffusive_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'all',lower_limit_PSD=True,upper_limit_PSD=False)
-
-
-    # We calculate the mean PSD of diffusive flux per wd and u_star taking into account only positive values in each bin
-    F_diffusive_nb_u_star_avg_dlogd_pos, F_diffusive_nb_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_nb_u_star_avg_dlogd_pos,se_F_diffusive_nb_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_nb_u_star_pos=flux_u_star_or_zeta_avg(
-        F_diffusive_nb_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'positive',lower_limit_PSD=True,upper_limit_PSD=False)
-
-    F_diffusive_mass_u_star_avg_dlogd_pos, F_diffusive_mass_u_star_avg_dlogd_norm_lim_pos,se_F_diffusive_mass_u_star_avg_dlogd_pos,se_F_diffusive_mass_u_star_avg_dlogd_norm_lim_pos,nb_samples_F_diffusive_mass_u_star_pos=flux_u_star_or_zeta_avg(
-        F_diffusive_mass_u_star, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,indexes_timestamps,'positive',lower_limit_PSD=True,upper_limit_PSD=False)
-
-
-    plot_mean_PSD_ustar_int('Norm. dN/dlogd',DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
-                            psd_dataframe_upper_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, True,
-                            path_folder, 'PSD_dNnorm_diff_flux_vs_lower_fidas_vs_kok_log_scale')
-    plot_mean_PSD_ustar_int('Norm. dN/dlogd',DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dlogd_norm_lim_all,psd_dataframe_lower_u_star_avg_dlogd_norm_lim,
-                            psd_dataframe_upper_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, False,
-                            path_folder, 'PSD_dNnorm_diff_flux_vs_lower_fidas_vs_kok_linear_scale')
-
-    plot_mean_PSD_ustar_int('Norm. dM/dlogd',F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
-                            psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, True,
-                            path_folder, 'PSD_dMnorm_diff_flux_vs_lower_fidas_log_scale')
-    plot_mean_PSD_ustar_int('Norm. dM/dlogd',F_diffusive_mass_u_star_avg_dlogd_norm_lim_all,psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim,
-                            psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, labels_intervals, diameters, False,
-                            path_folder, 'PSD_dMnorm_diff_flux_vs_lower_fidas_linear_scale')
-
-
-
-    # number distribution dN/dlnD
-    results = quad(dN_dlogd_kok2011, 0.42, 17.78)
-
-    def kok2011(x):
-
-        equation = (1 / (2 *results[0]* x ** 2)) * (1 + math.erf(math.log(x / 3.4) / (math.sqrt(2) * math.log(3)))) * (
-            math.exp(-(x / 12) ** 3))
-        return equation
-
-    DN_kok=pd.DataFrame(list(map(kok2011, np.arange(0.45, 16.56, 0.01))))
-    diam_kok= np.arange(0.45, 16.56, 0.01)
-
-
-
     ggplot() + geom_line(data=dfn, aes(x=x, y=y), colour="blue", size=0.5) +
     coord_trans(xtrans="log10", ytrans="log10") +
     xlab("Dd (um)") + ylab("Normalized dNd/dlnDd") +
@@ -2216,3 +2632,58 @@ def wind_friction_vel_z0_zeta_saltation_dust_conc(corrected_val,limit_int):
     theme(axis.title.y = element_text(size=15)) +
     theme(axis.title.x = element_text(size=15)) +
     ggtitle("Kok emitted size distribution")
+
+
+if cut_10microns == True:  # when we want to normalize the PSD removing the finner mode and until 10 microns
+    # We remove the finner mode and cut in 10 microns to normalize the PSD
+    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd_lim, psd_dataframe_lower_wd_dlogd_norm_lim, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd_lim, psd_dataframe_lower_mass_wd_dlogd_norm_lim = psd_classified_per_wd(
+        psd_dataframe_lower, psd_dataframe_lower_mass, sdir_avg15min, limits_sectors, dlogd, lower_limit_PSD_bin,
+        upper_limit_PSD_bin,
+        only_normalization=True, last_col=True, lower_limit_PSD=True, upper_limit_PSD=True)
+
+else:  # We only want to remove the finner mode to normalize the PSD
+    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd_lim, psd_dataframe_lower_wd_dlogd_norm_lim, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd_lim, psd_dataframe_lower_mass_wd_dlogd_norm_lim = psd_classified_per_wd(
+        psd_dataframe_lower, psd_dataframe_lower_mass, sdir_avg15min, limits_sectors, dlogd, lower_limit_PSD_bin, '',
+        only_normalization=True, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
+
+    plt.figure()
+    plt.plot(F_diffusive_mass_without_heavy_correction.Cn
+    plt.scatter(Q_avg15min[Q_avg15min.Q_santri4_bf<10**(-5)].index,F_diffusive_mass_without_heavy_correction.loc[Q_avg15min[Q_avg15min.Q_santri4_bf<10**(-5)].index].Cn_mass,color='red')
+    dateFmt = md.DateFormatter('%d%b')
+    xlocator = md.HourLocator(byhour=[12])
+    hours = md.DayLocator(interval=1)  # mark every day at 00min
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+    plt.ylabel('u*(m/s)')
+    plt.gca().xaxis.set_major_formatter(dateFmt)
+    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+
+
+
+
+
+
+    # Upper fidas per wind direction
+    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd, psd_dataframe_upper_wd_dlogd_norm, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd, psd_dataframe_upper_mass_wd_dlogd_norm = psd_classified_per_wd(
+        psd_dataframe_upper, psd_dataframe_upper_mass, sdir_avg15min, limits_sectors, dlogd, '', '',
+        only_normalization=True, last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
+    # We remove the finner mode to normalize the PSD
+    psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd_lim, psd_dataframe_upper_wd_dlogd_norm_lim, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd_lim, psd_dataframe_upper_mass_wd_dlogd_norm_lim = psd_classified_per_wd(
+        psd_dataframe_upper, psd_dataframe_upper_mass, sdir_avg15min, limits_sectors, dlogd, lower_limit_PSD_bin, '',
+        only_normalization=True, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
+    # We remove the finner mode and cut in 10 microns to normalize the PSD
+    # psd_dataframe_upper_wd, psd_dataframe_upper_wd_dlogd_lim2, psd_dataframe_upper_wd_dlogd_norm_lim2, psd_dataframe_upper_mass_wd, psd_dataframe_upper_mass_wd_dlogd_lim2, psd_dataframe_upper_mass_wd_dlogd_norm_lim2=psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=True)
+    # Upper fidas per wind direction and per u_star
+    # First we separate data according to wind direction and u_star
+    psd_dataframe_upper_wd_u_star, psd_dataframe_upper_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(
+        psd_dataframe_upper_wd, psd_dataframe_upper_mass_wd, indexes_timestamps, limits_sectors)
+    # Mean PSD per wind direction and per u_star
+    # Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
+    psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_norm, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+        psd_dataframe_upper_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+        upper_limit_PSD=False)
+    psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+        psd_dataframe_upper_mass_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+        upper_limit_PSD=False)

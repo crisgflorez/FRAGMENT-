@@ -87,14 +87,15 @@ def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mea
     ax1.set_ylabel(' Number conc.(# m⁻³)',fontsize=18)
     #ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
     ax1.set_yscale('log')
-    #ax1.set_ylim(bottom=0, top = 1200)
+    #ax1.set_ylim(bottom=10, top = 10**9)
     ax1.tick_params(axis='both', labelsize=18)
     plt.rc('ytick', labelsize=16)
     plt.rc('xtick', labelsize=16)
     ax1.grid(b=True, which='major', color='k', linestyle='-')
     ax1.grid(b=True, which='minor', color='grey', linestyle='--')
     #ax1.yaxis.set_minor_locator(AutoMinorLocator())
-
+    #n = np.linspace(1, 8, 8)
+    #levels=np.power(10,n)
     ax2 = ax1.twinx()
     CS = ax2.contourf(dataframe_15min.index, diameters.diam_mean, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
                       locator=ticker.LogLocator(),cmap='jet', alpha=0.5)
@@ -106,9 +107,10 @@ def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mea
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Number conc. 0.20-17.78µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Number conc. 0.2-19.1µm (% # m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Number conc. 0.20-17.78µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Number conc. 0.2-19.1µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        #cbar.set_label('Number conc. 0.39-42µm (# m⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax2.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax1.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -126,14 +128,15 @@ def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mea
     #plt.ylim(-20, 40) #the maximum is around 27m/s
     ax3.set_ylabel(' Mass conc.(μgm⁻³)',fontsize=18)
     ax3.set_yscale('log')
-    #ax1.set_ylim(bottom=0, top = 1200)
+    #ax3.set_ylim(bottom=10**-4, top = 7*10**5)
     ax3.tick_params(axis='both', labelsize=18)
     plt.rc('ytick', labelsize=16)
     plt.rc('xtick', labelsize=16)
     ax3.grid(b=True, which='major', color='k', linestyle='-')
     ax3.grid(b=True, which='minor', color='grey', linestyle='--')
     #ax1.yaxis.set_minor_locator(AutoMinorLocator())
-
+    #n = np.linspace(-4, 5, 10)
+    #levels=np.power(10,n)
     ax4 = ax3.twinx()
     CS = ax4.contourf(dataframe_15min_mass.index, diameters.diam_mean, np.transpose(dataframe_15min_mass.iloc[:, 0:last_col]),
                       locator=ticker.LogLocator(),cmap='jet', alpha=0.5)
@@ -145,9 +148,10 @@ def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mea
     ax_cbar1.xaxis.set_ticks_position("top")
     ax_cbar1.tick_params(direction='out',length=2,pad=0, labelsize=14)
     if rel_conc == True:
-        cbar.set_label('% Mass conc. 0.20-17.78µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('% Mass conc. 0.2-19.1µm (% μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     else:
-        cbar.set_label('Mass conc. 0.20-17.78µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        cbar.set_label('Mass conc. 0.2-19.1µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
+        #cbar.set_label('Mass conc. 0.39-42µm (μgm⁻³ µm)', fontsize=13, labelpad=-10, y=0.8)
     ax4.set_ylabel('$d_P (µm)$',fontsize=18)
     leg1=ax3.legend(frameon=False,fontsize=18, markerscale=2, loc='best')
     leg1.set_zorder(20)
@@ -155,7 +159,10 @@ def plot_total_nb_15min(dataframe_15min, dataframe_15min_mass,diameters,type_mea
     ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-
+    if x==2:
+        for index, label in enumerate(ax3.xaxis.get_ticklabels()):
+            if index % 2 != 0:
+                label.set_visible(False)
     #ax3.tick_params(axis='x',rotation=30)
     fig.set_size_inches(20, 10)
     #fig.text(0.08, 0.5, ' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18,va='center', rotation='vertical',weight='bold')
@@ -617,10 +624,10 @@ def plot_mean_PSD_ustar_int(lab_var,DN_kok,diam_kok,F_diffusive_nb_u_star_avg_dl
     all_axes=[ax1]+[ax2]+[ax3]+[ax4]+[ax5]
     if lab_var == 'Norm. dN/dlogd':
         ymax = 0.65
-        ymin=2*10**-3
+        ymin=5*10**-4
     elif lab_var == 'Norm. dM/dlogd':
         ymax = 1.1
-        ymin=1*10**-3
+        ymin=8*10**-4
 
     # Top subplots
     for i in range(0, 5):

@@ -1253,3 +1253,147 @@ def fidas_whole_campaign(limit_int,aggreg_int,corrected_val,friction_vel):
     plt.legend(framealpha=0.3, frameon=True, fontsize=22, markerscale=14,ncol=3)
 
 fidas_whole_campaign(limit_int=True,aggreg_int=False,corrected_val=False)
+
+fig = plt.figure()
+plt.grid()
+a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.5, 1, 2]])
+norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0]) - 1)
+sc = plt.scatter(u_star_law.u_star_law, wspd_avg15min.wspd02, c=zeta_law.zeta_law, cmap='tab20b', norm=norm,
+                 s=15, alpha=0.7)
+plt.ylabel('Wind 2m (m/s)', fontsize=16)
+plt.xlabel('u* (m/s)', fontsize=16)
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.mappable.set_clim(-6, 2)
+axcb.set_label('z/L', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)
+
+plt.figure()
+plt.plot(wspd_avg15min.wspd02, label='Wind speed 2m')
+plt.plot(u_star_law.u_star_law * 10, label='Friction vel * 10')
+plt.legend()
+plt.ylabel('(m/s)')
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.DayLocator(interval=1)
+hours = md.DayLocator(interval=2)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+
+plt.figure()
+plt.plot(zeta_law.zeta_law, label='z/L')
+plt.legend()
+plt.ylabel('z/L')
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.DayLocator(interval=1)
+hours = md.DayLocator(interval=2)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+
+fig = plt.figure()
+sc = plt.scatter(psd_dataframe_lower_mass.Cn_mass[u_star_law.u_star_law > 0.2].index,
+                 sdir_avg15min.sdir02[u_star_law.u_star_law > 0.2],
+                 c=psd_dataframe_lower_mass['Ratio_2.5_1'][u_star_law.u_star_law > 0.2], cmap='tab20c', s=15,
+                 alpha=0.7, label='Lower Fidas')
+plt.ylabel('Wind direction (º)', fontsize=15)
+plt.grid()
+plt.legend()
+dateFmt = md.DateFormatter('%d%b')
+xlocator = md.DayLocator(interval=1)
+hours = md.DayLocator(interval=2)  # mark every day at 00min
+plt.grid(b=True, which='major', color='k', linestyle='-')
+plt.grid(b=True, which='minor', color='grey', linestyle='--')
+plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+plt.gca().xaxis.set_major_formatter(dateFmt)
+plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)
+
+a = np.array([[-6, -1, -0.5, -0.08, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.5, 1, 2]])
+norm = matplotlib.colors.BoundaryNorm(a[0], len(a[0]) - 1)
+fig = plt.figure()
+sc = plt.scatter(psd_dataframe_upper_mass['Ratio_2.5_1'], sdir_avg15min.sdir02, c=zeta_law.zeta_law, cmap='tab20c',
+                 norm=norm, s=15,
+                 alpha=0.7, label='Upper Fidas')
+plt.xlabel('Ratio PM2.5/PM1', fontsize=15)
+plt.ylabel('Wind direction (º)', fontsize=15)
+plt.grid()
+plt.legend()
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.set_label('z/L', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)
+
+fig = plt.figure()
+sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_tot_10'],
+                 s=15,
+                 alpha=0.7, label='PMtot/PM10')
+sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_10_2.5'],
+                 s=15,
+                 alpha=0.7, label='PM10/PM2.5')
+sc = plt.scatter(u_star_law.u_star_law, psd_dataframe_lower_mass['Ratio_2.5_1'],
+                 s=15,
+                 alpha=0.7, label='PM2.5/PM1')
+
+plt.ylabel('Ratio PM', fontsize=15)
+plt.xlabel('u* (ms⁻¹)', fontsize=15)
+plt.grid()
+plt.legend()
+
+fig = plt.figure()
+plt.grid()
+sc = plt.scatter(Q_avg15min.Q_santri4_bf, F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_2.5_1'],
+                 cmap='tab20c', s=15,
+                 alpha=0.7)
+plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
+plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
+plt.yscale('log')
+plt.xlabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=15)
+plt.xscale('log')
+plt.xlim(1 * 10 ** (-7), 10 ** 0)
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)
+
+fig = plt.figure()
+plt.grid()
+sc = plt.scatter(Q_avg15min.Q_santri4_bf, F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_10_2.5'],
+                 cmap='tab20c', s=15,
+                 alpha=0.7)
+plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
+plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
+plt.yscale('log')
+plt.xlabel('Saltation flux (kgm⁻¹s⁻¹)', fontsize=15)
+plt.xscale('log')
+plt.xlim(1 * 10 ** (-7), 10 ** 0)
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.set_label('Ratio PM10/PM2.5', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)
+
+fig = plt.figure()
+plt.grid()
+sc = plt.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=psd_dataframe_lower_mass['Ratio_2.5_1'],
+                 cmap='tab20c', s=15,
+                 alpha=0.7)
+plt.xscale('log')
+plt.yscale('log')
+plt.ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=15)
+plt.xlabel('u* (ms⁻¹)', fontsize=15)
+plt.ylim(8 * 10 ** (-4), 5 * 10 ** 3)
+plt.xlim(0.01, 1)
+cbaxes = fig.add_axes([0.15, 0.91, 0.72, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, orientation='horizontal')
+axcb.set_label('Ratio PM2.5/PM1', fontsize=15, labelpad=-42)
+axcb.ax.tick_params(labelsize=15)

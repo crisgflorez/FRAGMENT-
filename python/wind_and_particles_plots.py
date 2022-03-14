@@ -283,6 +283,7 @@ def ratio_PSD_lower_upper(Ratio_lower_upper):
     cbb.set_label('negative')
     plt.show()
 
+    seaborn.heatmap(F_diffusive_mass.iloc[:, :-1], cmap=cmap)
     def heatmap(data, row_labels, col_labels, ax=None,
                 cbar_kw={}, cbarlabel="", **kwargs):
         """
