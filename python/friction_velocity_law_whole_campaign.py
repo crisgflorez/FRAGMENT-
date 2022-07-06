@@ -89,11 +89,12 @@ tground_avg15min = tground.resample('15min',label='right').mean() #from 00:00:00
 
 
 ########## LAW OF THE WALL  METHOD TO CALCULATE FRICTION VELOCITY ##########################################
-#Stull, 1988
+#Stull, 1988 pp361
 #To estimate the mean wind speed <U> as a function of height. z. above the ground, we
 #speculate that the following variables are relevant: surface stress (represented by the friction velocity. u*),
 # and surface roughness (represented by the aerodynamic roughness length, zo)'
 #Applying Buckingham Pi Theory:
+#Arya pp 160; Kaimal and Finnigan pp16
 #dU/dz = (u* / z k) * phi_m  [1]
 #dtheta/dz = (theta* / z k) * phi_h  [2]
 # where phi_m and phi_h are the universal or similarity functions for momentum and sensible heat fluxes
@@ -109,11 +110,12 @@ tground_avg15min = tground.resample('15min',label='right').mean() #from 00:00:00
 # Stable: for 0<z/L<1 --> phi_m = 1+6*z/L  phi_h=0,95 + 7,8z/L
 # Unstable: for -2<z/L<0 --> phi_m = (1-19.3z/L)^(-1/4)   phi_h=0,95*(1-11,6z/L)⁻1/2
 
-
+#Arya, pp.166; Foken pp48
 # Integration of eqs [1] and [2] with respect to height yields the velocity and potential temp. profiles in the form:
 # using the definition of the roughness length u(z0)=0 is:
 # u(z)-u(z0)=u(z)=u*/k [lnz/z0 - psi_m(z/L)]
 # theta(z)-theta(z0)= theta*/k* * [lnz/z0 - psi_h(z/L)]
+#theta(z0) is the extrapolated temperature at z=z0
 
 #where psi_m and psi_h are different similarity functions related to phi_m (similarity function for momentum flux) and phi_h (for sensible heat flux) as:
 #psi_m(zeta)=integral[1-phi_m(zeta)]dzeta/zeta  limits of integral upper=z/L lower=zo/L
@@ -137,12 +139,12 @@ tground_avg15min = tground.resample('15min',label='right').mean() #from 00:00:00
 # psi_h=2*ln((1+y²)/2) where y = 0,95*(1-11,6z/L)^1/4
 # Last equations for a given Richardson number corresponds with a more than one value of za/L. Nickerson and Smiley (1975) proposed a new expression but it had
 # problem when z/L was very small. Benoît (1977) based on Businger (1971)corrected this issue:
-# psi_m = -ln[(sigma²+1)(sigma0+1)² / (sigma²+1)(sigma+1)²] - 2*[tan⁻1(sigma)-tan⁻1 (sigma0)]]
+# psi_m = -ln[(sigma0²+1)(sigma0+1)² / (sigma²+1)(sigma+1)²] - 2*[tan⁻1(sigma)-tan⁻1 (sigma0)]]
 # where sigma=(1-15z/L)^(1/4)  sigma0=(1-15zo/L)^(1/4)  Businger (1971)
 # where sigma=(1-19,3z/L)^(1/4)  sigma0=(1-19,3zo/L)^(1/4)  Businger (1971)+ Högström(1988)
-# psi_h = 0,74/k * [ln(z/z0)+2*ln((lambda0-1)/(lambda+1))]
+# psi_h = 0,74/k * [ln(z/z0)+2*ln((lambda0+1)/(lambda+1))]
 # where lambda=(1-9z/L)^(1/2)  lambda0=(1-9zo/L)^(1/4)  Businger (1971)
-# psi_h = 0,95/k * [ln(z/z0)+2*ln((lambda0-1)/(lambda+1))]
+# psi_h = 0,95/k * [ln(z/z0)+2*ln((lambda0+1)/(lambda+1))]
 # where lambda=(1-11,6z/L)^(1/2)  lambda0=(1-11,6zo/L)^(1/4)  Businger (1971)+ Högström(1988)
 
 
@@ -422,15 +424,15 @@ hours = md.DayLocator(interval=1)  # mark every day at 00min
 plt.grid(b=True, which='major', color='k', linestyle='-')
 plt.grid(b=True, which='minor', color='grey', linestyle='--')
 plt.gca().set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
-plt.xticks(rotation=30)
+#plt.xticks(rotation=30)
 plt.gca().xaxis.set_major_formatter(dateFmt)
 plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
 plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
-plt.ylabel('hfx', fontsize=32)
-plt.rc('ytick', labelsize=12)
-plt.rc('xtick', labelsize=12)
-plt.yticks(fontsize=16)
-plt.xticks(fontsize=16)
+plt.ylabel('hfx', fontsize=15)
+plt.rc('ytick', labelsize=10)
+plt.rc('xtick', labelsize=10)
+plt.yticks(fontsize=10)
+plt.xticks(fontsize=10)
 leg=plt.legend(framealpha=0.3, frameon=True, fontsize=28, markerscale=14)
 leg_lines = leg.get_lines()
 plt.setp(leg_lines, linewidth=8)

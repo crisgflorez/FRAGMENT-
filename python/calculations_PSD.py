@@ -25,8 +25,12 @@ def PSD_in_mass(psd_dataframe, diameters,type_mean_diam):
     #type_mean_diam=='mean' or type_mean_diam=='log_mean'
     #If we choose mean this means we use the intermediate value between the two ends of each size interval
     #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
-    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    if type_mean_diam=='log_mean':
+        mean_log_diam=np.sqrt(diameters.diam_min*diameters.diam_max)
+        #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    else:
+        mean_log_diam=diameters #for sylvain data diameters represent directly sqrt(diam_max*diam_min)
+        diameters['diam_mean'] = diameters
 
     #We cut our dataframe to remove Cn(last column of size_dist_values_FIDAS1)
     last_col=psd_dataframe.shape[1]-1
@@ -688,12 +692,12 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
             dust_fluxes_above_threshold_norm_each_timestep[i] = (dust_fluxes_above_threshold[i] / tot_sum)
         dust_fluxes_above_threshold_avg = dust_fluxes_above_threshold.mean(axis=0)
         dust_fluxes_above_threshold_avg_norm = dust_fluxes_above_threshold_norm_each_timestep.mean(axis=0)
-        estandar_error = (dust_fluxes_above_threshold.std(axis=0))/math.sqrt((dust_fluxes_above_threshold.iloc[:,15]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
+        estandar_error = (dust_fluxes_above_threshold.std(axis=0))/math.sqrt((dust_fluxes_above_threshold.iloc[:,13]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
         estandar_error_norm = (dust_fluxes_above_threshold_norm_each_timestep.std(axis=0)) / math.sqrt((
             dust_fluxes_above_threshold_norm_each_timestep.iloc[:,
-            15]).count()) # std is dividing by N-1 by default take care because if you use np.std is divided N by default
+            13]).count()) # std is dividing by N-1 by default take care because if you use np.std is divided N by default
         #I chose 20 arbitrary because is in the middle of the PSD and will not be affected by cuts in the normalization
-        nb_samples_used=(dust_fluxes_above_threshold.iloc[:,15]).count()
+        nb_samples_used=(dust_fluxes_above_threshold.iloc[:,13]).count()
 
         dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold_avg / dlogd
         estandar_error_dlogd = estandar_error/ dlogd

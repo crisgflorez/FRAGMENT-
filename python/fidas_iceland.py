@@ -159,14 +159,16 @@ def load_all_fidas1(mes_study_s,mes_study_e,day_study_s,end_day):
         mes_int = int(mes)
         if k==9:
             day_study_s=1
-            end_day=1
+            end_day=4
 
         for i in range(day_study_s, (end_day + 1)):
-            if i==23 or i==25 or i==26 or i==27 or i==29 or i==30:
+            if i==23 or i==25 or i==26 :
+                #I don't know why hdf5 file from 23rd aug is not possible to open. However, if needed, .promo file is available for that day
+                #25th and 26th flooding in the main site
                 continue
             dia = "%02d" % (i)
             dia_int = int(dia)
-            path_dia = '/ntfs/c/Documents and Settings/bscuser/Desktop/iceland_campaign/fidas1_upper/2021' + mes + dia
+            path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas1_upper/2021' + mes + dia
             print(path_dia)
 
             path_dia_fidas1_hdf5 = path_dia+'/'+dia+mes+'21_F1_UP.h5'
@@ -178,7 +180,7 @@ def load_all_fidas1(mes_study_s,mes_study_e,day_study_s,end_day):
 
     return status_and_op_values_FIDAS1,meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5
 
-status_and_op_values_FIDAS1,meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5 = load_all_fidas1(mes_study_s=8,mes_study_e=8,day_study_s=10,end_day=31)
+status_and_op_values_FIDAS1,meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5 = load_all_fidas1(mes_study_s=8,mes_study_e=9,day_study_s=11,end_day=31)
 
 #psd_fidas1_hdf5.to_csv('/home/bscuser/Documents/Iceland_campaign/plots_fidas/psd_fidas1_hdf5.csv')
 
@@ -220,14 +222,16 @@ def load_all_fidas2(mes_study_s,mes_study_e,day_study_s,end_day):
         mes_int = int(mes)
         if k==9:
             day_study_s=1
-            end_day=1
+            end_day=4
 
         for i in range(day_study_s, (end_day + 1)):
-            if i==23 or i==25 or i==26 or i==27 or i==29 or i==30:
+            if i==23 or i==25 or i==26:
+                #I don't know why hdf5 file from 23rd aug is not possible to open. However, if needed, .promo file is available for that day
+                #25th and 26th flooding in the main site
                 continue
             dia = "%02d" % (i)
             dia_int = int(dia)
-            path_dia = '/ntfs/c/Documents and Settings/bscuser/Desktop/iceland_campaign/fidas2_lower/2021' + mes + dia
+            path_dia = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas2_lower/2021' + mes + dia
             print(path_dia)
 
             path_dia_fidas2_hdf5 = path_dia+'/'+dia+mes+'21_F2_DOWN.h5'
@@ -239,10 +243,36 @@ def load_all_fidas2(mes_study_s,mes_study_e,day_study_s,end_day):
 
     return status_and_op_values_FIDAS2,meteo_values_fidas2_hdf5, psd_fidas2_hdf5, PM_values_fidas2_hdf5, diameters_fidas2_hdf5
 
-status_and_op_values_FIDAS2,meteo_values_fidas2_hdf5, psd_fidas2_hdf5, PM_values_fidas2_hdf5, diameters_fidas2_hdf5 = load_all_fidas2(mes_study_s=8,mes_study_e=9,day_study_s=10,end_day=31)
+status_and_op_values_FIDAS2,meteo_values_fidas2_hdf5, psd_fidas2_hdf5, PM_values_fidas2_hdf5, diameters_fidas2_hdf5 = load_all_fidas2(mes_study_s=8,mes_study_e=9,day_study_s=11,end_day=31)
 
 #psd_fidas2_hdf5.to_csv('/home/bscuser/Documents/Iceland_campaign/plots_fidas/psd_fidas2_hdf5.csv')
 #diameters_fidas2_hdf5.to_csv('/home/bscuser/Documents/Iceland_campaign/plots_fidas/diameters_fidas_hdf5.csv')
+
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/fidas1_upper/20210830/DATA_auto_10075_2021_08_30_exported_31052022.data.txt'
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/fidas2_lower/20210829/DATA_auto_10076_2021_08_29.data_exported_3102022.txt'
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/fidas2_lower/20210827/DATA_auto_10076_2021_08_27.data_exported_31052022.txt'
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/fidas2_lower/20210823/DATA_auto_10076_2021_08_23.data_exported_31052022.txt'
+
+def read_promo_files_extracted(path):
+    fidas1_up = pd.read_csv(path,sep= "\t",skiprows=[0],parse_dates=[[' ', ' .1']])
+
+    fidas1_up.rename(columns={' _ .1': 'Date'},
+                     inplace=True)  # change the name of the columns
+    fidas1_up = fidas1_up.drop(fidas1_up.columns[1:5], axis=1)  # Delete the 3rd and 4th columns
+    fidas1_up = fidas1_up.drop(fidas1_up.columns[70:146],
+                               axis=1)  # Delete last columns containing accumulated sum of psd
+    fidas1_up.set_index('Date', inplace=True)  # set column 'date' to index
+
+    # Dropping last n rows using drop
+    fidas1_up=fidas1_up.iloc[2:-1,:]
+    aux_date = pd.to_datetime(fidas1_up.index, format='%m/%d/%Y %I:%M:%S %p').strftime('%d/%m/%Y %I:%M:%S %p')
+    fidas1_up.reset_index(drop=True, inplace=True)
+    fidas1_up.index = pd.to_datetime(aux_date, format='%d/%m/%Y %I:%M:%S %p')
+
+    return fidas1_up
+
+
+
 
 #We convert PSD to mass
 ### Fidas 2 data HDF5 (1 value every second)

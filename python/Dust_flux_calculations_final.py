@@ -33,7 +33,22 @@ from matplotlib.ticker import AutoMinorLocator
 ##We can use friction velocity from eddy covariance method or from law of the wall
 # friction_vel='law' or 'ec'
 
-def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_val, friction_vel):
+#upper_limit_PSD_bin=73
+#lower_limit_PSD_bin = 10
+
+#method==1 means following Shao's notes which is:
+# first Fc=Fdiff+Fdep(z1)=cte where z1 is the intermediate level between the two fidas
+# second Femission+Fdep(z0)=Fdiff+Fdep(z1)
+#Femission=Fdiff+Fdep(z1)-Fdepp(z0)=Fdiff-vs*c(z1)+c(z0)*(vs+1/Rb) where vs is the settling velocity and Rb resistance due to brownian motion
+
+#method=2 means assuming an anology with resistances in serie
+#Fdiff+Fdep(z1)=Femiss+Fdep(z0)
+#Femiss=Fdiff+Fdep(z1)-F(dep(z0)=Fdiff-vs*c(z1)-c(z1)*(vs+1/(Ra+Rb+Ra*Rb*vs)) where Ra is the aerodynamic resistance
+
+#only_pos_val = True means we only calculate emission flux when diff flux are completely positive from 0.42 micras
+
+
+def calculations_dust_fluxes(dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int, aggreg_int, corrected_val, friction_vel,only_pos_val):
     # STEP 1: ESTIMATE DIFFUSIVE FLUX
     # correction_heavy= (1+(bheta² * w_t² / (sigma_w)²)⁻(1/2)
     # dif_conc_mass = concen_lower-concen_upper in micrograms/m³
@@ -77,29 +92,133 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
     psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)
 
+    #We want the sqrt(dmin*dmax) as diam_mean
+    diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+
+    #We focus on the following period
+    interval_of_study_start = '2019-09-04 00:00:00'
+    interval_of_study_end = '2019-10-01 08:00:00'
+    psd_dataframe_upper = psd_dataframe_upper.loc[interval_of_study_start:interval_of_study_end]
+    psd_dataframe_lower = psd_dataframe_lower.loc[interval_of_study_start:interval_of_study_end]
+
     if aggreg_int == True:
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_aggregated_intervals.nc'
         terminal_vel = open_any_netcdf(path, 'terminal_vel')
         terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
-    else:
-        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel.nc'
+    else: # We read netcdf file for terminal velocity with cunninghan's correction
+        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction.nc'
         terminal_vel = open_any_netcdf(path, 'terminal_vel')
         terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+    # Sometimes we want to use different diameters than those measured by the fidas
+    def load_diameters(dust_shape, i):
+        # shape='sphere' or shape='ellipsoid'
+        # i represent different refraction indexes
+        # i=0 original diameters of fidas
+        # i=1 corrected diameters with k=0.001i
+        # i=2 corrected diameters with k=0.0015i
+        # i=3 corrected diameters with k=0.002i
+        # i=4 corrected diameters with k=0.0025i
+        # i=5 corrected diameters with k=0.003i
+        if dust_shape == 'sphere':
+            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_sphere.txt'
+        else:
+            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_ellipsoid.txt'
+        new_diam_file = pd.read_csv(diam_file, sep=' ', header=None)
+        new_diam_file = new_diam_file.iloc[:, :-1]
+
+        if dust_shape == 'ellipsoid' and i == 3:
+            # When transforming the diameters sometimes the maximum diameter is higher than min diameter
+            # for this reason we use a linear regrssion to calculate valid corrected diameters
+            # model = LinearRegression().fit(np.log(np.array(new_diam_file.iloc[:,0])).reshape((-1, 1)),
+            #                                                  np.log(np.array(new_diam_file.iloc[:,i])))
+            # intercept = model.intercept_  # intercept
+            # slope = (model.coef_).item()  # slope
+            # corr, _ = pearsonr(new_diam_file.iloc[:, 0], new_diam_file.iloc[:, i])
+            # print(corr)
+            plt.figure()
+            plt.plot((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]))
+            # adjustment to polynom of 2nd degree in the range <1 microns
+            z = np.polyfit((new_diam_file.iloc[0:23, 0]), (new_diam_file.iloc[0:23, i]), 2)
+            plt.plot((new_diam_file.iloc[0:23, 0]),
+                     z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+            new_values1 = np.array(
+                z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+            # adjustment to polynom of 6th degree in the range 1 to 10 microns
+            z = np.polyfit((new_diam_file.iloc[22:55, 0]), (new_diam_file.iloc[22:55, i]), 6)
+            plt.plot((new_diam_file.iloc[22:55, 0]),
+                     z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[
+                         2] * (
+                         new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+                         new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+            new_values2 = np.array(
+                z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
+                    new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+                    new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+            # adjustment to polynom of 2nd degree in the range >10 microns
+            z = np.polyfit((new_diam_file.iloc[54:, 0]), (new_diam_file.iloc[54:, i]), 2)
+            plt.plot((new_diam_file.iloc[54:, 0]),
+                     z[0] * (new_diam_file.iloc[54:, 0]) ** 2 + z[1] * (new_diam_file.iloc[54:, 0]) + z[2])
+            new_values3 = np.array(
+                z[0] * (new_diam_file.iloc[54:, 0]) ** 2 + z[1] * (new_diam_file.iloc[54:, 0]) + z[2])
+
+            new_diameters_mean_1 = (new_values1[-1] + new_values2[0]) / 2
+            new_diameters_mean_10 = (new_values2[-1] + new_values3[0]) / 2
+
+            diameters_after_fit = np.array(new_values1)
+            diameters_after_fit[-1] = new_diameters_mean_1
+            new_values2 = np.delete(new_values2, 0)
+            diameters_after_fit = np.append(diameters_after_fit, new_values2)
+            diameters_after_fit[-1] = new_diameters_mean_10
+            new_values3 = np.delete(new_values3, 0)
+            diameters_after_fit = np.append(diameters_after_fit, new_values3)
+
+            plt.plot(new_diam_file.iloc[:, 0], diameters_after_fit)
+            # plt.scatter(np.log(new_diam_file.iloc[:,0]),np.log(new_diam_file.iloc[:,i]))
+            plt.xlabel('log(D_before)')
+            plt.ylabel('log(D_after Yue)')
+            plt.yscale('log')
+            plt.xscale('log')
+            plt.ylim(0.1, 30)
+            plt.grid()
+            # plot regression line
+            # plt.plot(Q_avg15min, slope * Q_avg15min + intercept, color='brown', linewidth=2)
+            # x = np.linspace(new_diam_file.iloc[:, 0].min(), new_diam_file.iloc[:, 0].max(), 1000000)
+            # plt.scatter(np.log(x), slope * np.log(x) + intercept, color='grey', s=1, alpha=0.6, zorder=0)
+            # plt.text(0.0001, 3, 'log(D$_{{after Yue})}$=(%.2e)*log(D$_{{before})}$+ %.2e' % (slope, intercept),
+            #         color='grey',
+            #         size=15)
+            # new_diams=np.exp(slope * np.log(new_diam_file.iloc[:,0]) + intercept)
+
+            diameters = pd.DataFrame(
+                {'diam_min': (diameters_after_fit[:-1]), 'diam_max': (diameters_after_fit[1:])})
+            diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+        else:
+            diameters = pd.DataFrame(
+                {'diam_min': np.array(new_diam_file.iloc[:-1, i]), 'diam_max': np.array(new_diam_file.iloc[1:, i])})
+            diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+
+        return diameters
+
+    diameters_after_regression = load_diameters(dust_shape, ref_ind)
+    diameters.diam_min[10:74] = np.array(diameters_after_regression.diam_min)
+    diameters.diam_max[10:74] = np.array(diameters_after_regression.diam_max)
+    diameters.diam_mean[10:74] = np.array(diameters_after_regression.diam_mean)
 
     ##For some applications we want to limit the interval to 0.20 to 17.78microns or 19.10microns
     #upper_limit_bin=73 if we want to group later by 3 contiguous bins
     #upper_llimit_bin=72 if we want to group ñater by 2 contiguous bins  or without grouping
     if limit_int == True:
-        psd_dataframe_upper = psd_dataframe_upper.iloc[:, 10:upper_limit_bin]
+        psd_dataframe_upper = psd_dataframe_upper.iloc[:, 10:upper_limit_PSD_bin]
         psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
-        psd_dataframe_lower = psd_dataframe_lower.iloc[:, 10:upper_limit_bin]
+        psd_dataframe_lower = psd_dataframe_lower.iloc[:, 10:upper_limit_PSD_bin]
         psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
-        diameters = diameters[10:upper_limit_bin].reset_index(drop=True)
+        diameters = diameters[10:upper_limit_PSD_bin].reset_index(drop=True)
         if aggreg_int == True:
             terminal_vel = terminal_vel.iloc[:, 5:36]
             terminal_vel = terminal_vel.T.reset_index(drop=True).T
         else:
-            terminal_vel = terminal_vel.iloc[:, 10:upper_limit_bin]
+            terminal_vel = terminal_vel.iloc[:, 10:upper_limit_PSD_bin]
             terminal_vel = terminal_vel.T.reset_index(drop=True).T
 
     ###We aggregate by two the intervals
@@ -122,9 +241,6 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     if aggreg_int == True:
         psd_dataframe_upper, psd_dataframe_lower, diameters = aggregation_intervals(psd_dataframe_upper,
                                                                                     psd_dataframe_lower, diameters)
-        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel__aggregated_intervals.nc'
-    else:  # We read netcdf file for terminal velocity
-        path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel.nc'
 
     # We calculate the difference between lower and upper concentrations
     dif_conc_nb = psd_dataframe_lower - psd_dataframe_upper
@@ -138,9 +254,11 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     terminal_vel_avg15min = terminal_vel.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
     terminal_vel_avg15min = terminal_vel_avg15min.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
 
+
     # We calculate mean_log_diameter for each interval
-    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+    #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    mean_log_diam = np.sqrt(diameters.diam_min * diameters.diam_max)
 
     Freq = '20L'
     dat_nb = 2  # dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
@@ -158,6 +276,7 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     w01w01 = w01w01.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
     # w03w03 = w.groupby(pd.Grouper(freq='15Min', closed='left', label='right')).apply(
     #    lambda x: x['w03'].cov(x['w03'], min_periods=30000))
+    #w03w03 = w03w03.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
 
     correction_heavy_1m = pd.DataFrame(index=w01w01.index)
     # correction_heavy_3m = pd.DataFrame(index=w03w03.index)
@@ -246,14 +365,19 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
 
     psi_m_total_upper = []
     psi_m_total_lower = []
+    psi_h_total_upper = []
+    psi_h_total_lower = []
     for i in L_law.index:
         print(i)
         psi_m_upper, psi_h_upper = psi_m_and_psi_h(z.upper.loc[i], L_law.L_law.loc[i], z0_law.z0_law.loc[i], 'Högstrom')
         psi_m_lower, psi_h_lower = psi_m_and_psi_h(z.lower.loc[i], L_law.L_law.loc[i], z0_law.z0_law.loc[i], 'Högstrom')
         psi_m_total_upper.append(psi_m_upper)
         psi_m_total_lower.append(psi_m_lower)
+        psi_h_total_upper.append(psi_h_upper)
+        psi_h_total_lower.append(psi_h_lower)
 
     psi_m_total = pd.DataFrame({'upper': psi_m_total_upper, 'lower': psi_m_total_lower}, index=z.index)
+    psi_h_total = pd.DataFrame({'upper': psi_h_total_upper, 'lower': psi_h_total_lower}, index=z.index)
 
     kappa = 0.4
 
@@ -288,8 +412,33 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
                                                                                                      idx]) / (
                                                                    log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
 
-    # STEP 2: ESTIMATE DEPOSITION FLUX FOR LEVEL Z
-    # level z is the intermediate level between upper and lower concentrations
+    if only_pos_val==True:
+        #We want to calculate fluxes only when the whole PSD is positive from 0.43 microns
+        # Diffusive flux per wind direction
+        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+        # from 0.42170 microns (first interval) not grouping
+        # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
+        # as mass is porpotional to radius³
+        # for this reason we filter these values:
+        F_diffusive_nb.loc[
+            F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] < 0).any(axis=1)].index] = np.nan
+        F_diffusive_mass.loc[
+            F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] < 0).any(axis=1)].index] = np.nan
+        # we filter the rest of the negative values
+        F_diffusive_nb.loc[
+            F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] < 0).any(axis=1)].index] = np.nan
+        F_diffusive_mass.loc[
+            F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] < 0).any(axis=1)].index] = np.nan
+
+        # We remove the psd values in which we do not have a value of diffusive flux
+        F_diffusive_nb_without_heavy_correction.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+        F_diffusive_mass_without_heavy_correction.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+
+    # STEP 2: ESTIMATE DEPOSITION FLUX FOR LEVEL Z1
+    # level z1 is the intermediate level between upper and lower concentrations
+    height_intermediate = pd.DataFrame({'height_int': [(3.47 - 1.83)/2+1.83] * L_law.shape[0]}, index=L_law.index) #2.65m
+    height_intermediate.height_int[height_intermediate.index[0]:height_intermediate.index[380]] = (3.47 - 1.69)/2+1.69 #2.58m
+
     # mean between upper and lower concentration in Particles/cm³
     psd_intermediate = (psd_dataframe_upper + psd_dataframe_lower) / 2
     psd_intermediate = psd_intermediate.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
@@ -304,143 +453,249 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     deposition_flux_mass = -psd_intermediate_mass.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
     deposition_flux_nb = -psd_intermediate.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
 
+    # We remove the psd values in which we do not have a value of diffusive flux
+    deposition_flux_nb.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+    deposition_flux_mass.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+
+    #We calculate the cunninghan correction  (Zhang et al., 2001)
+    FREEMP = 0.065 * 10 ** (-6)  # free mean path length in m
+    CC = []
+    for idx, i in enumerate(mean_log_diam):
+        #print(i, idx)
+        # CUNNINGHAN CORRECTION
+        Cu= 1 + ((2 * FREEMP / (i * 10 ** (-6))) * (1.257 + 0.4 * math.exp(-0.55 * i * 10 ** (-6) / FREEMP)))
+        #print(CC)
+        CC.append(Cu)
+
+    CC=pd.DataFrame(CC)
+
+    #We calculate dry deposition velocity as in Fernandes et al. 2019
+    G = 9.808 #gravity
+    USTART = 0.15  # (m/s) threshold friction velocity
+    GAMMA1 = 0.577216 #Eulers constant
+    GAMMA2 = 0.66 #Emerson et al. 2020 PNAS
+    viscosity_cin = 1.45 * 10 ** (-5)  # kinematic viscosity in m²/s
+    BCONS = 1.3806504 * 10**(-23)  # !<-- boltzmann (J/K = kg*m≤/s≤/K)
+    PI = 3.14159265
+    rho_dust = 2500  # dust density=2500 kg/m³
+    Freq = '1S'
+    dat_nb = 1  #dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
+    ######## TEMPERATURE ##########
+    path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1b/rtd_temp/t.nc'  #Path where it is the temperature file
+    t= open_datalogger_netcdf(path, Freq, dat_nb)
+    t = t.replace(-9999, np.nan) #This is to replace all the -9999 by nans
+    t_avg15min = t.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
+    # We select only the periods where we have fidas data
+    t_avg15min = t_avg15min.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+    rho_air = open_datalogger_netcdf(
+        path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/air_density/rho.nc', Freq='1S',
+        dat_nb=1)
+    rho_air = rho_air.replace(-9999, np.nan)
+    rho_air_avg15min = rho_air.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
+    rho_air_avg15min = rho_air_avg15min.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
+
+    # RA1: Aerodynamic resistence following formula in Fernandes et al. 2019
+    HS1 = 0.3969 * (u_star_law.u_star_law ** 2) / (2 * G)  # average height of the saltation layer (raupach 1991)
+    R1 = (USTART ** 2) / (u_star_law.u_star_law ** 2)
+
+    Z0S1 = ((HS1 * math.exp(-GAMMA1)) ** (1 - np.sqrt(R1))) * z0_law.z0_law ** np.sqrt(R1)  # Raupach 1991
+
+    RA1 = np.log(height_intermediate.height_int / Z0S1) / (0.4 * u_star_law.u_star_law)
+
+    # RA1: Aerodynamic resistence following formula in Zhang et al. 2001
+    RA1_zhang = (np.log(height_intermediate.height_int / z0_law.z0_law)-psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
+
+    # RA1: Aerodynamic resistence following formula in Fernandes et al. 2019 + stability
+    RA1_combine = (np.log(height_intermediate.height_int / Z0S1)-psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
+
+    # CALCULATION OF SCHMIDT NUMBER AS FUNCTION OF PARTICLE SIZE
+    SCHD=pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        SCHD[idx] = viscosity_cin / (np.array(CC.iloc[idx]) * BCONS * (t_avg15min.t01+273.15) / (3 * PI * viscosity_cin * i * 10 ** (-6)*rho_air_avg15min.rho005))
+
+    # COLLECTION EFIFICIENCY FROM IMPACTION
+    STKN1=pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        STKN1[idx] = terminal_vel_avg15min[idx] * u_star_law.u_star_law ** 2 / (viscosity_cin * G)
+
+    RB1=pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        RB1[idx] = (u_star_law.u_star_law * (SCHD[idx] ** (-GAMMA2) + 10 ** (-3 / STKN1[idx]))) ** (-1)
+
     # STEP 3: F_c= F_diffusive_mass + deposition_flux_mass
     F_c_mass = F_diffusive_mass + deposition_flux_mass
     F_c_nb = F_diffusive_nb + deposition_flux_nb
 
-    # STEP 4: ESTIMATE SURFACE DUST CONCENTRATION
-    # Cr = ((C(z) + F_c/w_t)/((7*z)/(z0))**(-w_t / k*u_star)) - F_c/w_t
-    # Cr=(a/b) - c
-    # We first calculate the term b=((7*z)/(z0))**(-w_t / k*u_star))
-    # b=t**y=t**(-terminal_vel_avg15min/x)
+    if method==2: #Using resistance analogy
+        VDDP1=pd.DataFrame()
+        VRb=pd.DataFrame()
+        VRaRb=pd.DataFrame()
+        for idx, i in enumerate(mean_log_diam):
+            #dry deposition velocity
+            VDDP1[idx] = terminal_vel_avg15min[idx] + (1 / (RA1 + RB1[idx] + RA1 * RB1[idx] * terminal_vel_avg15min[idx]))
+            VRb[idx]=1/RB1[idx]
+            VRaRb[idx] = (1 / (RA1 + RB1[idx] + RA1 * RB1[idx] * terminal_vel_avg15min[idx]))
 
-    # We estimate first dust concentration using Fidas_upper data but we need first to transform into micrograms/m³
-    psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1)
-    psd_dataframe_upper_mass = PSD_in_mass(psd_dataframe_upper, diameters, 'log_mean')
-    psd_dataframe_upper_mass.drop(['Cn_mass'], axis=1, inplace=True)
-    psd_dataframe_upper.drop(['Cn'], axis=1, inplace=True)
+        deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP1.iloc[:, :]
+        deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP1.iloc[:, :]
 
-    psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1)
-    psd_dataframe_lower_mass = PSD_in_mass(psd_dataframe_lower, diameters, 'log_mean')
-    psd_dataframe_lower_mass.drop(['Cn_mass'], axis=1, inplace=True)
-    psd_dataframe_lower.drop(['Cn'], axis=1, inplace=True)
+        # We remove the psd values in which we do not have a value of diffusive flux
+        deposition_flux_nb_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+        deposition_flux_mass_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
 
-    psd_dataframe_upper = psd_dataframe_upper * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
-    psd_dataframe_lower = psd_dataframe_lower * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+        # STEP 4: ESTIMATE SURFACE DUST FLUX (emission flux)
+        #dust_flux_mass = F_c_mass - deposition_flux_mass_dry_dep
+        #dust_flux_nb = F_c_nb - deposition_flux_nb_dry_dep
+        dust_flux_mass = F_diffusive_mass +psd_intermediate_mass.iloc[:, :]*VRb
+        dust_flux_nb = F_diffusive_nb+psd_intermediate.iloc[:, :]*VRb
 
-    # we filter friction velocities below 0.2m/s
-    u_star_law = u_star_law.mask(u_star_law < 0.2)
+        deposition_flux_mass_dry_dep['Cn_mass'] = deposition_flux_mass_dry_dep.iloc[:,
+                                                  0:(deposition_flux_mass_dry_dep.shape[1])].sum(min_count=1,
+                                                                                                 axis=1)
+        deposition_flux_nb_dry_dep['Cn'] = deposition_flux_nb_dry_dep.iloc[:,
+                                           0:(deposition_flux_nb_dry_dep.shape[1])].sum(min_count=1, axis=1)
 
-    # We filter z0<10⁻6m
-    # z0_law.iloc[(np.where(z0_law.z0_law < 10 ** (-6)))[0], 0] = np.nan
+    if method==1: #following shao's notes
+        # STEP 4: ESTIMATE SURFACE DUST CONCENTRATION
+        # Cr = ((C(z) + F_c/w_t)/((7*z)/(z0))**(-w_t / k*u_star)) - F_c/w_t
+        # Cr=(a/b) - c
+        # We first calculate the term b=((7*z)/(z0))**(-w_t / k*u_star))
+        # b=t**y=t**(-terminal_vel_avg15min/x)
 
-    von_karman = 0.4  # Von karman constant
-    x = von_karman * u_star_law.u_star_law
+        # We estimate first dust concentration using Fidas_upper data but we need first to transform into micrograms/m³
+        psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1)
+        psd_dataframe_upper_mass = PSD_in_mass(psd_dataframe_upper, diameters, 'log_mean')
+        psd_dataframe_upper_mass.drop(['Cn_mass'], axis=1, inplace=True)
+        psd_dataframe_upper.drop(['Cn'], axis=1, inplace=True)
 
-    def calculate_a_b_c_cr(z, z0_law, L_law, terminal_vel_avg15min, psd_dataframe_upper_mass, F_c_mass,
-                           psd_dataframe_upper, F_c_nb, z0_type, model):
-        # z0_type can be 'instant'--> Instant value or 'mean'-->Mean value of the whole campaign
-        # model used for the concentration profile of dust. It can be 'kind' or 'Freire'
-        # Kind(1992) model is valid for neutral stability.However, significant transport may occur under unstable conditions
-        # Freire et al(2016) takes into account atmosphere stability
-        # psd_dataframe_upper is in Particles/m³ (already transformated from particles/cm³)
+        psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1)
+        psd_dataframe_lower_mass = PSD_in_mass(psd_dataframe_lower, diameters, 'log_mean')
+        psd_dataframe_lower_mass.drop(['Cn_mass'], axis=1, inplace=True)
+        psd_dataframe_lower.drop(['Cn'], axis=1, inplace=True)
 
-        b = pd.DataFrame()
-        if z0_type == 'instant':
-            t = (7 * z) / (z0_law.z0_law)
-        if z0_type == 'mean':
-            t = (7 * z) / (z0_law.z0_law.mean())
-        t = pd.concat([t] * (len(diameters)), axis=1, ignore_index=True)
-        y = pd.DataFrame()
+        psd_dataframe_upper = psd_dataframe_upper * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+        psd_dataframe_lower = psd_dataframe_lower * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
 
-        if model == 'kind':
-            for i in terminal_vel_avg15min.columns:
-                y[i] = -terminal_vel_avg15min[i] / x
+        # we filter friction velocities below 0.2m/s
+        #u_star_law = u_star_law.mask(u_star_law < 0.2)
 
-            b = t ** y
+        # We filter z0<10⁻6m
+        # z0_law.iloc[(np.where(z0_law.z0_law < 10 ** (-6)))[0], 0] = np.nan
 
-        if model == 'Freire':
-            for i in terminal_vel_avg15min.columns:
-                y[i] = -(terminal_vel_avg15min[i] * correction_heavy_1m[i]) / x  # 1 value per bin and per timestep
 
-            zeta = z / L_law.L_law
-            phi_c = pd.DataFrame(columns=['phi_c'])
-            for i in L_law.index:
-                if zeta[i] < 0:  # Unstable conditions
-                    phi_c.loc[i] = 2 * np.log((1 + (1 - 16 * zeta[i]) ** (1 / 2)) / (
-                                1 + (1 - ((16 * z0_law.z0_law[i]) / (7 * L_law.L_law[i]))) ** (1 / 2)))
-                if zeta[i] > 0:  # Stable conditions
-                    phi_c.loc[i] = (-5 * zeta[i]) + (5 * z0_law.z0_law[i]) / (7 * L_law.L_law[i])
-                if zeta[i] == 0:
-                    phi_c.loc[i] = 0
-            exp_term = pd.DataFrame()
-            for i in y.columns:
-                exp_term[i] = np.exp(-y[i] * phi_c.phi_c)
-            b = (t ** y) * exp_term
+        def calculate_a_b_c_cr(z, z0_law,Z0S1,L_law, terminal_vel_avg15min, psd_dataframe_upper_mass, F_c_mass,
+                               psd_dataframe_upper, F_c_nb, z0_type, model):
+            # z0_type can be 'instant'--> Instant value or 'mean'-->Mean value of the whole campaign
+            # model used for the concentration profile of dust. It can be 'kind' or 'Freire' or 'Shao'
+            # Kind(1992) model is valid for neutral stability.However, significant transport may occur under unstable conditions
+            # Freire et al(2016) takes into account atmosphere stability
+            # Shao notes is the same as Kind but adding the correction for heavy particles in K diffusivity
+            # psd_dataframe_upper is in Particles/m³ (already transformated from particles/cm³)
+            von_karman = 0.4  # Von karman constant
+            x = von_karman * u_star_law.u_star_law
 
-        if model == 'shao':
-            for i in terminal_vel_avg15min.columns:
-                y[i] = -(terminal_vel_avg15min[i] * correction_heavy_1m[i]) / x  # 1 value per bin and per timestep
+            b = pd.DataFrame()
+            if z0_type == 'instant':
+                t = (z) / (Z0S1)
+                #t = (7 * z) / (z0_law.z0_law)
+            if z0_type == 'mean':
+                t = (z) / (Z0S1.mean())
+                #t = (7 * z) / (z0_law.z0_law.mean())
+            t = pd.concat([t] * (len(diameters)), axis=1, ignore_index=True)
+            y = pd.DataFrame()
 
-            b = t ** y
+            if model == 'kind':
+                for i in terminal_vel_avg15min.columns:
+                    y[i] = -terminal_vel_avg15min[i] / x
 
-        c = F_c_mass / terminal_vel_avg15min
-        c_nb = F_c_nb / terminal_vel_avg15min
-        a = psd_dataframe_upper_mass + c
-        a_nb = psd_dataframe_upper + c_nb
-        C_r = (a / b) - c
-        C_r_nb = (a_nb / b) - c_nb
-        C_r['Cn_mass'] = C_r.iloc[:, 0:(C_r.shape[1])].sum(min_count=1, axis=1)
-        a['Cn_mass'] = a.iloc[:, 0:(a.shape[1])].sum(min_count=1, axis=1)
-        b['Cn_mass'] = b.iloc[:, 0:(b.shape[1])].sum(min_count=1, axis=1)
-        c['Cn_mass'] = c.iloc[:, 0:(c.shape[1])].sum(min_count=1, axis=1)
-        C_r_nb['Cn'] = C_r_nb.iloc[:, 0:(C_r_nb.shape[1])].sum(min_count=1, axis=1)
-        a_nb['Cn'] = a_nb.iloc[:, 0:(a_nb.shape[1])].sum(min_count=1, axis=1)
-        c_nb['Cn'] = c_nb.iloc[:, 0:(c_nb.shape[1])].sum(min_count=1, axis=1)
-        return a, b, c, C_r, a_nb, c_nb, C_r_nb
+                b = t ** y
 
-    a_upper_mean, b_upper_mean, c_upper_mean, C_r_upper_mean, a_nb_upper_mean, c_nb_upper_mean, C_r_nb_upper_mean = calculate_a_b_c_cr(
-        z.upper, z0_law, L_law, terminal_vel_avg15min, psd_dataframe_upper_mass, F_c_mass, psd_dataframe_upper, F_c_nb,
-        z0_type='mean', model='Freire')
-    a_upper_inst, b_upper_inst, c_upper_inst, C_r_upper_inst, a_nb_upper_inst, c_nb_upper_inst, C_r_nb_upper_inst = calculate_a_b_c_cr(
-        z.upper, z0_law, L_law, terminal_vel_avg15min, psd_dataframe_upper_mass, F_c_mass, psd_dataframe_upper, F_c_nb,
-        z0_type='instant', model='Freire')
+            if model == 'Freire':
+                for i in terminal_vel_avg15min.columns:
+                    y[i] = -(terminal_vel_avg15min[i] * correction_heavy_1m[i]) / x  # 1 value per bin and per timestep
 
-    # a_upper_inst_F,b_upper_inst_F,c_upper_inst_F,C_r_upper_inst_F,a_nb_upper_inst_F,c_nb_upper_inst_F,C_r_nb_upper_inst_F=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='Freire')
+                zeta = z / L_law.L_law
+                phi_c = pd.DataFrame(columns=['phi_c'])
+                for i in L_law.index:
+                    if zeta[i] < 0:  # Unstable conditions
+                        phi_c.loc[i] = 2 * np.log((1 + (1 - 16 * zeta[i]) ** (1 / 2)) / (
+                                    1 + (1 - ((16 * z0_law.z0_law[i]) / (7 * L_law.L_law[i]))) ** (1 / 2)))
+                    if zeta[i] > 0:  # Stable conditions
+                        phi_c.loc[i] = (-5 * zeta[i]) + (5 * z0_law.z0_law[i]) / (7 * L_law.L_law[i])
+                    if zeta[i] == 0:
+                        phi_c.loc[i] = 0
+                exp_term = pd.DataFrame()
+                for i in y.columns:
+                    exp_term[i] = np.exp(-y[i] * phi_c.phi_c)
+                b = (t ** y) * exp_term
 
-    a_lower_mean, b_lower_mean, c_lower_mean, C_r_lower_mean, a_nb_lower_mean, c_nb_lower_mean, C_r_nb_lower_mean = calculate_a_b_c_cr(
-        z.lower, z0_law, L_law, terminal_vel_avg15min, psd_dataframe_lower_mass, F_c_mass, psd_dataframe_upper, F_c_nb,
-        z0_type='mean', model='Freire')
-    a_lower_inst, b_lower_inst, c_lower_inst, C_r_lower_inst, a_nb_lower_inst, c_nb_lower_inst, C_r_nb_lower_inst = calculate_a_b_c_cr(
-        z.lower, z0_law, L_law, terminal_vel_avg15min, psd_dataframe_lower_mass, F_c_mass, psd_dataframe_upper, F_c_nb,
-        z0_type='instant', model='Freire')
+            if model == 'shao':
+                for i in terminal_vel_avg15min.columns:
+                    y[i] = -(terminal_vel_avg15min[i] * correction_heavy_1m[i]) / x  # 1 value per bin and per timestep
 
-    # a_upper_mean_K,b_upper_mean_K,c_upper_mean_K,C_r_upper_mean_K,a_nb_upper_mean_K,c_nb_upper_mean_K,C_r_nb_upper_mean_K=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='kind')
-    # a_upper_inst_K,b_upper_inst_K,c_upper_inst_K,C_r_upper_inst_K,a_nb_upper_inst_K,c_nb_upper_inst_K,C_r_nb_upper_inst_K=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='kind')
+                b = t ** y
 
-    # a_lower_mean_K,b_lower_mean_K,c_lower_mean_K,C_r_lower_mean_K,a_nb_lower_mean_K,c_nb_lower_mean_K,C_r_nb_lower_mean_K=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='kind')
-    # a_lower_inst_K,b_lower_inst_K,c_lower_inst_K,C_r_lower_inst_K,a_nb_lower_inst_K,c_nb_lower_inst_K,C_r_nb_lower_inst_K=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='kind')
+            c = F_c_mass / terminal_vel_avg15min
+            c_nb = F_c_nb / terminal_vel_avg15min
+            a = psd_dataframe_upper_mass + c
+            a_nb = psd_dataframe_upper + c_nb
+            C_r = (a / b) - c
+            C_r_nb = (a_nb / b) - c_nb
+            C_r['Cn_mass'] = C_r.iloc[:, 0:(C_r.shape[1])].sum(min_count=1, axis=1)
+            a['Cn_mass'] = a.iloc[:, 0:(a.shape[1])].sum(min_count=1, axis=1)
+            b['Cn_mass'] = b.iloc[:, 0:(b.shape[1])].sum(min_count=1, axis=1)
+            c['Cn_mass'] = c.iloc[:, 0:(c.shape[1])].sum(min_count=1, axis=1)
+            C_r_nb['Cn'] = C_r_nb.iloc[:, 0:(C_r_nb.shape[1])].sum(min_count=1, axis=1)
+            a_nb['Cn'] = a_nb.iloc[:, 0:(a_nb.shape[1])].sum(min_count=1, axis=1)
+            c_nb['Cn'] = c_nb.iloc[:, 0:(c_nb.shape[1])].sum(min_count=1, axis=1)
+            return a, b, c, C_r, a_nb, c_nb, C_r_nb
 
-    # a_upper_mean_S,b_upper_mean_S,c_upper_mean_S,C_r_upper_mean_S,a_nb_upper_mean_S,c_nb_upper_mean_S,C_r_nb_upper_mean_S=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='shao')
-    # a_upper_inst_S,b_upper_inst_S,c_upper_inst_S,C_r_upper_inst_S,a_nb_upper_inst_S,c_nb_upper_inst_S,C_r_nb_upper_inst_S=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='shao')
+        a_upper, b_upper, c_upper, C_r_upper, a_nb_upper, c_nb_upper, C_r_nb_upper = calculate_a_b_c_cr(
+            z.upper, z0_law,Z0S1, L_law, terminal_vel_avg15min, psd_dataframe_upper_mass, F_c_mass, psd_dataframe_upper, F_c_nb,
+            z0_type=z0_type, model=model)
 
-    # a_lower_mean_S,b_lower_mean_S,c_lower_mean_S,C_r_lower_mean_S,a_nb_lower_mean_S,c_nb_lower_mean_S,C_r_nb_lower_mean_S=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='shao')
-    # a_lower_inst_S,b_lower_inst_S,c_lower_inst_S,C_r_lower_inst_S,a_nb_lower_inst_S,c_nb_lower_inst_S,C_r_nb_lower_inst_S=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='shao')
+        # a_upper_mean_K,b_upper_mean_K,c_upper_mean_K,C_r_upper_mean_K,a_nb_upper_mean_K,c_nb_upper_mean_K,C_r_nb_upper_mean_K=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='kind')
+        # a_upper_inst_K,b_upper_inst_K,c_upper_inst_K,C_r_upper_inst_K,a_nb_upper_inst_K,c_nb_upper_inst_K,C_r_nb_upper_inst_K=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='kind')
 
-    # STEP 4: ESTIMATE SURFACE DUST DEPOSITION
-    # We filter C_r values in which total amount taking into account all the bins is negative
-    # C_r_upper_inst.iloc[(np.where(C_r_upper_inst.Cn_mass < 0))[0]]
-    # C_r_nb_upper_inst.iloc[(np.where(C_r_nb_upper_inst.Cn < 0))[0]]
+        # a_lower_mean_K,b_lower_mean_K,c_lower_mean_K,C_r_lower_mean_K,a_nb_lower_mean_K,c_nb_lower_mean_K,C_r_nb_lower_mean_K=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='kind')
+        # a_lower_inst_K,b_lower_inst_K,c_lower_inst_K,C_r_lower_inst_K,a_nb_lower_inst_K,c_nb_lower_inst_K,C_r_nb_lower_inst_K=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='kind')
 
-    C_r_upper_inst.drop(['Cn_mass'], axis=1, inplace=True)
-    C_r_nb_upper_inst.drop(['Cn'], axis=1, inplace=True)
+        # a_upper_mean_S,b_upper_mean_S,c_upper_mean_S,C_r_upper_mean_S,a_nb_upper_mean_S,c_nb_upper_mean_S,C_r_nb_upper_mean_S=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='shao')
+        # a_upper_inst_S,b_upper_inst_S,c_upper_inst_S,C_r_upper_inst_S,a_nb_upper_inst_S,c_nb_upper_inst_S,C_r_nb_upper_inst_S=calculate_a_b_c_cr(z.upper,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_upper_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='shao')
 
-    surf_deposition_flux_mass_upper_inst = -C_r_upper_inst * terminal_vel_avg15min
-    surf_deposition_flux_nb_upper_inst = -C_r_nb_upper_inst * terminal_vel_avg15min
+        # a_lower_mean_S,b_lower_mean_S,c_lower_mean_S,C_r_lower_mean_S,a_nb_lower_mean_S,c_nb_lower_mean_S,C_r_nb_lower_mean_S=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='mean',model='shao')
+        # a_lower_inst_S,b_lower_inst_S,c_lower_inst_S,C_r_lower_inst_S,a_nb_lower_inst_S,c_nb_lower_inst_S,C_r_nb_lower_inst_S=calculate_a_b_c_cr(z.lower,z0_law,L_law,terminal_vel_avg15min,psd_dataframe_lower_mass,F_c_mass,psd_dataframe_upper,F_c_nb,z0_type='instant',model='shao')
 
-    # STEP 5: ESTIMATE SURFACE DUST FLUX
-    dust_flux_mass = F_c_mass - surf_deposition_flux_mass_upper_inst
-    dust_flux_nb = F_c_nb - surf_deposition_flux_nb_upper_inst
+        # STEP 4: ESTIMATE SURFACE DUST DEPOSITION
+        # We filter C_r values in which total amount taking into account all the bins is negative
+        # C_r_upper_inst.iloc[(np.where(C_r_upper_inst.Cn_mass < 0))[0]]
+        # C_r_nb_upper_inst.iloc[(np.where(C_r_nb_upper_inst.Cn < 0))[0]]
+
+        C_r_upper.drop(['Cn_mass'], axis=1, inplace=True)
+        C_r_nb_upper.drop(['Cn'], axis=1, inplace=True)
+
+        VDDP2=pd.DataFrame()
+        for idx, i in enumerate(mean_log_diam):
+            #dry deposition velocity only taking into account Rb
+            VDDP2[idx] = terminal_vel_avg15min[idx] + (1 / RB1[idx])
+
+        #surf_deposition_flux_mass_upper= -C_r_upper * VDDP2
+        #surf_deposition_flux_nb_upper = -C_r_nb_upper * VDDP2
+
+        surf_deposition_flux_mass_upper= -C_r_upper * terminal_vel_avg15min
+        surf_deposition_flux_nb_upper = -C_r_nb_upper * terminal_vel_avg15min
+
+        # STEP 5: ESTIMATE SURFACE DUST FLUX
+        dust_flux_mass = F_c_mass - surf_deposition_flux_mass_upper
+        dust_flux_nb = F_c_nb - surf_deposition_flux_nb_upper
+
+        surf_deposition_flux_mass_upper['Cn_mass'] = surf_deposition_flux_mass_upper.iloc[:,
+                                                     0:(surf_deposition_flux_mass_upper.shape[1])].sum(min_count=1,
+                                                                                                       axis=1)
+        surf_deposition_flux_nb_upper['Cn'] = surf_deposition_flux_nb_upper.iloc[:,
+                                              0:(surf_deposition_flux_nb_upper.shape[1])].sum(min_count=1, axis=1)
+        C_r_upper['Cn_mass'] = C_r_upper.iloc[:, 0:(C_r_upper.shape[1])].sum(min_count=1, axis=1)
+        C_r_nb_upper['Cn'] = C_r_nb_upper.iloc[:, 0:(C_r_nb_upper.shape[1])].sum(min_count=1, axis=1)
 
     # Calculate Cn and Cn_mass in all the fluxes
     F_diffusive_nb['Cn'] = F_diffusive_nb.sum(min_count=1, axis=1)
@@ -453,17 +708,17 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     deposition_flux_mass['Cn_mass'] = deposition_flux_mass.iloc[:, 0:(deposition_flux_mass.shape[1])].sum(min_count=1,
                                                                                                           axis=1)
     deposition_flux_nb['Cn'] = deposition_flux_nb.iloc[:, 0:(deposition_flux_nb.shape[1])].sum(min_count=1, axis=1)
+
+
     F_c_nb['Cn'] = F_c_nb.iloc[:, 0:(F_c_nb.shape[1])].sum(min_count=1, axis=1)
     F_c_mass['Cn_mass'] = F_c_mass.iloc[:, 0:(F_c_mass.shape[1])].sum(min_count=1, axis=1)
-    surf_deposition_flux_mass_upper_inst['Cn_mass'] = surf_deposition_flux_mass_upper_inst.iloc[:,
-                                                      0:(surf_deposition_flux_mass_upper_inst.shape[1])].sum(
-        min_count=1, axis=1)
-    surf_deposition_flux_nb_upper_inst['Cn'] = surf_deposition_flux_nb_upper_inst.iloc[:,
-                                               0:(surf_deposition_flux_nb_upper_inst.shape[1])].sum(min_count=1, axis=1)
+
+
     dust_flux_mass['Cn_mass'] = dust_flux_mass.iloc[:, 0:(dust_flux_mass.shape[1])].sum(min_count=1, axis=1)
     dust_flux_nb['Cn'] = dust_flux_nb.iloc[:, 0:(dust_flux_nb.shape[1])].sum(min_count=1, axis=1)
-    C_r_upper_inst['Cn_mass'] = C_r_upper_inst.iloc[:, 0:(C_r_upper_inst.shape[1])].sum(min_count=1, axis=1)
-    C_r_nb_upper_inst['Cn'] = C_r_nb_upper_inst.iloc[:, 0:(C_r_nb_upper_inst.shape[1])].sum(min_count=1, axis=1)
+
+    psd_intermediate['Cn'] = psd_intermediate.iloc[:, 0:(psd_intermediate.shape[1])].sum(min_count=1,axis=1)
+    psd_intermediate_mass['Cn_mass'] = psd_intermediate_mass.iloc[:, 0:(psd_intermediate_mass.shape[1])].sum(min_count=1,axis=1)
 
     # We remove all values in which surf dust flux in number or in mass are negative
     # dust_flux_nb.iloc[(np.where(dust_flux_mass.Cn_mass < 0))[0]]=np.nan
@@ -471,35 +726,9 @@ def calculations_dust_fluxes(upper_limit_bin,limit_int, aggreg_int, corrected_va
     # dust_flux_mass.iloc[(np.where(dust_flux_mass.Cn_mass < 0))[0]]=np.nan
     # dust_flux_nb.iloc[(np.where(dust_flux_nb.Cn < 0))[0]]=np.nan
 
-    # We remove values of the diffusive flux when there is no emission
-    # F_diffusive_nb.iloc[pd.isnull(dust_flux_nb.Cn).nonzero()[0]]=np.nan
-    # F_diffusive_mass.iloc[pd.isnull(dust_flux_nb.Cn).nonzero()[0]]=np.nan
+    if method==2:
+        return Z0S1,psd_intermediate,psd_intermediate_mass,terminal_vel_avg15min,VDDP1, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb, dust_flux_mass, diameters
+    else:
+        return Z0S1,VDDP2,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper, b_upper, c_upper, C_r_nb_upper,C_r_upper, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper, surf_deposition_flux_mass_upper, dust_flux_nb, dust_flux_mass, diameters
 
-    # We remove the dust_flux values in which total diffusive flux is negative
-    # dust_flux_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]]=np.nan
-    # dust_flux_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]]=np.nan
-    # dust_flux_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]]=np.nan
-    # dust_flux_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]]=np.nan
 
-    # We remove the diffusive_flux values in which total diffusive flux in number or mass is negative
-    # F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]]=np.nan
-    # F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]]=np.nan
-    # F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]]=np.nan
-    # F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]]=np.nan
-
-    # We remove values of deposition fluxes in which we do not have values for F_diffusive and surf. dust flux
-    # deposition_flux_nb.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-    # deposition_flux_mass.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-    # surf_deposition_flux_nb_upper_inst.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-    # surf_deposition_flux_mass_upper_inst.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-
-    # We remove values of diffusive flux without correction for diffusivity cte in which we do not have values for F_diffusive and surf. dust flux
-    # F_diffusive_nb_without_heavy_correction.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-    # F_diffusive_mass_without_heavy_correction.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-
-    # We remove values of F_c_flux in which we do not have values for F_diffusive and surf. dust flux
-    # F_c_nb.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-    # F_c_mass.iloc[np.where(np.isnan(dust_flux_mass.Cn_mass))] = np.nan
-
-    # surf_deposition_flux_mass_upper_inst.drop(['Cn_mass'], axis=1, inplace=True)
-    return psd_dataframe_lower, psd_dataframe_lower_mass, psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper_inst, b_upper_inst, c_upper_inst, C_r_nb_upper_inst, C_r_nb_upper_mean, C_r_nb_lower_inst, C_r_nb_lower_mean, C_r_upper_inst, C_r_upper_mean, C_r_lower_inst, C_r_lower_mean, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper_inst, surf_deposition_flux_mass_upper_inst, dust_flux_nb, dust_flux_mass, diameters, u_star_law

@@ -25,10 +25,53 @@ def read_hdf5_fidas(path_dia_fidas1):
     datasets_names = list(group_fidas1.keys()) #List of the names of the datasets contained in ['FIDAS 1 UP']
 
     #Fidas 1: timestamp
-    Timestamp_FIDAS1 = np.array(group_fidas1['Timestamp'])
-    Timestamp_FIDAS1 = Timestamp_FIDAS1.tolist()
-    Timestamp_FIDAS1 = [Timestamp_FIDAS1[i].decode() for i in range(len(Timestamp_FIDAS1))]
-    Timestamp_FIDAS1 = [datetime.strptime(Timestamp_FIDAS1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp_FIDAS1))]
+    if path_dia_fidas1=='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas1_upper/20210830/300821_F1_UP.h5' or path_dia_fidas1=='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas2_lower/20210830/300821_F2_DOWN.h5':
+        Timestamp1=(np.array(group_fidas1['Timestamp'][0:8217])).tolist()
+        Timestamp1 =[Timestamp1[i].decode() for i in range(len(Timestamp1))]
+        Timestamp1 = [datetime.strptime(Timestamp1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp1))]
+        Timestamp1.append(datetime(2021, 8, 30, 16, 7, 57))
+        Timestamp1.append(datetime(2021, 8, 30, 16, 7, 58))
+        Timestamp1.append(datetime(2021, 8, 30, 16, 7, 59))
+        Timestamp2=(np.array(group_fidas1['Timestamp'][8220:])).tolist()
+        Timestamp2 =[Timestamp2[i].decode() for i in range(len(Timestamp2))]
+        Timestamp2 = [datetime.strptime(Timestamp2[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp2))]
+        Timestamp_FIDAS1 = Timestamp1+Timestamp2
+    elif path_dia_fidas1=='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas1_upper/20210829/290821_F1_UP.h5' or path_dia_fidas1=='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas2_lower/20210829/290821_F2_DOWN.h5':
+        Timestamp1 = (np.array(group_fidas1['Timestamp'][0:116])).tolist()
+        Timestamp1 =[Timestamp1[i].decode() for i in range(len(Timestamp1))]
+        Timestamp1 = [datetime.strptime(Timestamp1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp1))]
+        Timestamp1_1=pd.date_range(start='29/08/2021 00:09:00', end='29/08/2021 00:09:24', freq='S')
+        Timestamp1_1=Timestamp1_1.strftime('%d/%m/%Y %H:%M:%S')
+        Timestamp1_1 = [datetime.strptime(Timestamp1_1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp1_1))]
+
+        Timestamp2_1=pd.date_range(start='29/08/2021 00:18:09', end='29/08/2021 00:18:35', freq='S')
+        Timestamp2_1=Timestamp2_1.strftime('%d/%m/%Y %H:%M:%S')
+        Timestamp2_1 = [datetime.strptime(Timestamp2_1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp2_1))]
+        Timestamp2=(np.array(group_fidas1['Timestamp'][168:])).tolist()
+        Timestamp2 =[Timestamp2[i].decode() for i in range(len(Timestamp2))]
+        Timestamp2 = [datetime.strptime(Timestamp2[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp2))]
+
+        Timestamp_FIDAS1 = Timestamp1 + Timestamp1_1+Timestamp2_1+Timestamp2
+    elif path_dia_fidas1 == '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas1_upper/20210827/270821_F1_UP.h5' or path_dia_fidas1 == '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/fidas2_lower/20210827/270821_F2_DOWN.h5':
+        Timestamp1 = (np.array(group_fidas1['Timestamp'][0:38650])).tolist()
+        Timestamp1 =[Timestamp1[i].decode() for i in range(len(Timestamp1))]
+        Timestamp1 = [datetime.strptime(Timestamp1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp1))]
+        Timestamp1_1=pd.date_range(start='27/08/2021 22:40:00', end='27/08/2021 22:40:24', freq='S')
+        Timestamp1_1=Timestamp1_1.strftime('%d/%m/%Y %H:%M:%S')
+        Timestamp1_1 = [datetime.strptime(Timestamp1_1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp1_1))]
+
+        Timestamp2_1=pd.date_range(start='27/08/2021 22:45:02', end='27/08/2021 22:45:50', freq='S')
+        Timestamp2_1=Timestamp2_1.strftime('%d/%m/%Y %H:%M:%S')
+        Timestamp2_1 = [datetime.strptime(Timestamp2_1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp2_1))]
+        Timestamp2=(np.array(group_fidas1['Timestamp'][38724:])).tolist()
+        Timestamp2 =[Timestamp2[i].decode() for i in range(len(Timestamp2))]
+        Timestamp2 = [datetime.strptime(Timestamp2[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp2))]
+        Timestamp_FIDAS1 = Timestamp1 + Timestamp1_1+Timestamp2_1+Timestamp2
+    else:
+        Timestamp_FIDAS1 = np.array(group_fidas1['Timestamp'])
+        Timestamp_FIDAS1 = Timestamp_FIDAS1.tolist()
+        Timestamp_FIDAS1 = [Timestamp_FIDAS1[i].decode() for i in range(len(Timestamp_FIDAS1))]
+        Timestamp_FIDAS1 = [datetime.strptime(Timestamp_FIDAS1[i], '%d/%m/%Y %H:%M:%S') for i in range(len(Timestamp_FIDAS1))]
 
     #Fidas 1: status variables (0 or 1)
     status_and_op_datasets_FIDAS1=list(range(17))

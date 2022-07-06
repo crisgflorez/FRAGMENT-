@@ -224,3 +224,33 @@ op_par_dataframe_lev1a = open_op_par_netcdf(path_op_par_lev1a)
 ##Let's open now a particle size distribution from level 2 (15min averages)
 path_psd_lev2='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc'
 psd_dataframe_upper_lev2, diameters = open_psd_level2_netcdf(path_psd_lev2)
+
+import glob
+path_upper=(glob.glob("/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas1_upper/op_*"))
+path_upper=sorted(path_upper)
+
+path_lower=(glob.glob("/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev1a/fidas2_lower/op_*"))
+path_lower=sorted(path_lower)
+
+op_dataframe_upper = pd.DataFrame()
+op_dataframe_lower = pd.DataFrame()
+
+# We open and combine both files (from 3rd to 7th Sept and from 7th Sept to 1st Oct)
+for i in range(len(path_upper)):
+    ### We open all the netcdf files of the campaign and save each one in one element of a list (array of arrays)
+    op_dataframe_upper_aux=open_op_par_netcdf(path_upper[i])
+    op_dataframe_lower_aux=open_op_par_netcdf(path_lower[i])
+    op_dataframe_upper = op_dataframe_upper.append(op_dataframe_upper_aux)
+    op_dataframe_lower = op_dataframe_lower.append(op_dataframe_lower_aux)
+
+del op_dataframe_upper_aux, op_dataframe_lower_aux
+
+# We fill the gaps between files with nans
+op_dataframe_upper = op_dataframe_upper.reindex(
+    pd.date_range(start=op_dataframe_upper.index[0], end=op_dataframe_upper.index[-1], freq='15min'))
+psd_dataframe_lower = psd_dataframe_lower.reindex(
+    pd.date_range(start=psd_dataframe_lower.index[0], end=psd_dataframe_lower.index[-1], freq='15min'))
+
+# We replace -9999 values by nans
+psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
+psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)

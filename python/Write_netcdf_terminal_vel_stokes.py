@@ -29,7 +29,7 @@ class terminal_vel_level2(object):
         self.curdate = curdate or [(pd.datetime.now()-pd.Timedelta(days=1)).strftime("%Y%m%d")]
         ###For some applications we decided to aggregate by two the intervals of the fidas
         # if aggreg_int=True we aggregate the intervals if aggreg_int=False we don't aggregate them
-        self.aggreg_int = True
+        self.aggreg_int = False
 
         #Frequency of the data, in our case 1s
         self.frequency = frequency
@@ -90,7 +90,7 @@ class terminal_vel_level2(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'long_name': "Terminal velocity in Stokes regime for each size interval of the Fidas (refered to the logarithmic mean of the interval) calculated using air density of the campaign (derived using temperature and relative humidity at 0.5m and pressure at 1.5m) ",
+                    'long_name': "Terminal velocity with Cunninghan's correction in Stokes regime for each size interval of the Fidas (refered to the logarithmic mean of the interval) calculated using air density of the campaign (derived using temperature and relative humidity at 0.5m and pressure at 1.5m) ",
                 },
                 'val': self.terminal_vel,
             },
@@ -199,7 +199,7 @@ class terminal_vel_level2(object):
 
         #nc_vars[ncvar]['val'] = nc_vars[ncvar]['val'][ts_slices]
 
-        fname = os.path.join(outdir, "%s_aggregated_intervals.nc" % (ncvar))
+        fname = os.path.join(outdir, "%s_cunninghan_correction.nc" % (ncvar))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -305,10 +305,12 @@ class terminal_vel_level2(object):
         density_ratio = (rho_dust - rho_air) / rho_air  # particle-to-air density ratio defined as rho_dust/rho_air in kg/m³
 
         gravity = 9.8  # in m/s²
+
         # We read the diameters of the fidas
         path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_101500_filtered.nc'
         psd_fidas1_avg15, diameters = open_psd_level2_netcdf(path)
         del psd_fidas1_avg15
+
 
         def aggregation_intervals(diameters):
             diameters_aggregate_min = []
@@ -323,16 +325,23 @@ class terminal_vel_level2(object):
             return diameters
         if self.aggreg_int == True:
             diameters=aggregation_intervals(diameters)
+
         # We calculate mean_log_diameter for each interval
         mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
                     np.log(diameters.diam_max) - np.log(diameters.diam_min))
 
         # As we use the 1second resolution of air_density, we have 1s density ratios and there are 78 size intervals
         # So terminal velocity is a matrix of timestamps x 78
+
+        FREEMP = 0.065*10**(-6)  # free mean path length in m
+
         terminal_vel_dataframe = pd.DataFrame()
         for idx, i in enumerate(mean_log_diam):
             print(i, idx)
-            terminal_vel_dataframe[idx] = (density_ratio.rho005 * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
+            # CUNNINGHAN CORRECTION
+            CC = 1 + ((2 * FREEMP / (i* 10 ** (-6))) * (1.257 + 0.4 * math.exp(-0.55 * i* 10 ** (-6) / FREEMP)))
+            print(CC)
+            terminal_vel_dataframe[idx] = (CC*density_ratio.rho005 * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
 
 
         return terminal_vel_dataframe

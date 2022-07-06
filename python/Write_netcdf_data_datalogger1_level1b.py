@@ -1116,7 +1116,7 @@ class datalogger1_level1b(object):
                                           datalogger1['PA_uS_3'])
 
         # During the first two days of the campaign the values of the horizontal sensors are not representative of natural conditions
-        # Becasue to bury them we added some water
+        # Because to bury them we added some water
         datalogger1.loc['2019-09-02 17:59:28':'2019-09-04 23:59:59', ['VW_2', 'VW_3', 'PA_uS_2', 'PA_uS_3']] = np.nan
 
         ## In particular before connecting the radiometer to the datalogger SR01Up and SR01Dn show values of +-7999; NR01TK 7999; IR01UpCo 8191; IR01DnCo 8191

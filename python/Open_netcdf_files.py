@@ -51,21 +51,21 @@ def open_psd_netcdf(path):
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
+    #altitude = ma.getdata(f.variables['altitude'][:])
 
     #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: psd_up, diam_min, diam_mean and diam_max
-    diameters= pd.DataFrame()
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
-        if ncvar_name=='psd_upper' or ncvar_name == 'psd_lower':
+    diam_min = ma.getdata(f.variables['diam_min'][:])
+    diam_mean = ma.getdata(f.variables['diam_mean'][:])
+    diam_max = ma.getdata(f.variables['diam_max'][:])
+    diameters= pd.DataFrame({'diam_min':diam_min,'diam_mean':diam_mean,'diam_max':diam_max})
+    for idx, ncvar_name in enumerate(list(f.variables)):
+        if ncvar_name=='psd_upper' or ncvar_name == 'psd_lower' or ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg':
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
             ncvar_val = ma.getdata(ncvar_val)
             psd_dataframe=pd.DataFrame(ncvar_val)
             psd_dataframe.index = date_time # setting 'date' as index
-        else:
-            ncvar_val = f.variables[ncvar_name][:]
-            diameters[ncvar_name]=ncvar_val
 
     #Close the netcdf file
     f.close()
@@ -186,16 +186,18 @@ def open_op_par_netcdf(path):
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
-
+    #altitude = ma.getdata(f.variables['altitude'][:])
     #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: psd_up, diam_min, diam_mean and diam_max
     op_par_dataframe= pd.DataFrame()
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+    for idx, ncvar_name in enumerate(list(f.variables)):
+        print(ncvar_name)
+        if ncvar_name!= 'longitude' and ncvar_name!= 'latitude' and ncvar_name!= 'altitude' and ncvar_name!= 'station_name' and ncvar_name!= 'time':
             ncvar_val = f.variables[ncvar_name][:]
             ncvar_val = ma.getdata(ncvar_val) # Removing the mask
             op_par_dataframe[ncvar_name]=ncvar_val
-            op_par_dataframe.index = date_time # setting 'date' as index
+
+    op_par_dataframe.index = date_time  # setting 'date' as index
     #Close the netcdf file
     f.close()
 
