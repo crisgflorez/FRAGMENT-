@@ -102,6 +102,528 @@ from datetime import timedelta
 from calendar import monthrange
 ########################################################################################
 ########################################################################################
+###Open friction velocity files from Iceland (Sylvain)
+def load_all_u_star_ec(specific_file):
+    #We create a function to read the psd_ .nc netcdf file lev1a and convert it into a dataframe
+    def open_sylvain_netcdf(path):
+
+        #Open netcdf file
+        f = nc(path, "r", format="NETCDF4")
+
+        #First examination of the netcdf file
+        f.variables
+
+        for ncvar_name in f.variables:
+            # List of name, units and shape of the variables in the netcdf file
+            print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+
+        #Saving the metadata of time
+        time_metadata = f.variables['time']
+        time_start = datetime.strptime(time_metadata.getncattr('units')[8:34],'%d/%m/%Y %H:%M:%S')
+        #Accessing data from time
+        time_var = ma.getdata(f.variables['time'][:])
+        date_time=[time_start + timedelta(seconds=int(time_var[i])) for i in range(len(time_var))]
+
+        u_sonic_1_0m= pd.DataFrame()
+        for idx, ncvar_name in enumerate(list(f.variables)[1:3]):
+                ncvar_val = f.variables[ncvar_name][:]
+                # Removing the mask
+                ncvar_val = ma.getdata(ncvar_val)
+                u_sonic_1_0m[ncvar_name]=ncvar_val
+        u_sonic_1_0m= u_sonic_1_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
+        u_sonic_1_0m.index = date_time # setting 'date' as index
+        #height_1_0m=float((u_sonic_1_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_first_lev=['u_sonic_first_lev','dir_first_lev']
+        u_sonic_1_0m.columns=labels_usonic_first_lev
+
+        u_sonic_2_0m= pd.DataFrame()
+        for idx, ncvar_name in enumerate(list(f.variables)[3:5]):
+                ncvar_val = f.variables[ncvar_name][:]
+                # Removing the mask
+                ncvar_val = ma.getdata(ncvar_val)
+                u_sonic_2_0m[ncvar_name]=ncvar_val
+        u_sonic_2_0m= u_sonic_2_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
+        u_sonic_2_0m.index = date_time # setting 'date' as index
+        #height_2_0m=float((u_sonic_2_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_second_lev=['u_sonic_second_lev','dir_second_lev']
+        u_sonic_2_0m.columns=labels_usonic_second_lev
+
+        u_sonic_3_0m= pd.DataFrame()
+        for idx, ncvar_name in enumerate(list(f.variables)[5:7]):
+                ncvar_val = f.variables[ncvar_name][:]
+                # Removing the mask
+                ncvar_val = ma.getdata(ncvar_val)
+                u_sonic_3_0m[ncvar_name]=ncvar_val
+        u_sonic_3_0m= u_sonic_3_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
+        u_sonic_3_0m.index = date_time # setting 'date' as index
+        #height_3_0m=float((u_sonic_3_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_third_lev=['u_sonic_third_lev','dir_third_lev']
+        u_sonic_3_0m.columns=labels_usonic_third_lev
+
+        u_sonic_4_0m= pd.DataFrame()
+        for idx, ncvar_name in enumerate(list(f.variables)[7:9]):
+                ncvar_val = f.variables[ncvar_name][:]
+                # Removing the mask
+                ncvar_val = ma.getdata(ncvar_val)
+                u_sonic_4_0m[ncvar_name]=ncvar_val
+        u_sonic_4_0m= u_sonic_4_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
+        u_sonic_4_0m.index = date_time # setting 'date' as index
+        #height_4_0m=float((u_sonic_4_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_fourth_lev=['u_sonic_fourth_lev','dir_fourth_lev']
+        u_sonic_4_0m.columns=labels_usonic_fourth_lev
+
+        ustar0_EC= pd.DataFrame()
+        for idx, ncvar_name in enumerate(list(f.variables)[9:10]):
+                ncvar_val = f.variables[ncvar_name][:]
+                # Removing the mask
+                ncvar_val = ma.getdata(ncvar_val)
+                ustar0_EC[ncvar_name]=ncvar_val
+        ustar0_EC= ustar0_EC.replace(-999, np.nan)  # This is to replace all the -9999 by nans
+        ustar0_EC.index = date_time # setting 'date' as index
+
+        #Close the netcdf file
+        f.close()
+
+        return u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC
+
+    #sonics3d_complete = pd.DataFrame()  # To create an empty data frame
+    u_sonic_1_0m_complete =pd.DataFrame()
+    u_sonic_2_0m_complete=pd.DataFrame()
+    u_sonic_3_0m_complete=pd.DataFrame()
+    u_sonic_4_0m_complete=pd.DataFrame()
+    ustar0_EC_complete=pd.DataFrame()
+
+    #height_sonics3d_complete=[]
+    height_1_0m_complete=[]
+    height_2_0m_complete = []
+    height_3_0m_complete = []
+    height_4_0m_complete = []
+
+    path_dia = '/home/Earth/cgonzal6/Documents/Cristina/iceland/datos_sylvain_islandia/netcdf_friction_vel/'
+    print(path_dia)
+    if len(specific_file)!=0:
+        name_file=specific_file
+        u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC = open_sylvain_netcdf(
+            path_dia + name_file)
+        u_sonic_1_0m_complete = u_sonic_1_0m_complete.append(u_sonic_1_0m)
+        #height_1_0m_complete = height_1_0m_complete.append(height_1_0m)
+        u_sonic_2_0m_complete = u_sonic_2_0m_complete.append(u_sonic_2_0m)
+        #height_2_0m_complete = height_2_0m_complete.append(height_2_0m)
+        u_sonic_3_0m_complete = u_sonic_3_0m_complete.append(u_sonic_3_0m)
+        #height_3_0m_complete = height_3_0m_complete.append(height_3_0m)
+        u_sonic_4_0m_complete = u_sonic_4_0m_complete.append(u_sonic_4_0m)
+        #height_4_0m_complete = height_4_0m_complete.append(height_4_0m)
+        ustar0_EC_complete = ustar0_EC_complete.append(ustar0_EC)
+    else:
+        all_files=os.listdir(path_dia)
+        all_files.sort()
+        for name_file in all_files:
+            if name_file.endswith(".nc"):
+                print(name_file)
+                u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC=open_sylvain_netcdf(path_dia+name_file)
+                #sonics3d_complete=sonics3d_complete.append(sonics3d)
+                #height_sonics3d_complete = np.append(height_sonics3d_complete, np.array(height_sonics3d))
+                u_sonic_1_0m_complete = u_sonic_1_0m_complete.append(u_sonic_1_0m)
+                #height_1_0m_complete = height_1_0m_complete.append(height_1_0m)
+                u_sonic_2_0m_complete = u_sonic_2_0m_complete.append(u_sonic_2_0m)
+                #height_2_0m_complete = height_2_0m_complete.append(height_2_0m)
+                u_sonic_3_0m_complete = u_sonic_3_0m_complete.append(u_sonic_3_0m)
+                #height_3_0m_complete = height_3_0m_complete.append(height_3_0m)
+                u_sonic_4_0m_complete = u_sonic_4_0m_complete.append(u_sonic_4_0m)
+                #height_4_0m_complete = height_4_0m_complete.append(height_4_0m)
+                ustar0_EC_complete = ustar0_EC_complete.append(ustar0_EC)
+
+
+    return u_sonic_1_0m_complete,u_sonic_2_0m_complete,u_sonic_3_0m_complete,u_sonic_4_0m_complete,ustar0_EC_complete
+
+u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC=load_all_u_star_ec(specific_file='')
+
+
+#In order to have the same timestamp as the fidas we add 7.5min=450s
+ustar0_EC.index = ustar0_EC.index+ timedelta(seconds=450)
+ustar0_EC.index=ustar0_EC.index.tz_localize('UTC')
+
+###Fidas 1_ upper level2 Iceland
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev2/fidas1_upper/psd_upper_15avg_20210811_173000.nc'
+psd_dataframe_upper_15avg_iceland, diameters_fidas_iceland=open_psd_netcdf(path)
+psd_dataframe_upper_15avg_iceland= psd_dataframe_upper_15avg_iceland.replace(-9999, np.nan)
+
+psd_dataframe_upper_15avg_iceland['Cn'] = psd_dataframe_upper_15avg_iceland.iloc[:, 0:(psd_dataframe_upper_15avg_iceland.shape[1])].sum(axis=1, min_count=1)
+
+###Fidas 2_ lower level2 Iceland
+path='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev2/fidas2_lower/psd_lower_15avg_20210811_173000.nc'
+psd_dataframe_lower_15avg_iceland, diameters_fidas_iceland=open_psd_netcdf(path)
+psd_dataframe_lower_15avg_iceland= psd_dataframe_lower_15avg_iceland.replace(-9999, np.nan)
+
+psd_dataframe_lower_15avg_iceland['Cn'] = psd_dataframe_lower_15avg_iceland.iloc[:, 0:(psd_dataframe_lower_15avg_iceland.shape[1])].sum(axis=1, min_count=1)
+
+#We select common periods of friction velocity and u_star
+psd_dataframe_lower_15avg_iceland=psd_dataframe_lower_15avg_iceland.loc[ustar0_EC.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+psd_dataframe_upper_15avg_iceland=psd_dataframe_upper_15avg_iceland.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+
+ustar0_EC=ustar0_EC.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+
+#We change diam_mean because we want this to be sqrt(diam_min*diam_max)
+diameters_fidas_iceland['diam_mean']=np.sqrt(diameters_fidas_iceland.diam_min*diameters_fidas_iceland.diam_max)
+dlogd_fidas_iceland = [(math.log10(diameters_fidas_iceland.diam_max.iloc[idx] * pow(10, -6)) - math.log10(diameters_fidas_iceland.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_fidas_iceland))]
+
+#Transform to mass
+psd_dataframe_upper_mass_15avg_iceland = PSD_in_mass(psd_dataframe_upper_15avg_iceland, diameters_fidas_iceland, 'log_mean')
+psd_dataframe_upper_15avg_iceland = psd_dataframe_upper_15avg_iceland * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+psd_dataframe_lower_mass_15avg_iceland = PSD_in_mass(psd_dataframe_lower_15avg_iceland, diameters_fidas_iceland, 'log_mean')
+psd_dataframe_lower_15avg_iceland = psd_dataframe_lower_15avg_iceland * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+
+
+# We create intervals of friction velocity
+ustar0_EC['intervals'] = pd.cut(ustar0_EC.ustar0_EC,
+                                 bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,0.55,0.60,0.65]).astype(str)
+
+
+def timestamps_friction_vel_intervals(u_star_law):
+    index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
+    index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
+    index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
+    index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
+    index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+    index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+    index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+    index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
+    index_040_045 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.45]')[0], 0].index
+    index_045_050 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.5]')[0], 0].index
+    index_050_055 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.55]')[0], 0].index
+    index_055_060 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
+    index_060_065 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.65]')[0], 0].index
+    # We join in a list of list all the timesteps
+    indexes_timestamps = []
+    indexes_timestamps.append([index_0_005])
+    indexes_timestamps.append([index_005_01])
+    indexes_timestamps.append([index_01_015])
+    indexes_timestamps.append([index_015_02])
+    indexes_timestamps.append([index_020_025])
+    indexes_timestamps.append([index_025_030])
+    indexes_timestamps.append([index_030_035])
+    indexes_timestamps.append([index_035_040])
+    indexes_timestamps.append([index_040_045])
+    indexes_timestamps.append([index_045_050])
+    indexes_timestamps.append([index_050_055])
+    indexes_timestamps.append([index_055_060])
+    indexes_timestamps.append([index_060_065])
+    return indexes_timestamps
+
+
+indexes_timestamps_iceland = timestamps_friction_vel_intervals(ustar0_EC)
+
+
+
+######Fidas Morocco data and friction velocity
+##### FRICTION VELOCITY #######
+path_u = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_law.nc'
+u_star_law = open_friction_vel_netcdf(path_u)
+u_star_law = u_star_law.replace(-9999, np.nan)
+
+corrected_val = False
+limit_int = True
+
+
+if corrected_val == True:
+    path_lower = [
+        '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500_corrected.nc',
+        '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500_corrected.nc']
+else:
+    path_lower = [
+        '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc',
+        '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
+
+path_upper = [
+    '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc',
+    '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
+psd_dataframe_upper_15avg_morocco = pd.DataFrame()
+psd_dataframe_lower_15avg_morocco = pd.DataFrame()
+
+# We open and combine both files (from 3rd to 7th Sept and from 7th Sept to 1st Oct)
+for i in range(len(path_lower)):
+    ### We open all the netcdf files of the campaign and save each one in one element of a list (array of arrays)
+    psd_dataframe_upper_aux, diameters_fidas_morocco = open_psd_level2_netcdf(path_upper[i])
+    psd_dataframe_lower_aux, diameters_fidas_morocco = open_psd_level2_netcdf(path_lower[i])
+    psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.append(psd_dataframe_upper_aux)
+    psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.append(psd_dataframe_lower_aux)
+
+del psd_dataframe_upper_aux, psd_dataframe_lower_aux
+# We fill the gaps between files with nans
+psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.reindex(
+    pd.date_range(start=psd_dataframe_upper_15avg_morocco.index[0], end=psd_dataframe_upper_15avg_morocco.index[-1], freq='15min'))
+psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.reindex(
+    pd.date_range(start=psd_dataframe_lower_15avg_morocco.index[0], end=psd_dataframe_lower_15avg_morocco.index[-1], freq='15min'))
+
+# We replace -9999 values by nans
+psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.replace(-9999, np.nan)
+psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.replace(-9999, np.nan)
+
+
+##For some applications we want to limit the interval to 0.20 to 17.78microns
+if limit_int == True:
+    psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.iloc[:, 10:73]
+    psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.T.reset_index(drop=True).T
+    psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.iloc[:, 10:73]
+    psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.T.reset_index(drop=True).T
+    diameters_fidas_morocco = diameters_fidas_morocco[10:73].reset_index(drop=True)
+
+
+# We want the sqrt(dmin*dmax) as diam_mean
+diameters_fidas_morocco['diam_mean'] = np.sqrt(diameters_fidas_morocco.diam_min * diameters_fidas_morocco.diam_max)
+
+
+interval_of_study_start = '2019-09-04 00:00:00'
+interval_of_study_end = '2019-10-01 08:00:00'
+
+psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco.loc[interval_of_study_start:interval_of_study_end]
+psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco.loc[interval_of_study_start:interval_of_study_end]
+
+psd_dataframe_upper_15avg_morocco['Cn'] = psd_dataframe_upper_15avg_morocco.iloc[:, 0:(psd_dataframe_upper_15avg_morocco.shape[1])].sum(axis=1, min_count=1)
+psd_dataframe_lower_15avg_morocco['Cn'] = psd_dataframe_lower_15avg_morocco.iloc[:, 0:(psd_dataframe_lower_15avg_morocco.shape[1])].sum(axis=1, min_count=1)
+
+#We select common period between friction velocity and fidas data
+u_star_law = u_star_law.loc[interval_of_study_start:interval_of_study_end]
+
+
+# We transform psd from number to mass in micrograms/m³
+psd_dataframe_upper_mass_15avg_morocco = PSD_in_mass(psd_dataframe_upper_15avg_morocco, diameters_fidas_morocco, 'log_mean')
+psd_dataframe_upper_15avg_morocco = psd_dataframe_upper_15avg_morocco * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+
+psd_dataframe_lower_mass_15avg_morocco = PSD_in_mass(psd_dataframe_lower_15avg_morocco, diameters_fidas_morocco, 'log_mean')
+psd_dataframe_lower_15avg_morocco = psd_dataframe_lower_15avg_morocco * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+
+
+dlogd_fidas_morocco = [(math.log10(diameters_fidas_morocco.diam_max.iloc[idx] * pow(10, -6)) - math.log10(diameters_fidas_morocco.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_fidas_morocco))]
+
+dlogd_fidas_morocco = [(math.log(diameters_fidas_morocco.diam_max.iloc[idx] * pow(10, -6)) - math.log(diameters_fidas_morocco.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_fidas_morocco))]
+
+# We create intervals of friction velocity
+u_star_law['intervals'] = pd.cut(u_star_law.u_star_law,
+                                 bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45,0.5,0.55,0.60]).astype(str)
+
+
+def timestamps_friction_vel_intervals2(u_star_law):
+    index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
+    index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
+    index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
+    index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
+    index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+    index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+    index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+    index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
+    index_040_045 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.45]')[0], 0].index
+    index_045_050 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.5]')[0], 0].index
+    index_050_055 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.55]')[0], 0].index
+    index_055_060 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
+    # We join in a list of list all the timesteps
+    indexes_timestamps = []
+    indexes_timestamps.append([index_0_005])
+    indexes_timestamps.append([index_005_01])
+    indexes_timestamps.append([index_01_015])
+    indexes_timestamps.append([index_015_02])
+    indexes_timestamps.append([index_020_025])
+    indexes_timestamps.append([index_025_030])
+    indexes_timestamps.append([index_030_035])
+    indexes_timestamps.append([index_035_040])
+    indexes_timestamps.append([index_040_045])
+    indexes_timestamps.append([index_045_050])
+    indexes_timestamps.append([index_050_055])
+    indexes_timestamps.append([index_055_060])
+    return indexes_timestamps
+
+
+indexes_timestamps_morocco = timestamps_friction_vel_intervals2(u_star_law)
+for i in range(len(indexes_timestamps_morocco)):
+    indexes_timestamps_morocco[i][0].name = None
+
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/Graphs/'
+lower_limit_PSD_bin_morocco=10
+upper_limit_PSD_bin_morocco =''
+lower_limit_PSD_bin_iceland=1 #This is to start in the interval 0.42-0.45
+upper_limit_PSD_bin_iceland =''
+
+
+def PSDs_peru_star(psd_dataframe_lowe_m, psd_dataframe_lower_mas_m,psd_dataframe_lowe_i, psd_dataframe_lower_mas_i, indexes_timestamps_morocco,indexes_timestamps_iceland, diameters_morocco,diameters_iceland,dlogd_morocco,dlogd_iceland,
+                                                         lower_limit_PSD_bin_morocco, upper_limit_PSD_bin_morocco,lower_limit_PSD_bin_iceland, upper_limit_PSD_bin_iceland,path_folder, name_png):
+    plt.rc('ytick', labelsize=13)
+    plt.rc('xtick', labelsize=13)
+    # Final figure
+    psd_dataframe_lower_m = copy.deepcopy(psd_dataframe_lowe_m)
+    psd_dataframe_lower_mass_m = copy.deepcopy(psd_dataframe_lower_mas_m)
+
+    psd_dataframe_lower_i = copy.deepcopy(psd_dataframe_lowe_i)
+    psd_dataframe_lower_mass_i = copy.deepcopy(psd_dataframe_lower_mas_i)
+
+    # LOWER FIDAS morocco
+    # We merge all the wind directions and separate per friction velocity
+    psd_dataframe_lower_u_star_m, psd_dataframe_lower_mass_u_star_m = psd_classified_per_interval_ustar(psd_dataframe_lower_m,
+                                                                                                    psd_dataframe_lower_mass_m,
+                                                                                                    indexes_timestamps_morocco)
+    # LOWER FIDAS iceland
+    # We merge all the wind directions and separate per friction velocity
+    psd_dataframe_lower_u_star_i, psd_dataframe_lower_mass_u_star_i = psd_classified_per_interval_ustar(psd_dataframe_lower_i,
+                                                                                                    psd_dataframe_lower_mass_i,
+                                                                                                    indexes_timestamps_iceland)
+    # Mean PSD per u_star morocco
+    psd_dataframe_lower_u_star_avg_dlogd_m, psd_dataframe_lower_u_star_avg_dlogd_norm_m, psd_dataframe_lower_u_star_avg_dlogd_norm_lim_m, se_psd_dataframe_lower_u_star_avg_dlogd_m, se_psd_dataframe_lower_u_star_avg_dlogd_norm_m, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim_m, nb_samples_psd_dataframe_lower_u_star_m = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_u_star_m, dlogd_fidas_morocco, lower_limit_PSD_bin_morocco, upper_limit_PSD_bin_morocco, indexes_timestamps_morocco,
+        upper_limit_PSD=False)
+
+    psd_dataframe_lower_mass_u_star_avg_dlogd_m, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_m, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_m, se_psd_dataframe_lower_mass_u_star_avg_dlogd_m, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_m, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_m, nb_samples_psd_dataframe_lower_mass_u_star_m = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_mass_u_star_m, dlogd_fidas_morocco, lower_limit_PSD_bin_morocco, upper_limit_PSD_bin_morocco, indexes_timestamps_morocco,
+        upper_limit_PSD=False)
+
+
+    # Mean PSD per u_star iceland
+    psd_dataframe_lower_u_star_avg_dlogd_i, psd_dataframe_lower_u_star_avg_dlogd_norm_i, psd_dataframe_lower_u_star_avg_dlogd_norm_lim_i, se_psd_dataframe_lower_u_star_avg_dlogd_i, se_psd_dataframe_lower_u_star_avg_dlogd_norm_i, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim_i, nb_samples_psd_dataframe_lower_u_star_i = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_u_star_i, dlogd_fidas_iceland, lower_limit_PSD_bin_iceland, upper_limit_PSD_bin_iceland, indexes_timestamps_iceland,
+        upper_limit_PSD=False)
+
+    psd_dataframe_lower_mass_u_star_avg_dlogd_i, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_i, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_i, se_psd_dataframe_lower_mass_u_star_avg_dlogd_i, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_i, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_i, nb_samples_psd_dataframe_lower_mass_u_star_i = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_mass_u_star_i, dlogd_fidas_iceland, lower_limit_PSD_bin_iceland, upper_limit_PSD_bin_iceland, indexes_timestamps_iceland,
+        upper_limit_PSD=False)
+
+
+
+    def plot_PSD_per_ustar():
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        fig = plt.figure()
+        spec = plt.GridSpec(ncols=2, nrows=2, height_ratios=[1, 1], width_ratios=[0.5, 0.5], left=0.1,
+                            right=0.95, top=0.98, bottom=0.1, hspace=0.1,
+                            wspace=0.26)  # 6 columns evenly divides both 2 & 3
+        all_axes = []
+        for i in range(2):
+            ax1 = fig.add_subplot(spec[i, 0])  # row 0 with axes spanning 2 cols on evens
+            ax2 = fig.add_subplot(spec[i, 1])
+            all_axes = all_axes + [ax1] + [ax2]
+
+        gs_extra1 = plt.GridSpec(1, 1, top=0.82, bottom=0.58, left=0.135, right=0.31)
+        gs_extra2 = plt.GridSpec(1, 1, top=0.82, bottom=0.58, left=0.595, right=0.77)
+        gs_extra3 = plt.GridSpec(1, 1, top=0.36, bottom=0.12, left=0.135, right=0.31)
+        gs_extra4 = plt.GridSpec(1, 1, top=0.36, bottom=0.12, left=0.77, right=0.945)
+        extra2 = fig.add_subplot(gs_extra2[0, 0])
+        extra4 = fig.add_subplot(gs_extra4[0, 0])
+
+        extra_axes = [extra2,extra4]
+        for i in range(2):
+            plt.setp(all_axes[i].get_xticklabels(), visible=False)
+        colors_lab = ['indigo','purple', 'blue', 'darkblue','cyan', 'lightseagreen','green', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+                      'grey','black']
+
+        #marks_morocco = ["-v", "-D", "-8", "-s", "-p", "-^", "-*", "-d", "-h", "->","-o","-x","-+","-P"]
+        labels_u_star_intervals = np.sort(u_star_law.intervals.unique())
+        labels_u_star_intervals = labels_u_star_intervals[0:-1]
+        labels_u_star_intervals ='M'+labels_u_star_intervals + ' ms⁻¹'
+
+        labels_u_star_intervals2 = np.sort(ustar0_EC.intervals.unique())
+        labels_u_star_intervals2 = labels_u_star_intervals2[0:-1]
+        labels_u_star_intervals2 ='I'+labels_u_star_intervals2 + ' ms⁻¹'
+
+        labs_int = np.concatenate((labels_u_star_intervals[4:], labels_u_star_intervals2[4:]),axis=0)
+
+        for i in range(4):
+            ax = all_axes[i]
+            if i==1:
+                ax2 = extra_axes[0]
+            elif i==3:
+                ax2 = extra_axes[1]
+
+            if i == 1:
+                variab = psd_dataframe_lower_u_star_avg_dlogd_norm_lim_m
+                variab2 = psd_dataframe_lower_u_star_avg_dlogd_norm_lim_i
+                laby = 'Norm. dN/dlogd'
+                tp = 7
+                supt = 'Lower Fidas'
+            if i == 3:
+                variab = psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_m
+                variab2 = psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim_i
+                laby = 'Norm. dM/dlogd'
+                tp = 2
+                supt = 'Lower Fidas'
+            if i == 0:
+                variab = psd_dataframe_lower_u_star_avg_dlogd_m
+                variab2 = psd_dataframe_lower_u_star_avg_dlogd_i
+                laby = ' dN/dlogd (# m-3)'
+                tp = 1*10**8
+                supt = 'Lower Fidas'
+            if i == 2:
+                variab = psd_dataframe_lower_mass_u_star_avg_dlogd_m
+                variab2 = psd_dataframe_lower_mass_u_star_avg_dlogd_i
+                laby = ' dM/dlogd (µgm-3)'
+                tp = 5*10**3
+                supt = 'Lower Fidas'
+
+
+            for j in range(4,len(psd_dataframe_lower_mass_u_star_avg_dlogd_i)):
+                ax.plot(diameters_fidas_iceland.diam_mean, variab2.loc[j, :], color=colors_lab[j])
+                if i==1 or i==3:
+                    ax2.plot(diameters_fidas_iceland.diam_mean, variab2.loc[j, :], color=colors_lab[j])
+
+            for j in range(4,len(psd_dataframe_lower_mass_u_star_avg_dlogd_m)):
+                ax.plot(diameters_fidas_morocco.diam_mean, variab.loc[j, :], "-P",
+                        markersize=5, color=colors_lab[j])
+
+                ax.set_ylabel(laby, fontsize=16)
+                if i == 2 or i == 3:
+                    ax.set_xlabel('Mean diameter (µm)', fontsize=16, labelpad=3)
+                #ax.set_ylim(bottom=5 * 10 ** -4, top=1.1)  # 5*10**-4, top=0.65
+                ax.set_xlim(0.18, 45)
+                # ax1.set_xlabel('Mean diameter', fontsize=16)
+                plt.rc('ytick', labelsize=13)
+                ax.grid(b=True, which='major', color='k', linestyle='-')
+                ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                ax.yaxis.set_minor_locator(AutoMinorLocator())
+                ax.set_xscale('log')
+                ax.set_yscale('log')
+                ax.title.set_text(supt)
+
+                if i==1 or i==3:
+                    ax2.plot(diameters_fidas_morocco.diam_mean, variab.loc[j, :], "-P",
+                             markersize=5, color=colors_lab[j])
+                    ax2.set_ylim(bottom=5 * 10 ** -4, top=tp)  # 5*10**-4, top=0.65
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    ax2.set_xlim(0.18, 45)
+                    ax2.grid(b=True, which='major', color='k', linestyle='-')
+                    ax2.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax2.set_xscale('log')
+                handles_, labels_ = ax.get_legend_handles_labels()
+        fig.legend(handles,labs_int,bbox_to_anchor=(0.02, 0.03, 1.05, 0.2), loc='lower left', borderaxespad=0, ncol=7, fontsize=14,
+                   handletextpad=0.2, columnspacing=0.8)
+        fig.text(0.04, 0.97, 'a)', fontsize=22)
+        fig.text(0.04, 0.51, 'b)', fontsize=22)
+        fig.tight_layout()
+        fig.set_size_inches(15, 15)
+        fig.savefig(path_folder + name_png, dpi=600)
+
+
+    plot_PSD_per_ustar()
+
+
+
+lower_limit_PSD_bin=1 #This is to start in the interval 0.42-0.45
+upper_limit_PSD_bin =''
+PSDs_peru_star(psd_dataframe_lower_15avg_morocco, psd_dataframe_lower_mass_15avg_morocco,psd_dataframe_lower_15avg_iceland, psd_dataframe_lower_mass_15avg_iceland, indexes_timestamps_morocco,indexes_timestamps_iceland, diameters_fidas_morocco,diameters_fidas_iceland,dlogd_fidas_morocco,dlogd_fidas_iceland,
+                                                         lower_limit_PSD_bin_morocco, upper_limit_PSD_bin_morocco,lower_limit_PSD_bin_iceland, upper_limit_PSD_bin_iceland,path_folder, 'Iceland_vs_morocco_PSD_per_ustar_from02')
+
+
+
+psd_dataframe_lowe_m, psd_dataframe_lower_mas_m,psd_dataframe_lowe_i, psd_dataframe_lower_mas_i, indexes_timestamps_morocco,indexes_timestamps_iceland, diameters_morocco,diameters_iceland,dlogd_morocco,dlogd_iceland,
+                                                         lower_limit_PSD_bin_morocco, upper_limit_PSD_bin_morocco,lower_limit_PSD_bin_iceland, upper_limit_PSD_bin_iceland,path_folder, name_png):
+    plt.rc('ytick', labelsize=13)
+
+
+
+
+
+####Working with welas data
 #Load welas data from Iceland
 def load_all_welas_data(specific_file):
     #We create a function to read the psd_ .nc netcdf file lev1a and convert it into a dataframe
@@ -1044,7 +1566,7 @@ plot_PSD_together_upper_lower_per_bin(psd_fidas1_iceland_avg_dlogd,psd_fidas2_ic
 
 ###Open friction velocity files from Iceland (Sylvain)
 
-def load_all_welas_data(specific_file):
+def load_all_u_star_ec(specific_file):
     #We create a function to read the psd_ .nc netcdf file lev1a and convert it into a dataframe
     def open_sylvain_netcdf(path):
 
@@ -1066,20 +1588,6 @@ def load_all_welas_data(specific_file):
         time_var = ma.getdata(f.variables['time'][:])
         date_time=[time_start + timedelta(seconds=int(time_var[i])) for i in range(len(time_var))]
 
-        #We construct a dataframe with datetime and main variables of the netcdf file
-        #Variables: psd_up, diam_min, diam_mean and diam_max
-        #sonics3d= pd.DataFrame()
-        #for idx, ncvar_name in enumerate(list(f.variables)[4:20]):
-        #        ncvar_val = f.variables[ncvar_name][:]
-                # Removing the mask
-        #        ncvar_val = ma.getdata(ncvar_val)
-        #        sonics3d[ncvar_name]=ncvar_val
-
-        #sonics3d.index = date_time_50hz # setting 'date' as index
-        #heights=['u_1','v_1','w_1','t_1','u_2','v_2','w_2','t_2','u_3','v_3','w_3','t_3','u_4','v_4','w_4','t_4']
-        #height_sonics3d = float((sonics3d.columns[0][8:11]).replace('_', '.'))
-        #sonics3d.columns=heights
-
         u_sonic_1_0m= pd.DataFrame()
         for idx, ncvar_name in enumerate(list(f.variables)[1:3]):
                 ncvar_val = f.variables[ncvar_name][:]
@@ -1088,7 +1596,9 @@ def load_all_welas_data(specific_file):
                 u_sonic_1_0m[ncvar_name]=ncvar_val
         u_sonic_1_0m= u_sonic_1_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
         u_sonic_1_0m.index = date_time # setting 'date' as index
-        height_1_0m=float((u_sonic_1_0m.columns[0][8:11]).replace('_','.'))
+        #height_1_0m=float((u_sonic_1_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_first_lev=['u_sonic_first_lev','dir_first_lev']
+        u_sonic_1_0m.columns=labels_usonic_first_lev
 
         u_sonic_2_0m= pd.DataFrame()
         for idx, ncvar_name in enumerate(list(f.variables)[3:5]):
@@ -1098,7 +1608,9 @@ def load_all_welas_data(specific_file):
                 u_sonic_2_0m[ncvar_name]=ncvar_val
         u_sonic_2_0m= u_sonic_2_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
         u_sonic_2_0m.index = date_time # setting 'date' as index
-        height_2_0m=float((u_sonic_2_0m.columns[0][8:11]).replace('_','.'))
+        #height_2_0m=float((u_sonic_2_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_second_lev=['u_sonic_second_lev','dir_second_lev']
+        u_sonic_2_0m.columns=labels_usonic_second_lev
 
         u_sonic_3_0m= pd.DataFrame()
         for idx, ncvar_name in enumerate(list(f.variables)[5:7]):
@@ -1108,7 +1620,9 @@ def load_all_welas_data(specific_file):
                 u_sonic_3_0m[ncvar_name]=ncvar_val
         u_sonic_3_0m= u_sonic_3_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
         u_sonic_3_0m.index = date_time # setting 'date' as index
-        height_3_0m=float((u_sonic_3_0m.columns[0][8:11]).replace('_','.'))
+        #height_3_0m=float((u_sonic_3_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_third_lev=['u_sonic_third_lev','dir_third_lev']
+        u_sonic_3_0m.columns=labels_usonic_third_lev
 
         u_sonic_4_0m= pd.DataFrame()
         for idx, ncvar_name in enumerate(list(f.variables)[7:9]):
@@ -1118,7 +1632,9 @@ def load_all_welas_data(specific_file):
                 u_sonic_4_0m[ncvar_name]=ncvar_val
         u_sonic_4_0m= u_sonic_4_0m.replace(-999, np.nan)  # This is to replace all the -9999 by nans
         u_sonic_4_0m.index = date_time # setting 'date' as index
-        height_4_0m=float((u_sonic_4_0m.columns[0][8:11]).replace('_','.'))
+        #height_4_0m=float((u_sonic_4_0m.columns[0][8:11]).replace('_','.'))
+        labels_usonic_fourth_lev=['u_sonic_fourth_lev','dir_fourth_lev']
+        u_sonic_4_0m.columns=labels_usonic_fourth_lev
 
         ustar0_EC= pd.DataFrame()
         for idx, ncvar_name in enumerate(list(f.variables)[9:10]):
@@ -1132,7 +1648,7 @@ def load_all_welas_data(specific_file):
         #Close the netcdf file
         f.close()
 
-        return u_sonic_1_0m,height_1_0m,u_sonic_2_0m,height_2_0m,u_sonic_3_0m,height_3_0m,u_sonic_4_0m,height_4_0m,ustar0_EC
+        return u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC
 
     #sonics3d_complete = pd.DataFrame()  # To create an empty data frame
     u_sonic_1_0m_complete =pd.DataFrame()
@@ -1151,35 +1667,239 @@ def load_all_welas_data(specific_file):
     print(path_dia)
     if len(specific_file)!=0:
         name_file=specific_file
-        u_sonic_1_0m,height_1_0m,u_sonic_2_0m,height_2_0m,u_sonic_3_0m,height_3_0m,u_sonic_4_0m,height_4_0m,ustar0_EC = open_sylvain_netcdf(
+        u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC = open_sylvain_netcdf(
             path_dia + name_file)
         u_sonic_1_0m_complete = u_sonic_1_0m_complete.append(u_sonic_1_0m)
+        #height_1_0m_complete = height_1_0m_complete.append(height_1_0m)
         u_sonic_2_0m_complete = u_sonic_2_0m_complete.append(u_sonic_2_0m)
+        #height_2_0m_complete = height_2_0m_complete.append(height_2_0m)
         u_sonic_3_0m_complete = u_sonic_3_0m_complete.append(u_sonic_3_0m)
+        #height_3_0m_complete = height_3_0m_complete.append(height_3_0m)
         u_sonic_4_0m_complete = u_sonic_4_0m_complete.append(u_sonic_4_0m)
+        #height_4_0m_complete = height_4_0m_complete.append(height_4_0m)
+        ustar0_EC_complete = ustar0_EC_complete.append(ustar0_EC)
     else:
         all_files=os.listdir(path_dia)
         all_files.sort()
         for name_file in all_files:
             if name_file.endswith(".nc"):
-                u_sonic_1_0m,height_1_0m,u_sonic_2_0m,height_2_0m,u_sonic_3_0m,height_3_0m,u_sonic_4_0m,height_4_0m,ustar0_EC=open_sylvain_netcdf(path_dia+name_file)
+                print(name_file)
+                u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC=open_sylvain_netcdf(path_dia+name_file)
                 #sonics3d_complete=sonics3d_complete.append(sonics3d)
                 #height_sonics3d_complete = np.append(height_sonics3d_complete, np.array(height_sonics3d))
-                welas1_7_complete=welas1_7_complete.append(welas1_7)
-                height_welas1_7_complete=np.append(height_welas1_7_complete,np.array(height_welas1_7))
-                welas2_7_complete=welas2_7_complete.append(welas2_7)
-                height_welas2_7_complete=np.append(height_welas2_7_complete,np.array(height_welas2_7))
-                welas3_7_complete=welas3_7_complete.append(welas3_7)
-                height_welas3_7_complete=np.append(height_welas3_7_complete,np.array(height_welas3_7))
-    #height_sonics3d_complete=pd.DataFrame(height_sonics3d_complete)
-    #height_sonics3d_complete.index=height_sonics3d_complete.index
-    #height_welas1_7_complete=pd.DataFrame(height_welas1_7_complete)
-    #height_welas1_7_complete.index=welas1_7_complete.index
-    #height_welas2_7_complete = pd.DataFrame(height_welas2_7_complete)
-    #height_welas2_7_complete.index = welas2_7_complete.index
-    #height_welas3_7_complete = pd.DataFrame(height_welas3_7_complete)
-    #height_welas3_7_complete.index = welas3_7_complete.index
+                u_sonic_1_0m_complete = u_sonic_1_0m_complete.append(u_sonic_1_0m)
+                #height_1_0m_complete = height_1_0m_complete.append(height_1_0m)
+                u_sonic_2_0m_complete = u_sonic_2_0m_complete.append(u_sonic_2_0m)
+                #height_2_0m_complete = height_2_0m_complete.append(height_2_0m)
+                u_sonic_3_0m_complete = u_sonic_3_0m_complete.append(u_sonic_3_0m)
+                #height_3_0m_complete = height_3_0m_complete.append(height_3_0m)
+                u_sonic_4_0m_complete = u_sonic_4_0m_complete.append(u_sonic_4_0m)
+                #height_4_0m_complete = height_4_0m_complete.append(height_4_0m)
+                ustar0_EC_complete = ustar0_EC_complete.append(ustar0_EC)
 
-    return welas1_7_complete,height_welas1_7_complete,welas2_7_complete,height_welas2_7_complete,welas3_7_complete,height_welas3_7_complete,dlogd,diameters
 
-welas1,height_welas1,welas2,height_welas2,welas3,height_welas3,dlogd_welas_iceland,diameters_welas_iceland=load_all_welas_data(specific_file='')
+    return u_sonic_1_0m_complete,u_sonic_2_0m_complete,u_sonic_3_0m_complete,u_sonic_4_0m_complete,ustar0_EC_complete
+
+u_sonic_1_0m,u_sonic_2_0m,u_sonic_3_0m,u_sonic_4_0m,ustar0_EC=load_all_u_star_ec(specific_file='')
+
+
+#In order to have the same timestamp as the fidas we add 7.5min=450s
+ustar0_EC.index = ustar0_EC.index+ timedelta(seconds=450)
+ustar0_EC.index=ustar0_EC.index.tz_localize('UTC')
+
+#We select common periods of friction velocity and u_star
+psd_dataframe_lower_15avg_iceland=psd_dataframe_lower_15avg_iceland.loc[ustar0_EC.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+psd_dataframe_upper_15avg_iceland=psd_dataframe_upper_15avg_iceland.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+
+psd_dataframe_lower_mass_15avg_iceland=psd_dataframe_lower_mass_15avg_iceland.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+psd_dataframe_upper_mass_15avg_iceland=psd_dataframe_upper_mass_15avg_iceland.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+
+ustar0_EC=ustar0_EC.loc[psd_dataframe_lower_15avg_iceland.index[0]:psd_dataframe_lower_15avg_iceland.index[-1]]
+
+
+# We create intervals of friction velocity
+ustar0_EC['intervals'] = pd.cut(ustar0_EC.ustar0_EC,
+                                 bins=[0, 0.05, 0.1, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,0.55,0.60,0.65]).astype(str)
+
+
+def timestamps_friction_vel_intervals(u_star_law):
+    index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.05]')[0], 0].index
+    index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.05, 0.1]')[0], 0].index
+    index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.15]')[0], 0].index
+    index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.15, 0.2]')[0], 0].index
+    index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+    index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+    index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+    index_035_040 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.4]')[0], 0].index
+    index_040_045 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.45]')[0], 0].index
+    index_045_050 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.5]')[0], 0].index
+    index_050_055 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.55]')[0], 0].index
+    index_055_060 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
+    index_060_065 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.65]')[0], 0].index
+    # We join in a list of list all the timesteps
+    indexes_timestamps = []
+    indexes_timestamps.append([index_0_005])
+    indexes_timestamps.append([index_005_01])
+    indexes_timestamps.append([index_01_015])
+    indexes_timestamps.append([index_015_02])
+    indexes_timestamps.append([index_020_025])
+    indexes_timestamps.append([index_025_030])
+    indexes_timestamps.append([index_030_035])
+    indexes_timestamps.append([index_035_040])
+    indexes_timestamps.append([index_040_045])
+    indexes_timestamps.append([index_045_050])
+    indexes_timestamps.append([index_050_055])
+    indexes_timestamps.append([index_055_060])
+    indexes_timestamps.append([index_060_065])
+    return indexes_timestamps
+
+
+indexes_timestamps = timestamps_friction_vel_intervals(ustar0_EC)
+
+
+
+def PSDs_peru_star(psd_dataframe_lowe,psd_dataframe_uppe, psd_dataframe_lower_mas,psd_dataframe_upper_mas, indexes_timestamps, diameters,dlogd,
+                                                         lower_limit_PSD_bin, upper_limit_PSD_bin,path_folder, name_png):
+    plt.rc('ytick', labelsize=13)
+    plt.rc('xtick', labelsize=13)
+    # Final figure
+    psd_dataframe_lower = copy.deepcopy(psd_dataframe_lowe)
+    psd_dataframe_lower_mass = copy.deepcopy(psd_dataframe_lower_mas)
+
+    psd_dataframe_upper = copy.deepcopy(psd_dataframe_uppe)
+    psd_dataframe_upper_mass = copy.deepcopy(psd_dataframe_upper_mas)
+
+
+    # LOWER FIDAS
+    # We merge all the wind directions and separate per friction velocity
+    psd_dataframe_lower_u_star, psd_dataframe_lower_mass_u_star = psd_classified_per_interval_ustar(psd_dataframe_lower,
+                                                                                                    psd_dataframe_lower_mass,
+                                                                                                    indexes_timestamps)
+    # Mean PSD per u_star
+    psd_dataframe_lower_u_star_avg_dlogd, psd_dataframe_lower_u_star_avg_dlogd_norm, psd_dataframe_lower_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_u_star_avg_dlogd, se_psd_dataframe_lower_u_star_avg_dlogd_norm, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_u_star = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, indexes_timestamps,
+        upper_limit_PSD=False)
+
+    psd_dataframe_lower_mass_u_star_avg_dlogd, psd_dataframe_lower_mass_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_u_star_avg_dlogd, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_u_star = psd_u_star_or_zeta_avg(
+        psd_dataframe_lower_mass_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, indexes_timestamps,
+        upper_limit_PSD=False)
+
+    # UPPER FIDAS
+    # We merge all the wind directions and separate per friction velocity
+    psd_dataframe_upper_u_star, psd_dataframe_upper_mass_u_star = psd_classified_per_interval_ustar(psd_dataframe_upper,
+                                                                                                    psd_dataframe_upper_mass,
+                                                                                                    indexes_timestamps)
+    # Mean PSD per u_star
+    psd_dataframe_upper_u_star_avg_dlogd, psd_dataframe_upper_u_star_avg_dlogd_norm, psd_dataframe_upper_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_u_star_avg_dlogd, se_psd_dataframe_upper_u_star_avg_dlogd_norm, se_psd_dataframe_upper_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_u_star = psd_u_star_or_zeta_avg(
+        psd_dataframe_upper_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, indexes_timestamps,
+        upper_limit_PSD=False)
+
+    psd_dataframe_upper_mass_u_star_avg_dlogd, psd_dataframe_upper_mass_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_u_star_avg_dlogd, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_u_star = psd_u_star_or_zeta_avg(
+        psd_dataframe_upper_mass_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, indexes_timestamps,
+        upper_limit_PSD=False)
+
+
+    def plot_PSD_per_ustar():
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        fig = plt.figure()
+        spec = plt.GridSpec(ncols=2, nrows=2, height_ratios=[1, 1], width_ratios=[0.5, 0.5], left=0.1,
+                            right=0.95, top=0.98, bottom=0.1, hspace=0.1,
+                            wspace=0.26)  # 6 columns evenly divides both 2 & 3
+        all_axes = []
+        for i in range(2):
+            ax1 = fig.add_subplot(spec[i, 0])  # row 0 with axes spanning 2 cols on evens
+            ax2 = fig.add_subplot(spec[i, 1])
+            all_axes = all_axes + [ax1] + [ax2]
+
+        gs_extra1 = plt.GridSpec(1, 1, top=0.82, bottom=0.58, left=0.135, right=0.31)
+        gs_extra2 = plt.GridSpec(1, 1, top=0.82, bottom=0.58, left=0.595, right=0.77)
+        gs_extra3 = plt.GridSpec(1, 1, top=0.36, bottom=0.12, left=0.135, right=0.31)
+        gs_extra4 = plt.GridSpec(1, 1, top=0.36, bottom=0.12, left=0.77, right=0.945)
+        extra2 = fig.add_subplot(gs_extra2[0, 0])
+        extra4 = fig.add_subplot(gs_extra4[0, 0])
+
+        extra_axes = [extra2,extra4]
+        for i in range(2):
+            plt.setp(all_axes[i].get_xticklabels(), visible=False)
+        colors_lab = ['indigo','purple', 'blue', 'darkblue','cyan', 'lightseagreen','green', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+                      'grey','black']
+        marks = ["-v", "-D", "-8", "-s", "-p", "-^", "-*", "-d", "-h", "->","-o","-x","-+","-P"]
+        labels_u_star_intervals = np.sort(ustar0_EC.intervals.unique())
+        labels_u_star_intervals = labels_u_star_intervals[0:-1]
+        labels_u_star_intervals =labels_u_star_intervals + ' ms⁻¹'
+        #labs_int = ['Kok, 2011']
+
+        for i in range(4):
+            ax = all_axes[i]
+            if i==1:
+                ax2 = extra_axes[0]
+            elif i==3:
+                ax2 = extra_axes[1]
+
+            if i == 1:
+                variab = psd_dataframe_lower_u_star_avg_dlogd_norm_lim
+                laby = 'Norm. dN/dlogd'
+                tp = 7
+                supt = 'Lower Fidas'
+            if i == 3:
+                variab = psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim
+                laby = 'Norm. dM/dlogd'
+                tp = 2
+                supt = 'Lower Fidas'
+            if i == 0:
+                variab = psd_dataframe_lower_u_star_avg_dlogd
+                laby = ' dN/dlogd (# m-3)'
+                tp = 1*10**8
+                supt = 'Lower Fidas'
+            if i == 2:
+                variab = psd_dataframe_lower_mass_u_star_avg_dlogd
+                laby = ' dM/dlogd (µgm-3)'
+                tp = 5*10**3
+                supt = 'Lower Fidas'
+
+            for j in range(len(psd_dataframe_lower_mass_u_star_avg_dlogd)):
+                ax.plot(diameters.diam_mean, variab.loc[j, :], marks[j],
+                        markersize=5, color=colors_lab[j])
+                ax.set_ylabel(laby, fontsize=16)
+                if i == 2 or i == 3:
+                    ax.set_xlabel('Mean diameter (µm)', fontsize=16, labelpad=3)
+                #ax.set_ylim(bottom=5 * 10 ** -4, top=1.1)  # 5*10**-4, top=0.65
+                ax.set_xlim(0.18, 45)
+                # ax1.set_xlabel('Mean diameter', fontsize=16)
+                plt.rc('ytick', labelsize=13)
+                ax.grid(b=True, which='major', color='k', linestyle='-')
+                ax.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                ax.yaxis.set_minor_locator(AutoMinorLocator())
+                ax.set_xscale('log')
+                ax.set_yscale('log')
+                ax.title.set_text(supt)
+
+                if i==1 or i==3:
+                    ax2.plot(diameters.diam_mean, variab.loc[j, :], marks[j],
+                             markersize=5, color=colors_lab[j])
+                    ax2.set_ylim(bottom=5 * 10 ** -4, top=tp)  # 5*10**-4, top=0.65
+                    # ax1.set_xlabel('Mean diameter', fontsize=16)
+                    plt.rc('ytick', labelsize=13)
+                    ax2.set_xlim(0.18, 45)
+                    ax2.grid(b=True, which='major', color='k', linestyle='-')
+                    ax2.grid(b=True, which='minor', color='lightgrey', linestyle='--')
+                    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+                    ax2.set_xscale('log')
+
+        fig.legend(labels_u_star_intervals, bbox_to_anchor=(0.02, 0.03, 1.05, 0.2), loc='lower left', borderaxespad=0, ncol=7, fontsize=14,
+                   handletextpad=0.2, columnspacing=0.8)
+        fig.text(0.04, 0.97, 'a)', fontsize=22)
+        fig.text(0.04, 0.51, 'b)', fontsize=22)
+        fig.tight_layout()
+        fig.set_size_inches(15, 15)
+        fig.savefig(path_folder + name_png, dpi=600)
+
+
+    plot_PSD_per_ustar()
+
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/Graphs/'
+lower_limit_PSD_bin=1 #This is to start in the interval 0.42-0.45
+upper_limit_PSD_bin =''
+PSDs_peru_star(psd_dataframe_lower_15avg_iceland,psd_dataframe_upper_15avg_iceland, psd_dataframe_lower_mass_15avg_iceland,psd_dataframe_upper_mass_15avg_iceland, indexes_timestamps, diameters_fidas_iceland, dlogd_fidas_iceland,
+               lower_limit_PSD_bin, upper_limit_PSD_bin, path_folder, 'Iceland_PSD_per_ustar')

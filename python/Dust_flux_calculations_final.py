@@ -46,9 +46,22 @@ from matplotlib.ticker import AutoMinorLocator
 #Femiss=Fdiff+Fdep(z1)-F(dep(z0)=Fdiff-vs*c(z1)-c(z1)*(vs+1/(Ra+Rb+Ra*Rb*vs)) where Ra is the aerodynamic resistance
 
 #only_pos_val = True means we only calculate emission flux when diff flux are completely positive from 0.42 micras
+method_diam='original_diameters'
+dust_shape='spheroids'
+ref_ind=3
+method=2
+z0_type=''
+model=''
+lower_limit_PSD_bin=10
+upper_limit_PSD_bin=73
+limit_int=True
+aggreg_int=False
+corrected_val=False
+friction_vel='law'
+only_pos_val=False
 
 
-def calculations_dust_fluxes(dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int, aggreg_int, corrected_val, friction_vel,only_pos_val):
+def calculations_dust_fluxes(method_diam,dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int, aggreg_int, corrected_val, friction_vel,only_pos_val):
     # STEP 1: ESTIMATE DIFFUSIVE FLUX
     # correction_heavy= (1+(bheta² * w_t² / (sigma_w)²)⁻(1/2)
     # dif_conc_mass = concen_lower-concen_upper in micrograms/m³
@@ -110,9 +123,10 @@ def calculations_dust_fluxes(dust_shape,ref_ind,method,z0_type, model,lower_limi
         terminal_vel = open_any_netcdf(path, 'terminal_vel')
         terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
-    # Sometimes we want to use different diameters than those measured by the fidas
-    def load_diameters(dust_shape, i):
-        # shape='sphere' or shape='ellipsoid'
+    #Sometimes we want to use different diameters than those measured by the fidas
+    def load_diameters(method,dust_shape,i):
+        #method can be 'Yue' or 'Jeronimo'
+        # shape='sphere' or shape='ellipsoid' in case of Yue
         # i represent different refraction indexes
         # i=0 original diameters of fidas
         # i=1 corrected diameters with k=0.001i
@@ -120,90 +134,135 @@ def calculations_dust_fluxes(dust_shape,ref_ind,method,z0_type, model,lower_limi
         # i=3 corrected diameters with k=0.002i
         # i=4 corrected diameters with k=0.0025i
         # i=5 corrected diameters with k=0.003i
-        if dust_shape == 'sphere':
-            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_sphere.txt'
-        else:
-            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_ellipsoid.txt'
-        new_diam_file = pd.read_csv(diam_file, sep=' ', header=None)
-        new_diam_file = new_diam_file.iloc[:, :-1]
 
-        if dust_shape == 'ellipsoid' and i == 3:
-            # When transforming the diameters sometimes the maximum diameter is higher than min diameter
-            # for this reason we use a linear regrssion to calculate valid corrected diameters
-            # model = LinearRegression().fit(np.log(np.array(new_diam_file.iloc[:,0])).reshape((-1, 1)),
-            #                                                  np.log(np.array(new_diam_file.iloc[:,i])))
-            # intercept = model.intercept_  # intercept
-            # slope = (model.coef_).item()  # slope
-            # corr, _ = pearsonr(new_diam_file.iloc[:, 0], new_diam_file.iloc[:, i])
-            # print(corr)
-            plt.figure()
-            plt.plot((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]))
-            # adjustment to polynom of 2nd degree in the range <1 microns
-            z = np.polyfit((new_diam_file.iloc[0:23, 0]), (new_diam_file.iloc[0:23, i]), 2)
-            plt.plot((new_diam_file.iloc[0:23, 0]),
-                     z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
-            new_values1 = np.array(
-                z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
-            # adjustment to polynom of 6th degree in the range 1 to 10 microns
-            z = np.polyfit((new_diam_file.iloc[22:55, 0]), (new_diam_file.iloc[22:55, i]), 6)
-            plt.plot((new_diam_file.iloc[22:55, 0]),
-                     z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[
-                         2] * (
-                         new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
-                         new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
-            new_values2 = np.array(
-                z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
-                    new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
-                    new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
-            # adjustment to polynom of 2nd degree in the range >10 microns
-            z = np.polyfit((new_diam_file.iloc[54:, 0]), (new_diam_file.iloc[54:, i]), 2)
-            plt.plot((new_diam_file.iloc[54:, 0]),
-                     z[0] * (new_diam_file.iloc[54:, 0]) ** 2 + z[1] * (new_diam_file.iloc[54:, 0]) + z[2])
-            new_values3 = np.array(
-                z[0] * (new_diam_file.iloc[54:, 0]) ** 2 + z[1] * (new_diam_file.iloc[54:, 0]) + z[2])
+        # shape='spheroids in case of Jeronimo
+        # for Jerónimo refractive index 1.49 k=0.00015i
 
-            new_diameters_mean_1 = (new_values1[-1] + new_values2[0]) / 2
-            new_diameters_mean_10 = (new_values2[-1] + new_values3[0]) / 2
+        if method=='Yue':
+            if dust_shape=='sphere':
+                diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_sphere.txt'
+            else: #this means assuming ellipsoids
+                diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_ellipsoid.txt'
 
-            diameters_after_fit = np.array(new_values1)
-            diameters_after_fit[-1] = new_diameters_mean_1
-            new_values2 = np.delete(new_values2, 0)
-            diameters_after_fit = np.append(diameters_after_fit, new_values2)
-            diameters_after_fit[-1] = new_diameters_mean_10
-            new_values3 = np.delete(new_values3, 0)
-            diameters_after_fit = np.append(diameters_after_fit, new_values3)
+            new_diam_file=pd.read_csv(diam_file,sep=' ',header=None) #necessary for Yue file
+            new_diam_file = new_diam_file.iloc[:, :-1]
 
-            plt.plot(new_diam_file.iloc[:, 0], diameters_after_fit)
-            # plt.scatter(np.log(new_diam_file.iloc[:,0]),np.log(new_diam_file.iloc[:,i]))
-            plt.xlabel('log(D_before)')
-            plt.ylabel('log(D_after Yue)')
-            plt.yscale('log')
-            plt.xscale('log')
-            plt.ylim(0.1, 30)
-            plt.grid()
-            # plot regression line
-            # plt.plot(Q_avg15min, slope * Q_avg15min + intercept, color='brown', linewidth=2)
-            # x = np.linspace(new_diam_file.iloc[:, 0].min(), new_diam_file.iloc[:, 0].max(), 1000000)
-            # plt.scatter(np.log(x), slope * np.log(x) + intercept, color='grey', s=1, alpha=0.6, zorder=0)
-            # plt.text(0.0001, 3, 'log(D$_{{after Yue})}$=(%.2e)*log(D$_{{before})}$+ %.2e' % (slope, intercept),
-            #         color='grey',
-            #         size=15)
-            # new_diams=np.exp(slope * np.log(new_diam_file.iloc[:,0]) + intercept)
+            if dust_shape == 'ellipsoid' and i == 3:
+                # When transforming the diameters sometimes the maximum diameter is higher than min diameter
+                # for this reason we use a linear regrssion to calculate valid corrected diameters
+                # model = LinearRegression().fit(np.log(np.array(new_diam_file.iloc[:,0])).reshape((-1, 1)),
+                #                                                  np.log(np.array(new_diam_file.iloc[:,i])))
+                # intercept = model.intercept_  # intercept
+                # slope = (model.coef_).item()  # slope
+                # corr, _ = pearsonr(new_diam_file.iloc[:, 0], new_diam_file.iloc[:, i])
+                # print(corr)
+                plt.figure()
+                plt.plot((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]), color='red')
+                # adjustment to polynom of 2nd degree in the range <0.45316 microns
+                z = np.polyfit((new_diam_file.iloc[0:18, 0]), (new_diam_file.iloc[0:18, i]), 2)
+                plt.plot((new_diam_file.iloc[0:18, 0]),
+                         z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2],
+                         color='blue')
+                new_values1 = np.array(
+                    z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2])
+                # r
+                correlation = np.corrcoef((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]))[0, 1]
+                # r-squared
+                r_squared = correlation ** 2
+                print(r_squared)
+                # adjustment to polynom of 2nd degree in the range <1 microns
+                # z = np.polyfit((new_diam_file.iloc[0:23, 0]), (new_diam_file.iloc[0:23, i]), 2)
+                # plt.plot((new_diam_file.iloc[0:23, 0]),
+                #         z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+                # new_values1=np.array(z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+                # adjustment to polynom of 6th degree in the range 1 to 10 microns
+                # z = np.polyfit((new_diam_file.iloc[22:55, 0]), (new_diam_file.iloc[22:55, i]), 6)
+                # plt.plot((new_diam_file.iloc[22:55, 0]),
+                #         z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
+                #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+                #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+                # new_values2=np.array(z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
+                #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+                #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+                # adjustment to polynom of 2nd degree in the range >0.45316 microns and <10 microns
+                z = np.polyfit((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]), 2)
+                plt.plot((new_diam_file.iloc[17:56, 0]),
+                         z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2],
+                         color='orange')
+                new_values2 = np.array(
+                    z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2])
+                # r
+                correlation = np.corrcoef((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]))[0, 1]
+                # r-squared
+                r_squared = correlation ** 2
+                print(r_squared)
 
+                # adjustment to polynom of 2nd degree in the range >10 microns
+                z = np.polyfit((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]), 2)
+                plt.plot((new_diam_file.iloc[55:, 0]),
+                         z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
+                new_values3 = np.array(
+                    z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
+                # r
+                correlation = np.corrcoef((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]))[0, 1]
+                # r-squared
+                r_squared = correlation ** 2
+                print(r_squared)
+
+                new_diameters_mean_04 = (new_values1[-1] + new_values2[0]) / 2
+                new_diameters_mean_10 = (new_values2[-1] + new_values3[0]) / 2
+
+                diameters_after_fit = np.array(new_values1)
+                diameters_after_fit[-1] = new_diameters_mean_04
+                new_values2 = np.delete(new_values2, 0)
+                diameters_after_fit = np.append(diameters_after_fit, new_values2)
+                diameters_after_fit[-1] = new_diameters_mean_10
+                new_values3 = np.delete(new_values3, 0)
+                diameters_after_fit = np.append(diameters_after_fit, new_values3)
+
+                plt.plot(new_diam_file.iloc[:, 0], diameters_after_fit, color='cyan')
+                # plt.scatter(np.log(new_diam_file.iloc[:,0]),np.log(new_diam_file.iloc[:,i]))
+                plt.xlabel('D_before')
+                plt.ylabel('D_after Yue')
+                plt.yscale('log')
+                plt.xscale('log')
+                plt.ylim(0.1, 30)
+                plt.grid()
+                # plot regression line
+                # plt.plot(Q_avg15min, slope * Q_avg15min + intercept, color='brown', linewidth=2)
+                # x = np.linspace(new_diam_file.iloc[:, 0].min(), new_diam_file.iloc[:, 0].max(), 1000000)
+                # plt.scatter(np.log(x), slope * np.log(x) + intercept, color='grey', s=1, alpha=0.6, zorder=0)
+                # plt.text(0.0001, 3, 'log(D$_{{after Yue})}$=(%.2e)*log(D$_{{before})}$+ %.2e' % (slope, intercept),
+                #         color='grey',
+                #         size=15)
+                # new_diams=np.exp(slope * np.log(new_diam_file.iloc[:,0]) + intercept)
+
+                diameters = pd.DataFrame(
+                    {'diam_min': (diameters_after_fit[:-1]), 'diam_max': (diameters_after_fit[1:])})
+                diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+            else:
+                diameters = pd.DataFrame(
+                    {'diam_min': np.array(new_diam_file.iloc[:-1, i]), 'diam_max': np.array(new_diam_file.iloc[1:, i])})
+                diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+        else: #Applying Jeronimo's transformations
+            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/diameter_spheroids_fix_arAR146HWR045ref149_00015_jeronimo.txt'
+            new_diam_file = pd.read_csv(diam_file, sep='\t', header=None)
             diameters = pd.DataFrame(
-                {'diam_min': (diameters_after_fit[:-1]), 'diam_max': (diameters_after_fit[1:])})
-            diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
-        else:
-            diameters = pd.DataFrame(
-                {'diam_min': np.array(new_diam_file.iloc[:-1, i]), 'diam_max': np.array(new_diam_file.iloc[1:, i])})
+                {'diam_min': np.array(new_diam_file.iloc[:-1, 1]), 'diam_max': np.array(new_diam_file.iloc[1:, 1])})
             diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
 
         return diameters
 
-    diameters_after_regression = load_diameters(dust_shape, ref_ind)
-    diameters.diam_min[10:74] = np.array(diameters_after_regression.diam_min)
-    diameters.diam_max[10:74] = np.array(diameters_after_regression.diam_max)
-    diameters.diam_mean[10:74] = np.array(diameters_after_regression.diam_mean)
+    if method_diam=='Yue' or method_diam=='Jeronimo':
+        diameters_after_conversion=load_diameters(method_diam,dust_shape,ref_ind)
+        if method_diam=='Yue':
+            diameters.diam_min[10:74] = np.array(diameters_after_conversion.diam_min)
+            diameters.diam_max[10:74] = np.array(diameters_after_conversion.diam_max)
+            diameters.diam_mean[10:74] = np.array(diameters_after_conversion.diam_mean)
+        if method_diam=='Jeronimo':
+            diameters.diam_min[0:-1] = np.array(diameters_after_conversion.diam_min)
+            diameters.diam_max[0:-1] = np.array(diameters_after_conversion.diam_max)
+            diameters.diam_mean[0:-1] = np.array(diameters_after_conversion.diam_mean)
 
     ##For some applications we want to limit the interval to 0.20 to 17.78microns or 19.10microns
     #upper_limit_bin=73 if we want to group later by 3 contiguous bins
@@ -540,8 +599,10 @@ def calculations_dust_fluxes(dust_shape,ref_ind,method,z0_type, model,lower_limi
         deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP1.iloc[:, :]
 
         # We remove the psd values in which we do not have a value of diffusive flux
-        deposition_flux_nb_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
-        deposition_flux_mass_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+
+        #TAKE CARE!!! DISCOMMENT THESE TWO LINES IF YOU APPLY CORRECTION FOR HEAVY PARTICLES
+        #deposition_flux_nb_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
+        #deposition_flux_mass_dry_dep.iloc[F_diffusive_nb[20].isna().nonzero()[0], :] = np.nan
 
         # STEP 4: ESTIMATE SURFACE DUST FLUX (emission flux)
         #dust_flux_mass = F_c_mass - deposition_flux_mass_dry_dep

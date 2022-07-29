@@ -15,8 +15,12 @@ import matplotlib.ticker as mtick
 from matplotlib.ticker import AutoMinorLocator
 import copy
 
-aggreg_int = True
-only_pos_val=True
+
+aggreg_int = False #True
+only_pos_val=False #True
+method='Jeronimo'
+dust_shape='spheroids'
+ref_ind=3
 
 #For method=1 (#following shao's notes)there are several options:
 #z0_type can be 'instant' or 'mean'
@@ -32,7 +36,7 @@ Z0S1,VDDP2,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correc
 
 #For method=2 (analogy with resistances)
 Z0S1,psd_intermediate_nb,psd_intermediate_mass,terminal_vel_avg15min,VDDP1,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb_dd, dust_flux_mass_dd, diameters=calculations_dust_fluxes(
-    method=2,z0_type='', model='',lower_limit_PSD_bin=10,upper_limit_PSD_bin=73,limit_int=True, aggreg_int=False, corrected_val=False, friction_vel='law',only_pos_val=False)
+    method,dust_shape,ref_ind,method=2,z0_type='', model='',lower_limit_PSD_bin=10,upper_limit_PSD_bin=73,limit_int=True, aggreg_int=False, corrected_val=False, friction_vel='law',only_pos_val=False)
 
 
 #We integrate by 4 intervals

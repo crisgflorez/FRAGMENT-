@@ -231,6 +231,7 @@ def psd_classified_per_interval_ustar(psd_dataframe_lower_200_300,psd_dataframe_
     psd_dataframe_lower_mass_200_300_u_star = list(range(len(indexes_timestamps)))
 
     for i in range(len(indexes_timestamps)):
+        print(i)
         if psd_dataframe_lower_200_300.index.isin(indexes_timestamps[i][0]).sum()==0:
             psd_dataframe_lower_200_300_u_star[i]= pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)
             psd_dataframe_lower_mass_200_300_u_star[i] = pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)

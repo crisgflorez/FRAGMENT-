@@ -364,6 +364,19 @@ def open_saltation_netcdf(path):
     Q = pd.concat([Q_santri4, Q_santri5], axis=1)
     Q.columns = ['Q_santri4_bf', 'Q_santri4_bb', 'Q_santri5_bf', 'Q_santri5_bb']
 
+    # We construct a dataframe with datetime and dmean1min
+    dmean1min = f.variables['dmean1min'][:]
+    # Removing the mask
+    ncvar_val_1 = ma.getdata(dmean1min)
+    Q_santri4_dmean_avg1min = pd.DataFrame(ncvar_val_1[0])
+    Q_santri4_dmean_avg1min.index = date_time_1min  # setting 'date' as index
+    Q_santri4_dmean_avg1min = Q_santri4_dmean_avg1min.replace(-9.9900, np.nan)
+    Q_santri5_dmean_avg1min = pd.DataFrame(ncvar_val_1[1])
+    Q_santri5_dmean_avg1min.index = date_time_1min  # setting 'date' as index
+    Q_santri5_dmean_avg1min = Q_santri5_dmean_avg1min.replace(-9.9900, np.nan)
+    dmean_avg1min = pd.concat([Q_santri4_dmean_avg1min, Q_santri5_dmean_avg1min], axis=1)
+    dmean_avg1min.columns = ['dmean_Q_santri4',  'dmean_Q_santri5']
+
     # We construct a dataframe with datetime and Q15
     Q_val_15 = f.variables['Q15'][:]
     # Removing the mask
@@ -376,9 +389,23 @@ def open_saltation_netcdf(path):
     Q_santri5_avg15min = Q_santri5_avg15min.replace(-9.9900, np.nan)
     Q_avg15min = pd.concat([Q_santri4_avg15min, Q_santri5_avg15min], axis=1)
     Q_avg15min.columns = ['Q_santri4_bf', 'Q_santri4_bb', 'Q_santri5_bf', 'Q_santri5_bb']
+
+    # We construct a dataframe with datetime and dmean15min
+    dmean15min = f.variables['dmean15min'][:]
+    # Removing the mask
+    ncvar_val_15 = ma.getdata(dmean15min)
+    Q_santri4_dmean_avg15min = pd.DataFrame(ncvar_val_15[0])
+    Q_santri4_dmean_avg15min.index = date_time_15min  # setting 'date' as index
+    Q_santri4_dmean_avg15min = Q_santri4_dmean_avg15min.replace(-9.9900, np.nan)
+    Q_santri5_dmean_avg15min = pd.DataFrame(ncvar_val_15[1])
+    Q_santri5_dmean_avg15min.index = date_time_15min  # setting 'date' as index
+    Q_santri5_dmean_avg15min = Q_santri5_dmean_avg15min.replace(-9.9900, np.nan)
+    dmean_avg15min = pd.concat([Q_santri4_dmean_avg15min, Q_santri5_dmean_avg15min], axis=1)
+    dmean_avg15min.columns = ['dmean_Q_santri4',  'dmean_Q_santri5']
+
     # Close the netcdf file
     f.close()
-    return Q, Q_avg15min
+    return Q, Q_avg15min, dmean_avg1min, dmean_avg15min
 
 
 
