@@ -512,7 +512,7 @@ class friction_velocity_level2_15min_law(object):
                     if (wspd_avg15min.wspd10[i] > wspd_avg15min.wspd05[i]) and (
                             wspd_avg15min.wspd05[i] > wspd_avg15min.wspd02[i]) and (
                             wspd_avg15min.wspd02[i] > wspd_avg15min.wspd008[i]) and (
-                            wspd_avg15min.wspd008[i] > wspd_avg15min.wspd004[i]) and ([i] > 1.11):
+                            wspd_avg15min.wspd008[i] > wspd_avg15min.wspd004[i]) and (wspd_avg15min.wspd02[i] > 1.11):
                         if (uiterations >= 50):
                             print('More than 50 iterations')
                             break

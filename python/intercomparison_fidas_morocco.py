@@ -23,7 +23,7 @@ psd_fidas1_2min, diameters = open_psd_level2_netcdf(path)
 #We remove data before 10UTC because fidas were not at the same height
 psd_fidas1_2min=psd_fidas1_2min.loc['2019-10-01 09:58:00':'2019-10-02 08:00:00']
 psd_fidas1_2min['Cn'] = psd_fidas1_2min.iloc[:, 0:(psd_fidas1_2min.shape[1])].sum(axis=1)
-psd_fidas1_2min_mass = PSD_in_mass(psd_fidas1_2min, diameters) #in microgramos/m³
+psd_fidas1_2min_mass = PSD_in_mass(psd_fidas1_2min, diameters,type_mean_diam='log_mean') #in microgramos/m³
 #We remove 2 peaks at 15:36h on 1/10/2019 and at 08:00:12h on 2/10/2019
 #psd_fidas1_2min.iloc[-1]=np.nan
 #psd_fidas1_2min_mass.iloc[-1]=np.nan
@@ -70,7 +70,7 @@ psd_fidas2_2min, diameters = open_psd_level2_netcdf(path)
 #We remove data before 10UTC because fidas were not at the same height
 psd_fidas2_2min=psd_fidas2_2min.loc['2019-10-01 10:00:00':'2019-10-02 08:01:00']
 psd_fidas2_2min['Cn'] = psd_fidas2_2min.iloc[:, 0:(psd_fidas2_2min.shape[1])].sum(axis=1)
-psd_fidas2_2min_mass = PSD_in_mass(psd_fidas2_2min, diameters)
+psd_fidas2_2min_mass = PSD_in_mass(psd_fidas2_2min, diameters,type_mean_diam='log_mean')
 #We remove 2 peaks at 15:36h on 1/10/2019 and at 08:0:12h on 2/10/2019
 #psd_fidas2_2min.iloc[-1]=np.nan
 #psd_fidas2_2min_mass.iloc[-1]=np.nan

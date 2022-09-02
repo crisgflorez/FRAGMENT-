@@ -236,8 +236,9 @@ def psd_classified_per_interval_ustar(psd_dataframe_lower_200_300,psd_dataframe_
             psd_dataframe_lower_200_300_u_star[i]= pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)
             psd_dataframe_lower_mass_200_300_u_star[i] = pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)
         else:
-            psd_dataframe_lower_200_300_u_star[i]=psd_dataframe_lower_200_300.loc[indexes_timestamps[i][0]]
-            psd_dataframe_lower_mass_200_300_u_star[i]=psd_dataframe_lower_mass_200_300.loc[indexes_timestamps[i][0]]
+            common_timestamps=indexes_timestamps[i][0][indexes_timestamps[i][0].isin(psd_dataframe_lower_200_300.index)]
+            psd_dataframe_lower_200_300_u_star[i]=psd_dataframe_lower_200_300.loc[common_timestamps]
+            psd_dataframe_lower_mass_200_300_u_star[i]=psd_dataframe_lower_mass_200_300.loc[common_timestamps]
 
     return psd_dataframe_lower_200_300_u_star,psd_dataframe_lower_mass_200_300_u_star
 
