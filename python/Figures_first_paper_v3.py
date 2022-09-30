@@ -39,6 +39,7 @@ import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from matplotlib.lines import Line2D
 from lamda_for_uncertainty import lamda_and_random_dev_calc
+from matplotlib.ticker import FormatStrFormatter
 
 ########################################################################################
 ########################################################################################
@@ -48,11 +49,11 @@ from lamda_for_uncertainty import lamda_and_random_dev_calc
 #fig02: Time series meteo+dust concent. fidas. Original bin resolution.
 fig02=False
 #fig03: Time series dynamical parameters+fluxes+F/Q. F in integrated resolution of bins.
-fig03=True
+fig03=False
 #fig04: u* vs z0 taking into account wind direction
 fig04=False
 #fig05: F vs u*, Q vs u*, F/Q vs u*, F/Q vs Q taking into account wind direction. Integrated resolution of bins
-fig05=False #Also include the appendix figs for wind sectors 45-90 and 225-270º.
+fig05=True #Also include the appendix figs for wind sectors 45-90 and 225-270º.
 #fig06 and fig07: PSD of lower fidas
 fig06=False #in number. Original resolution of bins. #Also include the appendix figs for upper fidas
 fig07=False #in mass. Integrated resolution of bins. #Also include the appendix figs for upper fidas
@@ -1391,7 +1392,7 @@ def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corr
         z0_law.z0_law.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0]] = np.nan
         u_star_law.u_star_law.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0]] = np.nan
 
-        #We filter values of u*<0.1
+        #We filter values of u*<0.15
         z0_law.z0_law[u_star_law.u_star_law<0.15] = np.nan
         u_star_law.u_star_law[u_star_law.u_star_law < 0.15] = np.nan
 
@@ -1758,6 +1759,8 @@ def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corr
         ax1.set_ylim(2*10 ** (0), 2 * 10 ** 4)
         # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
         ax1.set_xlim(0.1, 0.7)
+        ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
         ax1.set_axisbelow(True)
         ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
         ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
@@ -1833,6 +1836,8 @@ def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corr
         ax2.set_ylim(1 * 10 ** (-1), 10 ** 3)
         # ax2.set_ylim(1 * 10 ** (-5), 10 ** 0)
         ax2.set_xlim(0.1, 0.7)
+        ax2.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax2.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
         ax2.set_axisbelow(True)
         ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
         ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
@@ -1901,6 +1906,8 @@ def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corr
         ax3.set_yscale('log')
         ax3.set_ylim(10 ** (-6), 5*10 ** (-3))
         ax3.set_xlim(0.1, 0.7)
+        ax3.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax3.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
         ax3.set_ylabel('F/Q (m⁻¹)', fontsize=17)
         ax3.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
         ax3.set_axisbelow(True)
@@ -1946,7 +1953,7 @@ def paper1_whole_code(nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bin,corr
         print('F/Q vs Q for u*>0.1m/s')
         print(fit)
         x_1 = sm.add_constant(np.log(Q_avg15min4*1000))
-        res1 = sm.OLS(endog=np.log(sandblasting_eff4*1000), exog=x_1).fit()
+        res1 = sm.OLS(endog=np.log(sandblasting_eff4), exog=x_1).fit()
         print(res1.summary())
         x = np.linspace(Q_avg15min4.min()*1000, Q_avg15min4.max()*1000, 1000000)
         ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#7EC0EE', s=0.6, alpha=0.6, zorder=0)

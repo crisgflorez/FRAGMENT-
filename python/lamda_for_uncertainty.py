@@ -18,16 +18,20 @@ from plots_PSD import plot_total_nb_15min1h2h, plot_PSD_together_upper_lower
 from calculations_PSD import PSD_in_mass, PSD_mean
 import copy
 
-def lamda_and_random_dev_calc(limit_lambda):
+def lamda_and_random_dev_calc(local,limit_lambda,aggreg_int):
     #If limit_lamda==True we limit lambda to the maximum value obtained for the bins with R^2>0.95
+    if local==True:
+        common_path = '/home/cgonzal6/Documents'
+    else:
+        common_path = '/esarchive/scratch/cgonzal6'
 
     ##Fidas1 15min calibration day
-    path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_101500_filtered.nc'
+    path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_fidas1_15avg_20191001_101500_filtered.nc'
     psd_fidas1_avg15, diameters = open_psd_level2_netcdf(path)
     psd_fidas1_avg15 = psd_fidas1_avg15.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
     ##Fidas2 15min avg calibration day
-    path = '/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_15avg_20191001_101500_filtered.nc'
+    path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_fidas2_15avg_20191001_101500_filtered.nc'
     psd_fidas2_avg15, diameters = open_psd_level2_netcdf(path)
     psd_fidas2_avg15 = psd_fidas2_avg15.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
@@ -38,6 +42,15 @@ def lamda_and_random_dev_calc(limit_lambda):
     psd_fidas2_avg15 = psd_fidas2_avg15.iloc[:, 10:73]
     psd_fidas2_avg15 = psd_fidas2_avg15.T.reset_index(drop=True).T
     diameters = diameters[10:73].reset_index(drop=True)
+
+    #We transform psd from number to mass in micrograms/m³
+    psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1,min_count=1)
+    psd_fidas1_avg15_mass = PSD_in_mass(psd_fidas1_avg15, diameters,'log_mean')
+    psd_fidas1_avg15=psd_fidas1_avg15*pow(10, 6)#we transform Particles/cm³ to Particles/m³
+
+    psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1,min_count=1)
+    psd_fidas2_avg15_mass = PSD_in_mass(psd_fidas2_avg15, diameters,'log_mean')
+    psd_fidas2_avg15=psd_fidas2_avg15*pow(10, 6)#we transform Particles/cm³ to Particles/m³
 
 
     ###We aggregate by two or three the intervals once the PSD has been transformed to mass
@@ -66,15 +79,26 @@ def lamda_and_random_dev_calc(limit_lambda):
         diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
         return psd_fidas1_avg15_aggregate, psd_fidas2_avg15_aggregate, diameters
 
-    psd_fidas1_avg15, psd_fidas2_avg15, diameters=aggregation_intervals(psd_fidas1_avg15, psd_fidas2_avg15,
-                              diameters, nb_group_int=4, last_col=False)
-    # We transform psd from number to mass in micrograms/m³
+    if aggreg_int==True:
+        psd_fidas1_avg15, psd_fidas2_avg15, diameters_int=aggregation_intervals(psd_fidas1_avg15, psd_fidas2_avg15,
+                                  diameters, nb_group_int=4, last_col=True)
+
+        psd_fidas1_avg15_mass, psd_fidas2_avg15_mass, diameters_int=aggregation_intervals(psd_fidas1_avg15_mass, psd_fidas2_avg15_mass,
+                                  diameters, nb_group_int=4, last_col=True)
+
+    if not 'diameters_int' in globals():
+        diameters_int=diameters
+
+    #We calculate Cn and Cn_mass
     psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1, min_count=1)
-    psd_fidas1_avg15 = psd_fidas1_avg15 * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+    psd_fidas1_avg15_mass['Cn_mass'] = psd_fidas1_avg15_mass.iloc[:, 0:(psd_fidas1_avg15_mass.shape[1])].sum(axis=1, min_count=1)
 
     psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1, min_count=1)
-    psd_fidas2_avg15 = psd_fidas2_avg15 * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+    psd_fidas2_avg15_mass['Cn_mass'] = psd_fidas2_avg15_mass.iloc[:, 0:(psd_fidas2_avg15_mass.shape[1])].sum(axis=1, min_count=1)
 
+    #Alternative option. We transform to mass once we have the integrated size distr. in number
+    #psd_fidas1_avg15_mass2 = PSD_in_mass(psd_fidas1_avg15/pow(10, 6), diameters_int,'log_mean')
+    #psd_fidas2_avg15_mass2 = PSD_in_mass(psd_fidas2_avg15/pow(10, 6), diameters_int, 'log_mean')
 
     def lambda_corr_calc(psd_fidas1_avg15,psd_fidas2_avg15,diameters,plots):
         #if plots==True we display the plots
@@ -122,7 +146,33 @@ def lamda_and_random_dev_calc(limit_lambda):
         correlations_new = [np.nan if x == 0 else x for x in correlations]  # we change 0 by nans
 
         return lambdas_new, correlations_new
-    lambdas_new, correlations_new=lambda_corr_calc(psd_fidas1_avg15,psd_fidas2_avg15,diameters,plots=False)
+
+    lambdas_new_nb, correlations_nb=lambda_corr_calc(psd_fidas1_avg15,psd_fidas2_avg15,diameters_int,plots=False)
+    lambdas_new_mass, correlations_mass=lambda_corr_calc(psd_fidas1_avg15_mass,psd_fidas2_avg15_mass,diameters_int,plots=False)
+
+    #lambdas in mass calculated directly from the integrated size distr. in number
+    #lambdas_new_mass2, correlations_new2=lambda_corr_calc(psd_fidas1_avg15_mass2,psd_fidas2_avg15_mass2,diameters_int,plots=False)
+
+    #plt.figure()
+    #plt.xticks(fontsize=22)
+    #plt.yticks(fontsize=22)
+    #plt.plot(diameters_int.diam_mean, lambdas_new_mass,
+    #         label='lambda=F2_lower_mass/F1_upper_mass. Transf. orig. size dist. to mass and then integrat.',color='red',linewidth=2)
+    #plt.plot(diameters_int.diam_mean, lambdas_new_mass2,
+    #         label='lambda=F2_lower_mass/F1_upper_mass. Transf. integ. nb size dist. directly to mass',color='cyan',linewidth=2)
+    #plt.plot(diameters_int.diam_mean, lambdas_new_nb, label='lambda=F2_lower_nb/F1_upper_nb',color='darkgreen',linewidth=2)
+    #plt.legend(fontsize=22)
+    #plt.grid()
+    #plt.ylabel('Lambda',fontsize=24)
+    #plt.xlabel('Mean diameter',fontsize=24)
+
+    plt.figure()
+    plt.xticks(fontsize=18)
+    plt.yticks(fontsize=18)
+    plt.plot(diameters.diam_mean[3:], correlations_nb[3:], '.-', color='black', )
+    plt.grid()
+    plt.ylabel('Pearson coefficient (r)', fontsize=18)
+    plt.xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=18)
 
 
     ###Step 2
@@ -131,24 +181,42 @@ def lamda_and_random_dev_calc(limit_lambda):
     #1) limiting lambda to the maximum value obtained for the bins with R^2>0.95
     #2) not limiting
 
-    def std_random_dev(psd_fidas1_avg15,lambdas_ne,diameters,limit_lambda):
+    def std_random_dev(psd_fidas1_avg15,lambdas_ne,diameters,limit_lambda,nb_or_mass):
+        # nb_or_mass='nb' #lambda refers to number
+        # nb_or_mass='mass' #lambda refers to mass
         lambdas_new=copy.deepcopy(lambdas_ne)
         if limit_lambda==True:
             #Only the last two bins show R²<0.95
             #Excluding the last two bins the highest value of abs(lambda-1)=0.07094051
             #therefore if we want to limit lambda to the maximum value obtained for the bins with R^2>0.95
-            #We will consider a lambda of 1.07094051 for last two bins
-            lambdas_new[-2]=1.07094051
-            lambdas_new[-1] =1.07094051
+            #We will consider a lambda of 1.07094051 for last two bins in terms of number
+            # We will consider a lambda of 1.06704363 for last two bins in terms of mass
+            if nb_or_mass=='nb':
+                lambdas_new[-2]=1.07094051
+                lambdas_new[-1] =1.07094051
+            else:
+                lambdas_new[-2]=1.06704363
+                lambdas_new[-1] =1.06704363
+
+        #plt.figure()
+        #plt.xticks(fontsize=26)
+        #plt.yticks(fontsize=26)
+        #plt.plot(diameters.diam_mean, lambdas_new, '.-',
+        #         label='lamda=Fidas2/Fidas1 15min avg 1/10/2019 10UTC- 2/10/2019 8UTC')
+        # plt.plot(diameters.diam_mean,lambdas,'.-',label='lamda=Fidas1/Fidas2 15min avg 1/10/2019 10UTC- 2/10/2019 8UTC')
+        #plt.legend()
+        #plt.ylabel('Lamda',fontsize=26)
+        #plt.xlabel('Mean_diameter',fontsize=26)
+        #plt.grid()
 
         plt.figure()
-        plt.plot(diameters.diam_mean, lambdas_new, '.-',
-                 label='lamda=Fidas2/Fidas1 15min avg 1/10/2019 10UTC- 2/10/2019 8UTC')
-        # plt.plot(diameters.diam_mean,lambdas,'.-',label='lamda=Fidas1/Fidas2 15min avg 1/10/2019 10UTC- 2/10/2019 8UTC')
-        plt.legend()
-        plt.ylabel('Lamda',fontsize=15)
-        plt.xlabel('Mean_diameter',fontsize=15)
+        plt.xticks(fontsize=18)
+        plt.yticks(fontsize=18)
+        plt.plot(diameters.diam_mean[3:], lambdas_new[3:], '.-', color='black', )
         plt.grid()
+        plt.ylabel('λ', fontsize=18)
+        plt.xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=18)
+
 
         psd_fidas1_avg15_corrected=psd_fidas1_avg15.iloc[:,:-1]*lambdas_new
         #psd_fidas1_avg15_mass_corrected=psd_fidas1_avg15_mass.iloc[:,:-1]*lambdas_new
@@ -161,16 +229,19 @@ def lamda_and_random_dev_calc(limit_lambda):
         lambda_recalculated_std=lambda_recalculated_timestep_minus1.std(axis=0)
 
         plt.figure()
+        plt.xticks(fontsize=24)
+        plt.yticks(fontsize=24)
         plt.plot(diameters.diam_mean, lambda_recalculated_std, '.-',
                  label='Std random dev for each bin')
         # plt.plot(diameters.diam_mean,lambdas,'.-',label='lamda=Fidas1/Fidas2 15min avg 1/10/2019 10UTC- 2/10/2019 8UTC')
         plt.legend()
-        plt.ylabel('Std random dev for each bin',fontsize=15)
-        plt.xlabel('Mean_diameter',fontsize=15)
+        plt.ylabel('Std random dev for each bin',fontsize=24)
+        plt.xlabel('Mean_diameter',fontsize=24)
         plt.grid()
         return lambda_recalculated_std,lambdas_new
 
-    lambda_recalculated_std,lambdas_new=std_random_dev(psd_fidas1_avg15, lambdas_new, diameters, limit_lambda)
+    lambda_recalculated_std,lambdas_new_nb=std_random_dev(psd_fidas1_avg15, lambdas_new_nb, diameters_int, limit_lambda,nb_or_mass='nb')
+    lambda_recalculated_std_mass,lambdas_new_mass=std_random_dev(psd_fidas1_avg15, lambdas_new_mass, diameters_int, limit_lambda,nb_or_mass='mass')
 
-    return lambdas_new,lambda_recalculated_std
+    return lambdas_new_nb,lambdas_new_mass,lambda_recalculated_std,lambda_recalculated_std_mass
 
