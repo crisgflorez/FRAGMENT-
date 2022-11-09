@@ -299,17 +299,26 @@ def open_datalogger_netcdf(path, Freq, dat_nb):
     date_time = pd.date_range(time_start, periods= time.shape[0], tz='UTC', freq=Freq)
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
+    if 'altitude' in f.variables:
+        altitude = ma.getdata(f.variables['altitude'][:])
+        var_i=5
+    else:
+        var_i=4
 
     #We construct a dataframe with datetime and main variables of the netcdf file
     dataframe=pd.DataFrame()
     dataframe['date_time']=date_time
 
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+    for idx, ncvar_name in enumerate(list(f.variables)[var_i:]):
         ncvar = f.variables[ncvar_name][:]
         # Removing the mask
         ncvar = ma.getdata(ncvar)
         dataframe[ncvar_name]=ncvar
+        for attrname in f.variables[ncvar_name].ncattrs():
+            if attrname == 'height_above_ground_level':
+                height = (f.variables[ncvar_name]).getncattr('height_above_ground_level')
+                if len(height) > 1:
+                    dataframe['height_'+ncvar_name] = height
 
     dataframe = dataframe.set_index('date_time', inplace=False)  # setting column 'date' as index column
     #Close the netcdf file

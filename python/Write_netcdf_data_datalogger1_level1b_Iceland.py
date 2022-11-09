@@ -27,7 +27,7 @@ class datalogger1_level1b(object):
         """ Initialize variables """
 
         #Directory where we want to save the netcdf files
-        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev1a/'
+        self.out_dir = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev1b/'
 
         #File that contains the latitude, longitude and latitude of each instrument
         self.st_file = '/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_usb/instrument_location_main_site_iceland.xlsx'
@@ -106,6 +106,18 @@ class datalogger1_level1b(object):
 
         self.smch2 = None
 
+        self.height_rad = None
+        self.height_tripod = None
+        self.height_wspd004 = None
+        self.height_wspd008 = None
+        self.height_wspd02 = None
+        self.height_wspd05 = None
+        self.height_wspd10 = None
+        self.height_t01 = None
+        self.height_t02 = None
+        self.height_t04 = None
+        self.height_t08 = None
+
 
         self.time = None
         self.station_name = 'Paradise'
@@ -157,7 +169,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': '%',
-                    'height_above_ground level': '0.5 m',
+                    'height_above_ground_level': '0.5 m',
                     'instrument': 'HC2S3 Temperature and Relative Humidity Probe (Campbell Scientific)',
                     'long_name': "Relative humidity",
                 },
@@ -169,7 +181,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming shortwave radiation",
                 },
@@ -181,7 +193,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing shortwave radiation",
                 },
@@ -193,7 +205,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'K',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -205,7 +217,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming longwave radiation",
                 },
@@ -217,7 +229,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing longwave radiation",
                 },
@@ -229,7 +241,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mm',
-                    'height_above_ground level': '1 m',
+                    'height_above_ground_level': '1 m',
                     'instrument': '52203 Tipping Bucket Raingauge (Campbell Scientific)',
                     'long_name': "Precipitation",
                 },
@@ -241,7 +253,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mbar',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CS106 Barometric Pressure Sensor (Campbell Scientific)',
                     'long_name': "Barometric pressure",
                 },
@@ -253,7 +265,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '0.4 m',
+                    'height_above_ground_level': self.height_wspd004,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -266,7 +278,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '0.8 m',
+                    'height_above_ground_level': self.height_wspd008,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -279,7 +291,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_wspd02,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -292,7 +304,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '5 m',
+                    'height_above_ground_level': self.height_wspd05,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -305,7 +317,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '10 m',
+                    'height_above_ground_level': self.height_wspd10,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -318,7 +330,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '0.4 m',
+                    'height_above_ground_level': self.height_wspd004,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -331,7 +343,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '0.8 m',
+                    'height_above_ground_level': self.height_wspd008,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -344,7 +356,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_wspd02,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -357,7 +369,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '5 m',
+                    'height_above_ground_level': self.height_wspd05,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -370,7 +382,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '10 m',
+                    'height_above_ground_level': self.height_wspd10,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -383,7 +395,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '1 m',
+                    'height_above_ground_level': self.height_t01,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -395,7 +407,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_t02,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -407,7 +419,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '4 m',
+                    'height_above_ground_level': self.height_t04,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -419,7 +431,7 @@ class datalogger1_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '8 m',
+                    'height_above_ground_level': self.height_t08,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -604,7 +616,7 @@ class datalogger1_level1b(object):
 
 
         if (ncvar == 'wspd004'): #this is to save all the wspd of different levels in the same file
-            windsp_vars = list(nc_vars.keys())[13:18]
+            windsp_vars = list(nc_vars.keys())[9:14]
             for var_ws in windsp_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_ws, nc_vars[var_ws]['dtype'], nc_vars[var_ws]['dims'],
@@ -618,7 +630,7 @@ class datalogger1_level1b(object):
             fout.close()
 
         elif (ncvar == 'sdir004'): #this is to save all the sdir of different levels in the same file
-            winddir_vars = list(nc_vars.keys())[18:23]
+            winddir_vars = list(nc_vars.keys())[14:19]
             for var_wd in winddir_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_wd, nc_vars[var_wd]['dtype'], nc_vars[var_wd]['dims'],
@@ -632,7 +644,7 @@ class datalogger1_level1b(object):
             fout.close()
 
         elif (ncvar == 't01'): #this is to save all the temperature and tachometer of different levels in the same file
-            temp_vars = list(nc_vars.keys())[23:31]
+            temp_vars = list(nc_vars.keys())[19:23]
             for var_t in temp_vars:
                 # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
                 var = fout.createVariable(var_t, nc_vars[var_t]['dtype'], nc_vars[var_t]['dims'],
@@ -642,46 +654,6 @@ class datalogger1_level1b(object):
                 tmp = nc_vars[var_t]['val']
                 print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
                       (var_t, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-
-        elif (ncvar == 'smcv'): #this is to save all the data of the reflectometers in the same netcdf file
-            refl_vars = list(nc_vars.keys())[31:33]
-            for var_ref in refl_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_ref, nc_vars[var_ref]['dtype'], nc_vars[var_ref]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_ref]['attrs'])
-                tmp = nc_vars[var_ref]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_ref, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-        elif (ncvar == 'smch1'): #this is to save all the data of the reflectometers in the same netcdf file
-            reflh1_vars = list(nc_vars.keys())[33:35]
-            for var_refh1 in reflh1_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_refh1, nc_vars[var_refh1]['dtype'], nc_vars[var_refh1]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_refh1]['attrs'])
-                tmp = nc_vars[var_refh1]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_refh1, var.shape, tmp[~tmp.mask].shape, tmp.shape))
-                var[:] = tmp  # nc_vars[ncvar]['val']
-            fout.close()
-        elif (ncvar == 'smch2'): #this is to save all the data of the reflectometers in the same netcdf file
-            reflh2_vars = list(nc_vars.keys())[35:37]
-            for var_refh2 in reflh2_vars:
-                # Now we record the desirable variable in the netcdf example: RH, AirTC and we transform the nans in the fillval value
-                var = fout.createVariable(var_refh2, nc_vars[var_refh2]['dtype'], nc_vars[var_refh2]['dims'],
-                                          zlib=True, fill_value=self.fillval)
-                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
-                var.setncatts(nc_vars[var_refh2]['attrs'])
-                tmp = nc_vars[var_refh2]['val']
-                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
-                      (var_refh2, var.shape, tmp[~tmp.mask].shape, tmp.shape))
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
 
@@ -972,41 +944,55 @@ class datalogger1_level1b(object):
                                             np.nan, datalogger1['WindDir_5'])
 
         # The zeros between these periods of time are not real. So I have replaced them by NaN
-        datalogger1.loc['2019-09-04 13:29:49':'2019-09-04 13:29:51',
-        ['WS_ms_1', 'WindDir_1', 'WS_ms_2', 'WindDir_2', 'WS_ms_3', 'WindDir_3', 'WS_ms_4', 'WindDir_4', 'WS_ms_5',
-         'WindDir_5']] = np.nan
-        datalogger1.loc['2019-09-04 13:41:49':'2019-09-04 13:41:51',
-        ['WS_ms_1', 'WindDir_1', 'WS_ms_2', 'WindDir_2', 'WS_ms_3', 'WindDir_3', 'WS_ms_4', 'WindDir_4', 'WS_ms_5',
-         'WindDir_5']] = np.nan
-        datalogger1.loc['2019-09-05 09:36:06':'2019-09-05 09:36:08',
-        ['WS_ms_1', 'WindDir_1', 'WS_ms_2', 'WindDir_2', 'WS_ms_3', 'WindDir_3', 'WS_ms_4', 'WindDir_4', 'WS_ms_5',
-         'WindDir_5']] = np.nan
-        datalogger1.loc['2019-09-05 09:38:02':'2019-09-05 09:38:04',
+        # from 18:15:36 to 18:16:00h datalogger1 was not working and wind sensors needed 10 seconds (from 18:16:01 to 2021-08-11 18:16:10) to restart
+        datalogger1.loc['2021-08-11 18:16:01':'2021-08-11 18:16:10',
         ['WS_ms_1', 'WindDir_1', 'WS_ms_2', 'WindDir_2', 'WS_ms_3', 'WindDir_3', 'WS_ms_4', 'WindDir_4', 'WS_ms_5',
          'WindDir_5']] = np.nan
 
-        # Coordinates of meteorological tower in Morocco Latitude: 29,82511ºN Longitude: 5.87356ºW . Model: WMM(2014-2019) Date: 1/09/2019
-        ### Declination correction using WMM(2014-2019) = 1.12° W  ± 0.30°  changing by  0.14° E per year
-        ### Declination correction using IGRF (1590-2024) = 1.09° W  changing by  0.14° E per year
+        #In Iceland the 2dsonics were orientated differently than in Morocco.
+        # there is a green mark in the 2dsonics, we pointed it towards the mast in the tower that was orientated towards the magnetic north.
+        #
+        ### if wind direction corrected is < 0 we add 360º
+
+        datalogger1['WindDir_1'] = datalogger1['WindDir_1'] - 25
+        datalogger1['WindDir_1'] = np.where((datalogger1['WindDir_1'] < 0), (datalogger1['WindDir_1'] + 360),
+                                            datalogger1['WindDir_1'])
+        datalogger1['WindDir_2'] = datalogger1['WindDir_2'] - 25
+        datalogger1['WindDir_2'] = np.where((datalogger1['WindDir_2'] < 0), (datalogger1['WindDir_2'] + 360),
+                                            datalogger1['WindDir_2'])
+        datalogger1['WindDir_3'] = datalogger1['WindDir_3'] - 25
+        datalogger1['WindDir_3'] = np.where((datalogger1['WindDir_3'] < 0), (datalogger1['WindDir_3'] + 360),
+                                            datalogger1['WindDir_3'])
+        datalogger1['WindDir_4'] = datalogger1['WindDir_4'] - 22
+        datalogger1['WindDir_4'] = np.where((datalogger1['WindDir_4'] < 0), (datalogger1['WindDir_4'] + 360),
+                                            datalogger1['WindDir_4'])
+        datalogger1['WindDir_5'] = datalogger1['WindDir_5'] - 26
+        datalogger1['WindDir_5'] = np.where((datalogger1['WindDir_5'] < 0), (datalogger1['WindDir_5'] + 360),
+                                            datalogger1['WindDir_5'])
+
+
+        # Coordinates of meteorological tower in Paradise (Iceland) Latitude: 64.915175ºN Longitude: 16.776425ºW . Model: WMM(2014-2019) Date: 11/08/2021
+        ### Declination correction using WMM(2019-2024) = 10.09° W  ± 0.51°  changing by  0.30° E per year
+        ### Declination correction using IGRF (1590-2024) = 10.10° W  changing by  0.31° E per year
         ### Declination ºE is considered as positive, means that the magnetic north is on the right of the true north. True north= 360º - declination
         ### Declination ºW is considered as negative, means that the magnetic north is on the left of the true north. True north= 0º + declination
         ### We want to have our wind direction data referred to true north. So, true north must be 0ºN. We apply the declination correction using IGFR (1590-2024),
-        ### Our 1.09º is 0º in the true north system, 2.09º is 1.09º in the true north system ... Wind direction corrected = (our wind direction - 1.09º)
+        ### Our 10.10º is 0º in the true north system, 2.09º is 1.09º in the true north system ... Wind direction corrected = (our wind direction - 1.09º)
         ### if wind direction corrected is < 0 we add 360º
 
-        datalogger1['WindDir_1'] = datalogger1['WindDir_1'] - 1.09
+        datalogger1['WindDir_1'] = datalogger1['WindDir_1'] - 10.10
         datalogger1['WindDir_1'] = np.where((datalogger1['WindDir_1'] < 0), (datalogger1['WindDir_1'] + 360),
                                             datalogger1['WindDir_1'])
-        datalogger1['WindDir_2'] = datalogger1['WindDir_2'] - 1.09
+        datalogger1['WindDir_2'] = datalogger1['WindDir_2'] - 10.10
         datalogger1['WindDir_2'] = np.where((datalogger1['WindDir_2'] < 0), (datalogger1['WindDir_2'] + 360),
                                             datalogger1['WindDir_2'])
-        datalogger1['WindDir_3'] = datalogger1['WindDir_3'] - 1.09
+        datalogger1['WindDir_3'] = datalogger1['WindDir_3'] - 10.10
         datalogger1['WindDir_3'] = np.where((datalogger1['WindDir_3'] < 0), (datalogger1['WindDir_3'] + 360),
                                             datalogger1['WindDir_3'])
-        datalogger1['WindDir_4'] = datalogger1['WindDir_4'] - 1.09
+        datalogger1['WindDir_4'] = datalogger1['WindDir_4'] - 10.10
         datalogger1['WindDir_4'] = np.where((datalogger1['WindDir_4'] < 0), (datalogger1['WindDir_4'] + 360),
                                             datalogger1['WindDir_4'])
-        datalogger1['WindDir_5'] = datalogger1['WindDir_5'] - 1.09
+        datalogger1['WindDir_5'] = datalogger1['WindDir_5'] - 10.10
         datalogger1['WindDir_5'] = np.where((datalogger1['WindDir_5'] < 0), (datalogger1['WindDir_5'] + 360),
                                             datalogger1['WindDir_5'])
 
@@ -1014,8 +1000,7 @@ class datalogger1_level1b(object):
         ## No corrections needed for temperature sensors
 
         #Filter during raingauge testing
-        datalogger1.loc['2019-09-23 17:56:32',['Rain_mm_Tot']] = np.nan
-        datalogger1.loc['2019-09-23 17:56:48',['Rain_mm_Tot']] = np.nan
+        datalogger1.loc['2021-08-22 18:13:44':'2021-08-22 18:15:59',['Rain_mm_Tot']] = np.nan
 
         return datalogger1
 
@@ -1024,6 +1009,7 @@ class datalogger1_level1b(object):
 
         dataframe = self.load_Tabla_1_sec()
         dataframe=dataframe.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
+        dataframe=self.filters_level1b(dataframe)
 
         time_vector=[(dataframe.index[idx+1]-dataframe.index[0]).total_seconds() for idx in range(len(dataframe.index)-1)]
         time_vector.insert(0,0)
@@ -1040,10 +1026,7 @@ class datalogger1_level1b(object):
         radout = dataframe[self.radout_var].to_numpy()
         prec = dataframe[self.prec_var].to_numpy()
         p015 = dataframe[self.p015_var].to_numpy()
-        battan = dataframe[self.battan_var].to_numpy()
-        tan = dataframe[self.tan_var].to_numpy()
-        battlog = dataframe[self.battlog_var].to_numpy()
-        tlog = dataframe[self.tlog_var].to_numpy()
+
         wspd004 = dataframe[self.wspd004_var].to_numpy()
         wspd008 = dataframe[self.wspd008_var].to_numpy()
         wspd02 = dataframe[self.wspd02_var].to_numpy()
@@ -1055,19 +1038,103 @@ class datalogger1_level1b(object):
         sdir05 = dataframe[self.sdir05_var].to_numpy()
         sdir10 = dataframe[self.sdir10_var].to_numpy()
         t01 = dataframe[self.t01_var].to_numpy()
-        tch01 = dataframe[self.tch01_var].to_numpy()
+
         t02 = dataframe[self.t02_var].to_numpy()
-        tch02 = dataframe[self.tch02_var].to_numpy()
+
         t04 = dataframe[self.t04_var].to_numpy()
-        tch04 = dataframe[self.tch04_var].to_numpy()
+
         t08 = dataframe[self.t08_var].to_numpy()
-        tch08 = dataframe[self.tch08_var].to_numpy()
+
         smcv = dataframe[self.smcv_var].to_numpy()
-        perv = dataframe[self.perv_var].to_numpy()
+
         smch1 = dataframe[self.smch1_var].to_numpy()
-        perh1 = dataframe[self.perh1_var].to_numpy()
+
         smch2 = dataframe[self.smch2_var].to_numpy()
-        perh2 = dataframe[self.perh2_var].to_numpy()
+
+
+        #The flooding started during the morning of 24th Aug
+        #At 16:42:57h there was each time more water and we decided to move the two 2dsonics closer to the ground
+        #We consider a change in the height in all the instruments from this point due to the layer of water and then layer of sediments
+
+        height_rad=(pd.Series([1.57])).repeat(len(dataframe))
+        height_rad.index = dataframe.index
+        height_rad.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.35
+        height_rad[np.isnan(dataframe.SR01Up)]=np.nan
+        height_rad=height_rad.to_numpy()
+
+        height_tripod=(pd.Series([1.5])).repeat(len(dataframe))
+        height_tripod.index = dataframe.index
+        height_tripod.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.28
+        height_tripod[np.isnan(dataframe.BP_mbar)]=np.nan
+        height_tripod=height_tripod.to_numpy()
+
+        height_wspd004=(pd.Series([0.4])).repeat(len(dataframe))
+        height_wspd004.index = dataframe.index
+        height_wspd004.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd004.loc['2021-08-27 12:48:01':'2021-09-04 10:58:28']=0.65 #Sylvain relocated the two 2dsonics closer to the ground
+        height_wspd004[np.isnan(dataframe.WS_ms_1)]=np.nan
+        height_wspd004=height_wspd004.to_numpy()
+
+        height_wspd008=(pd.Series([0.8])).repeat(len(dataframe))
+        height_wspd008.index = dataframe.index
+        height_wspd008.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd008.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']= 1.1 #Sylvain relocated the two 2dsonics closer to the ground
+        height_wspd008[np.isnan(dataframe.WS_ms_2)]=np.nan
+        height_wspd008=height_wspd008.to_numpy()
+
+        height_wspd02=(pd.Series([2])).repeat(len(dataframe))
+        height_wspd02.index = dataframe.index
+        height_wspd02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd02[np.isnan(dataframe.WS_ms_2)]=np.nan
+        height_wspd02=height_wspd02.to_numpy()
+
+        height_wspd05=(pd.Series([5])).repeat(len(dataframe))
+        height_wspd05.index = dataframe.index
+        height_wspd05.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=4.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd05[np.isnan(dataframe.WS_ms_3)]=np.nan
+        height_wspd05=height_wspd05.to_numpy()
+
+        height_wspd10=(pd.Series([9.9])).repeat(len(dataframe))
+        height_wspd10.index = dataframe.index
+        height_wspd10.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=9.68 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd10[np.isnan(dataframe.WS_ms_3)]=np.nan
+        height_wspd10=height_wspd10.to_numpy()
+
+        height_t01 = (pd.Series([1])).repeat(len(dataframe))
+        height_t01.index = dataframe.index
+        height_t01.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 0.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t01[np.isnan(dataframe.RTD_C_1)] = np.nan
+        height_t01=height_t01.to_numpy()
+
+        height_t02 = (pd.Series([2])).repeat(len(dataframe))
+        height_t02.index = dataframe.index
+        height_t02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 1.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t02[np.isnan(dataframe.RTD_C_2)] = np.nan
+        height_t02 = height_t02.to_numpy()
+
+        height_t04 = (pd.Series([4])).repeat(len(dataframe))
+        height_t04.index = dataframe.index
+        height_t04.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 3.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t04[np.isnan(dataframe.RTD_C_3)] = np.nan
+        height_t04 = height_t04.to_numpy()
+
+        height_t08 = (pd.Series([8])).repeat(len(dataframe))
+        height_t08.index = dataframe.index
+        height_t08.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 7.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t08[np.isnan(dataframe.RTD_C_4)] = np.nan
+        height_t08 = height_t08.to_numpy()
+
+        self.height_rad =np.ma.masked_where(np.isnan(height_rad), height_rad)
+        self.height_tripod = np.ma.masked_where(np.isnan(height_tripod), height_tripod)
+        self.height_wspd004 = np.ma.masked_where(np.isnan(height_wspd004), height_wspd004)
+        self.height_wspd008 = np.ma.masked_where(np.isnan(height_wspd008), height_wspd008)
+        self.height_wspd02 = np.ma.masked_where(np.isnan(height_wspd02), height_wspd02)
+        self.height_wspd05 = np.ma.masked_where(np.isnan(height_wspd05), height_wspd05)
+        self.height_wspd10 = np.ma.masked_where(np.isnan(height_wspd10), height_wspd10)
+        self.height_t01 = np.ma.masked_where(np.isnan(height_t01), height_t01)
+        self.height_t02 = np.ma.masked_where(np.isnan(height_t02), height_t02)
+        self.height_t04 = np.ma.masked_where(np.isnan(height_t04), height_t04)
+        self.height_t08 = np.ma.masked_where(np.isnan(height_t08), height_t08)
 
         print("Setting variables ...")
         #We put a mask to differentiate nan values

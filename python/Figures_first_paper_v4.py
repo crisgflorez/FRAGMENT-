@@ -9,33 +9,27 @@ import matplotlib.dates as md
 import matplotlib.ticker as mticker
 from Open_netcdf_files import open_saltation_netcdf,open_psd_level2_netcdf, open_friction_vel_netcdf, open_datalogger_netcdf, open_any_netcdf
 from collections import OrderedDict
-from calculations_PSD import flux_uncert_wd_u_star_avg,variable_classified_per_interval_ustar,dM_dlogd_kok2011,dN_dlogd_kok2011,flux_u_star_or_zeta_avg,psd_classified_per_interval_ustar,psd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,flux_wd_u_star_or_zeta_avg,psd_per_wind_direction_per_u_star_or_zeta,psd_wd_u_star_or_zeta_avg,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter,variable_classified_per_wd
+from calculations_PSD import flux_uncert_wd_u_star_avg_with_norm,flux_uncert_wd_u_star_avg_norm,flux_uncert_wd_u_star_avg2,flux_total_uncert_wd_u_star_avg,flux_uncert_syst_wd_u_star_avg,flux_uncert_wd_u_star_avg,variable_classified_per_interval_ustar,dM_dlogd_kok2011,dN_dlogd_kok2011,flux_u_star_or_zeta_avg,psd_classified_per_interval_ustar,psd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,flux_wd_u_star_or_zeta_avg,psd_per_wind_direction_per_u_star_or_zeta,psd_wd_u_star_or_zeta_avg,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter,variable_classified_per_wd
 from plots_PSD import plot_PSD_together_upper_lower,plot_PSD_together_dust_fluxes,plot_total_dust_flux_nb_per_bin, plot_total_dust_flux_mass_per_bin, plot_total_dust_flux_nb, plot_total_dust_flux_mass, plot_comparison_total_dust_flux_nb
 from matplotlib.pyplot import cm
 import math
 from plots_PSD import plot_mean_PSD_ustar_int,plot_total_nb_15min1h2h,plot_total_nb_15min
 from matplotlib.ticker import AutoMinorLocator
-import matplotlib.pyplot as plt
-import matplotlib.dates as md
-import matplotlib.ticker as mticker
 from wind_direction_mean_functions import wind_components, wind_direction, mean_sdir
 from plots_PSD import type_plot
 from matplotlib import ticker, cm
 import matplotlib.ticker as mticker
 import matplotlib.ticker as mtick
 from Dust_flux_calculations_final_v3 import calculations_dust_fluxes
-import matplotlib.pyplot as plt
-import matplotlib.dates as md
-import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 import copy
 from scipy.integrate import quad
 import matplotlib as mpl
 from sklearn.linear_model import LinearRegression
 from scipy.stats import pearsonr
-from  matplotlib.colors import LogNorm
-#from windrose_adapted import WindroseAxes, clean
-#from windrose_adapted import WindAxes
+from matplotlib.colors import LogNorm
+from windrose_adapted import WindroseAxes, clean
+from windrose_adapted import WindAxes
 import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from matplotlib.lines import Line2D
@@ -50,14 +44,14 @@ from matplotlib.ticker import FormatStrFormatter
 #fig02: Time series meteo+dust concent. fidas. Original bin resolution.
 fig02=False
 #fig03: Time series dynamical parameters+fluxes+F/Q. F in integrated resolution of bins.
-fig03=True
+fig03=False
 #fig05: u* vs z0 taking into account wind direction
 fig05=False
 #fig04: F vs u*, Q vs u*, F/Q vs u*, F/Q vs Q taking into account wind direction. Integrated resolution of bins
 fig04=False #Also include the appendix figs for wind sectors 45-90 and 225-270º.
 #fig06 and fig07: PSD of lower fidas
 fig06=False #in number. Original resolution of bins. #Also include the appendix figs for upper fidas
-fig07=False #in mass. Integrated resolution of bins. #Also include the appendix figs for upper fidas
+fig07=True #in mass. Integrated resolution of bins. #Also include the appendix figs for upper fidas
 #fig08 and fig09: PSD of diff flux
 fig0809=False #number and mass.  Integrated resolution of bins
 #fig10: Ratio dry deposition/diffusive flux
@@ -76,12 +70,17 @@ fig_windrose=False #Windrose whole campaign in terms of u*
 corrected_val=False #We use or not the intercomparison period of fidas to correct the data
 limit_int=True #we remove part of the intervals in the PSD
 
-method='original_diameters' #can be also 'Yue' or 'Jeronimo' or 'original_diameters
+if fig12==True:
+    method='Jeronimo' #can be also 'Yue' or 'Jeronimo' or 'original_diameters
+else:
+    method='original_diameters' #can be also 'Yue' or 'Jeronimo' or 'original_diameters
+
 #dust_shape can be 'sphere' or shape='ellipsoid'
 dust_shape='ellipsoid'
 ref_ind=3
 local=False #if local=True I work at home, if local=False paths from BSC
 correction_fidasU=True #We correct fidas upper according to lambdas
+sigma_by_mass=True #The uncertainty of the flux varies according the concentration
 
 ##For fig07, 08, 09 and 10 we want to reduce the number of intervals, aggregation by 4 the intervals
 if fig02==True or fig06==True or fig01appendix==True or dry_dep_vel==True:
@@ -112,7 +111,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         path_folder = '/home/cgonzal6/Documents/graphs_paper1/'
         common_path = '/home/cgonzal6/Documents'
     else:
-        path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Figures_paper1/final_figs_20220817/'
+        path_folder = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/graphs/Figures_paper1/final_figs_20221011/'
         common_path = '/esarchive/scratch/cgonzal6'
     #We specify the frequency of the data (for instruments connected to datalogger 1 is always 1S) and the path where we have the netcdf files
     Freq = '1S'
@@ -472,21 +471,17 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         diameters['diam_mean']=np.sqrt(diameters.diam_min*diameters.diam_max)
         return psd_dataframe_upper_aggregate, psd_dataframe_lower_aggregate,F_diffusive_nb_aggregate,deposition_flux_nb_dry_dep_aggregate,diameters
 
-    #this is for calculating the parameter of correction during the intercomparison period
-    lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass= lamda_and_random_dev_calc(local,limit_lambda=False,aggreg_int=False)
-
     # We load diffusive fluxes
     #upper_limit_bin=73 if we want to group later by 3 or 4 contiguous bins or without grouping
     #when we group by 4 last bin contains 3 original bins instead of 4 due to the total amount of bins
     #upper_llimit_bin=72 if we want to group later by 2 contiguous bins
     cte_uncert,Z0S1,VDDP2, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper_inst_F, b_upper_inst_F, c_upper_inst_F, C_r_nb_upper_inst_F, C_r_upper_inst_F, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper_inst_F, surf_deposition_flux_mass_upper_inst_F, dust_flux_nb_inst_F, dust_flux_mass_inst_F, diameters_fluxes = calculations_dust_fluxes(
-        correction_fidasU,lambdas_nb,local,method,dust_shape,ref_ind,method=1, z0_type='instant', model='Freire', lower_limit_PSD_bin=10, upper_limit_PSD_bin=73, limit_int=True,heavy_corr=False,
+        correction_fidasU,local,method,dust_shape,ref_ind,method=1, z0_type='instant', model='Freire', lower_limit_PSD_bin=10, upper_limit_PSD_bin=73, limit_int=True,heavy_corr=False,
         aggreg_int=False, corrected_val=False, friction_vel='law', only_pos_val=False)
-
 
     #This just to be able to extract VDDP1
     cte_uncert,Z0S12, psd_intermediate_nb2, psd_intermediate_mass2, terminal_vel_avg15min2, VDDP1, F_diffusive_nb2, F_diffusive_mass2, F_diffusive_nb_without_heavy_correction2, F_diffusive_mass_without_heavy_correction2, deposition_flux_nb2, deposition_flux_mass2, F_c_nb2, F_c_mass2, deposition_flux_nb_dry_dep, deposition_flux_mass_dry_dep, dust_flux_nb_dd2, dust_flux_mass_dd2, diameters2 = calculations_dust_fluxes(
-        correction_fidasU,lambdas_nb,local,method, dust_shape, ref_ind, method=2, z0_type='', model='', lower_limit_PSD_bin=10, upper_limit_PSD_bin=73,
+        correction_fidasU,local,method, dust_shape, ref_ind, method=2, z0_type='', model='', lower_limit_PSD_bin=10, upper_limit_PSD_bin=73,
         limit_int=True, heavy_corr=False,aggreg_int=False, corrected_val=False, friction_vel='law', only_pos_val=False)
 
     #For the first paper we use F_diffusive without correction for heavy particle
@@ -498,14 +493,60 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     deposition_flux_nb_dry_dep=-deposition_flux_nb_dry_dep
     deposition_flux_mass_dry_dep=-deposition_flux_mass_dry_dep
 
-    if aggreg_int == True:
+
+    #this is to do in original resolution. We correct the systematic error of FidasU with lambdas in original resolution
+    if fig06==True:
+        lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass,a_nb,b_nb,a_mass,b_mass = lamda_and_random_dev_calc(local,
+                                                                                                     limit_lambda=False,
+                                                                                                     aggreg_int=False)
+        psd_dataframe_upper_corrected = psd_dataframe_upper.iloc[:, :-1] * lambdas_nb
+        psd_dataframe_upper_mass_corrected= psd_dataframe_upper_mass.iloc[:, :-1] * lambdas_mass
+        psd_dataframe_upper_corrected['Cn'] = psd_dataframe_upper_corrected.iloc[:, 0:(psd_dataframe_upper_corrected.shape[1])].sum(axis=1,
+                                                                                                      min_count=1)
+        psd_dataframe_upper_mass_corrected['Cn_mass'] = psd_dataframe_upper_mass_corrected.iloc[:,
+                                              0:(psd_dataframe_upper_mass_corrected.shape[1])].sum(axis=1, min_count=1)
+
+        psd_dataframe_upper=psd_dataframe_upper_corrected
+        psd_dataframe_upper_mass=psd_dataframe_upper_mass_corrected
+
+    if aggreg_int == True and fig07==True:
+        #In fig07 we represent FidasU corrected in integrated size bin resolution, calcualted as the original lambdas multiplied by the fidasU concentr. and then integrarting the size bins
+        lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass,a_nb,b_nb,a_mass,b_mass = lamda_and_random_dev_calc(local,
+                                                                                                     limit_lambda=False,
+                                                                                                     aggreg_int=False)
+        psd_dataframe_upper_corrected = psd_dataframe_upper.iloc[:, :-1] * lambdas_nb
+        psd_dataframe_upper_mass_corrected = psd_dataframe_upper_mass.iloc[:, :-1] * lambdas_mass
+        psd_dataframe_upper_corrected['Cn'] = psd_dataframe_upper_corrected.iloc[:,
+                                              0:(psd_dataframe_upper_corrected.shape[1])].sum(axis=1,
+                                                                                              min_count=1)
+        psd_dataframe_upper_mass_corrected['Cn_mass'] = psd_dataframe_upper_mass_corrected.iloc[:,
+                                                        0:(psd_dataframe_upper_mass_corrected.shape[1])].sum(axis=1,
+                                                                                                             min_count=1)
+        psd_dataframe_upper, psd_dataframe_lower,F_diffusive_nb,deposition_flux_nb_dry_dep, diameters_nb = aggregation_intervals(psd_dataframe_upper_corrected,
+                                                                                    psd_dataframe_lower,F_diffusive_nb,deposition_flux_nb_dry_dep, diameters,nb_group_int,last_col=True)
+        psd_dataframe_upper_mass, psd_dataframe_lower_mass,F_diffusive_mass,deposition_flux_mass_dry_dep, diameters = aggregation_intervals(psd_dataframe_upper_mass_corrected,
+                                                                                    psd_dataframe_lower_mass, F_diffusive_mass,deposition_flux_mass_dry_dep,diameters,nb_group_int,last_col=True)
+        # In case we integrate intervals we need to calculate Cn and Cn_mass otherwise it is already calculated
+        psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1, min_count=1)
+        psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(
+            axis=1, min_count=1)
+        psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1, min_count=1)
+        psd_dataframe_lower_mass['Cn_mass'] = psd_dataframe_lower_mass.iloc[:, 0:(psd_dataframe_lower_mass.shape[1])].sum(
+            axis=1, min_count=1)
+        F_diffusive_nb['Cn'] = F_diffusive_nb.iloc[:, 0:(F_diffusive_nb.shape[1])].sum(axis=1, min_count=1)
+        F_diffusive_mass['Cn_mass'] = F_diffusive_mass.iloc[:, 0:(F_diffusive_mass.shape[1])].sum(axis=1, min_count=1)
+        deposition_flux_nb_dry_dep['Cn'] = deposition_flux_nb_dry_dep.iloc[:, 0:(F_diffusive_mass.shape[1])].sum(axis=1,
+                                                                                                                 min_count=1)
+        deposition_flux_mass_dry_dep['Cn_mass'] = deposition_flux_mass_dry_dep.iloc[:, 0:(F_diffusive_mass.shape[1])].sum(
+            axis=1, min_count=1)
+    elif aggreg_int == True:
+        #In fig08 and fig09 the uncertainty is propagated using FidasU corrected in integrated size bin resolution, calcualted as the integrated lambdas multiplied by the integrated fidasU concentr.
+        #For this reason we obtain the psd_dataframe_upper in integrated size bin resolution (without correcting the lambdas)
+        # We will apply the lambdas later when calculating the uncertainty
         psd_dataframe_upper, psd_dataframe_lower,F_diffusive_nb,deposition_flux_nb_dry_dep, diameters_nb = aggregation_intervals(psd_dataframe_upper,
                                                                                     psd_dataframe_lower,F_diffusive_nb,deposition_flux_nb_dry_dep, diameters,nb_group_int,last_col=True)
         psd_dataframe_upper_mass, psd_dataframe_lower_mass,F_diffusive_mass,deposition_flux_mass_dry_dep, diameters = aggregation_intervals(psd_dataframe_upper_mass,
                                                                                     psd_dataframe_lower_mass, F_diffusive_mass,deposition_flux_mass_dry_dep,diameters,nb_group_int,last_col=True)
-
-
-
         #In case we integrate intervals we need to calculate Cn and Cn_mass otherwise it is already calculated
         psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1,min_count=1)
         psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])].sum(axis=1, min_count=1)
@@ -523,23 +564,23 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     elif (lower_limit_PSD_bin == 3) or (lower_limit_PSD_bin == 2):
         t = 1
 
-        psd_dataframe_upper.iloc[:, 0:t] = np.nan
-        psd_dataframe_upper_mass.iloc[:, 0:t] = np.nan
-        psd_dataframe_lower.iloc[:, 0:t] = np.nan
-        psd_dataframe_lower_mass.iloc[:, 0:t] = np.nan
-        F_diffusive_nb.iloc[:, 0:t] = np.nan
-        F_diffusive_mass.iloc[:, 0:t] = np.nan
-        deposition_flux_nb_dry_dep.iloc[:, 0:t] = np.nan
-        deposition_flux_mass_dry_dep.iloc[:, 0:t] = np.nan
+    psd_dataframe_upper.iloc[:, 0:t] = np.nan
+    psd_dataframe_upper_mass.iloc[:, 0:t] = np.nan
+    psd_dataframe_lower.iloc[:, 0:t] = np.nan
+    psd_dataframe_lower_mass.iloc[:, 0:t] = np.nan
+    F_diffusive_nb.iloc[:, 0:t] = np.nan
+    F_diffusive_mass.iloc[:, 0:t] = np.nan
+    deposition_flux_nb_dry_dep.iloc[:, 0:t] = np.nan
+    deposition_flux_mass_dry_dep.iloc[:, 0:t] = np.nan
 
-        #We need to recalculate Cn and Cn_mass because we have deleted the values of bins below 0.26 microns
-        #In case we integrate intervals we need to calculate Cn and Cn_mass otherwise it is already calculated
-        psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])-1].sum(axis=1,min_count=1)
-        psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])-1].sum(axis=1, min_count=1)
-        psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])-1].sum(axis=1,min_count=1)
-        psd_dataframe_lower_mass['Cn_mass'] = psd_dataframe_lower_mass.iloc[:, 0:(psd_dataframe_lower_mass.shape[1])-1].sum(axis=1,min_count=1)
-        F_diffusive_nb['Cn'] = F_diffusive_nb.iloc[:, 0:(F_diffusive_nb.shape[1])-1].sum(axis=1,min_count=1)
-        F_diffusive_mass['Cn_mass'] = F_diffusive_mass.iloc[:, 0:(F_diffusive_mass.shape[1])-1].sum(axis=1,min_count=1)
+    #We need to recalculate Cn and Cn_mass because we have deleted the values of bins below 0.26 microns
+    #In case we integrate intervals we need to calculate Cn and Cn_mass otherwise it is already calculated
+    psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])-1].sum(axis=1,min_count=1)
+    psd_dataframe_upper_mass['Cn_mass'] = psd_dataframe_upper_mass.iloc[:, 0:(psd_dataframe_upper_mass.shape[1])-1].sum(axis=1, min_count=1)
+    psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])-1].sum(axis=1,min_count=1)
+    psd_dataframe_lower_mass['Cn_mass'] = psd_dataframe_lower_mass.iloc[:, 0:(psd_dataframe_lower_mass.shape[1])-1].sum(axis=1,min_count=1)
+    F_diffusive_nb['Cn'] = F_diffusive_nb.iloc[:, 0:(F_diffusive_nb.shape[1])-1].sum(axis=1,min_count=1)
+    F_diffusive_mass['Cn_mass'] = F_diffusive_mass.iloc[:, 0:(F_diffusive_mass.shape[1])-1].sum(axis=1,min_count=1)
 
 
     ################# TIME PERIODS FOR FILES FROM DATALOGGER 1 ######################
@@ -591,16 +632,48 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     limits_sectors_labels=['((sdir_avg15min.sdir02 >= 330) & (sdir_avg15min.sdir02 <= 360))|((sdir_avg15min.sdir02 >= 0) & (sdir_avg15min.sdir02 < 150))',
                       '((sdir_avg15min.sdir02 >= 150) & (sdir_avg15min.sdir02 < 330))']
 
-    #psd_dataframe_upper_corrected=psd_dataframe_upper.iloc[:,:-1]*lambdas_nb
-    #psd_dataframe_upper_mass_corrected=psd_dataframe_upper_mass.iloc[:,:-1]*lambdas_mass
+    if fig0809==True or fig_ratio_dry_dep_diff==True:
+        if correction_fidasU==True:
+            #We first correct the systematic deviation of the upper fidas and only propagate the random uncertainty
+            #this is for calculating the parameter of correction during the intercomparison period
+            lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass,a_nb,b_nb,a_mass,b_mass= lamda_and_random_dev_calc(local,limit_lambda=False,aggreg_int=True)
 
-    #two_sigma_upper_corrected=2*np.array(std_random_dev_nb)*psd_dataframe_upper_corrected #to account for 95% uncertainty we have to use 2 times sigma
-    #two_sigma_upper_mass_corrected = 2 * np.array(
-    #    std_random_dev_mass) * psd_dataframe_upper_mass_corrected  # to account for 95% uncertainty we have to use 2 times sigma
+            psd_dataframe_upper_corrected=psd_dataframe_upper.iloc[:,:-1]*lambdas_nb
+            psd_dataframe_upper_mass_corrected=psd_dataframe_upper_mass.iloc[:,:-1]*lambdas_mass
 
-    #flux_random_uncert=cte_uncert.iloc[:,0:two_sigma_upper_corrected.shape[1]]*two_sigma_upper_corrected
-    #flux_random_uncert_mass=cte_uncert.iloc[:,0:two_sigma_upper_mass_corrected.shape[1]]*two_sigma_upper_mass_corrected
+            if sigma_by_mass==True:
+                #one_sigma_upper_corrected=a_nb*psd_dataframe_upper_corrected*psd_dataframe_upper_corrected**b_nb #Here we account only for 1 sigma
+                one_sigma_upper_corrected=a_nb*psd_dataframe_upper_corrected*psd_dataframe_upper_corrected**b_nb #to account for 95% uncertainty we have to use 2 times sigma
+                rho = 2.5 * pow(10, 12)  # dust density=2.5g/cm³=2.5*10¹2 microgramos/m³
+                one_sigma_upper_mass_corrected = pd.DataFrame()
+                for idx, i in enumerate(diameters.diam_mean):
+                    one_sigma_upper_mass_corrected[idx] = (one_sigma_upper_corrected.iloc[:, idx]).apply(
+                        lambda x: x * math.pi * rho * (1 / 6) * ((i * pow(10, -6)) ** 3))
+            else:
+                one_sigma_upper_corrected=1*np.array(std_random_dev_nb)*psd_dataframe_upper_corrected #to account for 95% uncertainty we have to use 2 times sigma
+                one_sigma_upper_mass_corrected = 1 * np.array(
+                    std_random_dev_mass) * psd_dataframe_upper_mass_corrected  # to account for 95% uncertainty we have to use 2 times sigma
 
+            flux_uncert_nb=[cte_uncert.iloc[:,0:one_sigma_upper_corrected.shape[1]]*one_sigma_upper_corrected]
+            flux_uncert_mass=[cte_uncert.iloc[:,0:one_sigma_upper_mass_corrected.shape[1]]*one_sigma_upper_mass_corrected]
+        else:
+            lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass = lamda_and_random_dev_calc(local,limit_lambda=False,aggreg_int=True)
+            sigma_syst_concent_nb=0.95*abs(1 - np.array(lambdas_nb)) * psd_dataframe_upper.iloc[:,:-1]
+            sigma_syst_concent_mass = 0.95 * abs(1 - np.array(lambdas_mass)) * psd_dataframe_upper_mass.iloc[:, :-1]
+
+            sigma_syst_nb = cte_uncert.iloc[:,0:sigma_syst_concent_nb.shape[1]] * sigma_syst_concent_nb
+            sigma_syst_mass = cte_uncert.iloc[:,0:sigma_syst_concent_mass.shape[1]] * sigma_syst_concent_mass
+
+            one_sigma_upper = 1 * np.array(
+                std_random_dev_nb) * psd_dataframe_upper.iloc[:,:-1]  # to account for 95% uncertainty we have to use 2 times sigma
+            one_sigma_upper_mass = 1 * np.array(
+                std_random_dev_mass) * psd_dataframe_upper_mass.iloc[:,:-1]  # to account for 95% uncertainty we have to use 2 times sigma
+
+            sigma_rand_nb = cte_uncert.iloc[:, 0:one_sigma_upper.shape[1]] * one_sigma_upper
+            sigma_rand_mass = cte_uncert.iloc[:,0:one_sigma_upper_mass.shape[1]] * one_sigma_upper_mass
+
+            flux_uncert_nb =[sigma_rand_nb,sigma_syst_nb]
+            flux_uncert_mass = [sigma_rand_mass,sigma_syst_mass]
 
     def plot_soil_PSD():
 
@@ -936,19 +1009,19 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 label.set_visible(False)
 
         fig.text(0.086,0.788,'Temperature (°C)', fontsize=17, rotation=90)
-        fig.text(0.07,0.88,'a)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.88,'(a)', fontsize=17)
         fig.text(0.086,0.676,'Temperature (°C)', fontsize=17, rotation=90)
-        fig.text(0.07,0.769,'b)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.769,'(b)', fontsize=17)
         fig.text(0.086,0.573,'Pressure (hPa)', fontsize=17, rotation=90)
-        fig.text(0.07,0.658,'c)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.658,'(c)', fontsize=17)
         fig.text(0.086,0.469,'Wind (ms⁻¹)', fontsize=17, rotation=90)
-        fig.text(0.07,0.547,'d)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.547,'(d)', fontsize=17)
         fig.text(0.086,0.350,'Wind Dir. (°)', fontsize=17,rotation=90)
-        fig.text(0.07,0.438,'e)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.438,'(e)', fontsize=17)
         fig.text(0.086,0.217,' N$_{(0.25-19.11)µm}$ (# m⁻³)', fontsize=17,rotation=90)
-        fig.text(0.07,0.32,'f)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.32,'(f)', fontsize=17)
         fig.text(0.086,0.097,' M$_{(0.25-19.11)µm}$ (μgm⁻³)', fontsize=17,rotation=90)
-        fig.text(0.07,0.20,'g)', fontsize=17,fontweight='bold')
+        fig.text(0.07,0.20,'(g)', fontsize=17)
         fig.tight_layout()
         fig.set_size_inches(21,23)
         name ='/fig02.png'
@@ -1381,14 +1454,14 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
 
 
         fig.text(0.078,0.79,'u$_{*}$ (ms⁻¹)', fontsize=18, rotation=90)
-        fig.text(0.065,0.88,'a)', fontsize=18,fontweight='bold')
-        fig.text(0.065,0.72,'b)', fontsize=18,fontweight='bold')
+        fig.text(0.065,0.88,'(a)', fontsize=18)
+        fig.text(0.065,0.72,'(b)', fontsize=18)
         fig.text(0.078,0.643,'z/L', fontsize=18,rotation=90)
-        fig.text(0.065,0.57,'c)', fontsize=18,fontweight='bold')
+        fig.text(0.065,0.57,'(c)', fontsize=18)
         fig.text(0.078,0.47,'Q (gm⁻¹s⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.065,0.40,'d)', fontsize=18,fontweight='bold')
+        fig.text(0.065,0.40,'(d)', fontsize=18)
         fig.text(0.078,0.295,'$\mathregular{F_n}$ (# m⁻²s⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.065,0.24,'e)', fontsize=18,fontweight='bold')
+        fig.text(0.065,0.24,'(e)', fontsize=18)
         fig.text(0.078,0.13,'$\mathregular{F_m}$ (μgm⁻²s⁻¹)', fontsize=18,rotation=90)
         fig.tight_layout()
         fig.set_size_inches(21,23) #29.7
@@ -1400,6 +1473,9 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                         F_diffusive_mass, sandblasting_eff, diameters, 'log_mean',
                                                         '15min_avg', 2, True, False, path_folder)
 
+    #(F_diffusive_nb.Cn[u_star_law.u_star_law > 0.15]).max()
+    #(F_diffusive_nb.Cn[u_star_law.u_star_law > 0.15]).mean()
+    #F_diffusive_nb.Cn[F_diffusive_nb.Cn == (F_diffusive_nb.Cn[u_star_law.u_star_law > 0.15]).max()].index
 
     def plot_fig05(u_star_la, z0_la, Q_avg15min, sdir_avg15min):
         z0_law = copy.deepcopy(z0_la)
@@ -2011,7 +2087,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
 
         ax4.set_xscale('log')
         ax4.set_yscale('log')
-        ax4.set_ylim(10 ** (-8), 10 ** (-2))
+        ax4.set_ylim(10 ** (-6), 5*10 ** (-3))
         # ax4.set_xlim(10 ** (-7), 10 ** (0))
         ax4.set_xlim(10 ** (-1), 10 ** (3))
         ax4.set_ylabel('F/Q (m⁻¹)', fontsize=17)
@@ -2030,15 +2106,17 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         axcb.solids.set(alpha=1)
         # axcb.mappable.set_clim(-6,2)
         axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
-        fig2.text(0.07, 0.865, 'a)', fontsize=18, fontweight='bold')
-        fig2.text(0.49, 0.865, 'b)', fontsize=18, fontweight='bold')
-        fig2.text(0.07, 0.465, 'c)', fontsize=18, fontweight='bold')
-        fig2.text(0.49, 0.465, 'd)', fontsize=18, fontweight='bold')
+        fig2.text(0.07, 0.865, '(a)', fontsize=18)
+        fig2.text(0.49, 0.865, '(b)', fontsize=18)
+        fig2.text(0.07, 0.465, '(c)', fontsize=18)
+        fig2.text(0.49, 0.465, '(d)', fontsize=18)
         fig2.tight_layout()
         fig2.set_size_inches(18, 12)
         fig2.savefig(path_folder + '/' + name, bbox_inches='tight', dpi=600)
 
     if fig04 == True:
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
         plot_fig04(u_star_law, sdir_avg15min, F_diffusive_nb, F_diffusive_mass, Q_avg15min, sandblasting_eff,
                    lower_limit_PSD_bin, True, False, '',
                    'fig04.png',
@@ -2047,11 +2125,11 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #           lower_limit_PSD_bin, False, False, '',
         #           'diff_salt_sand_vs_fric_sdir_from4thsept_02_19_new_colorbar_final_new.png', path_folder)
 
-        plot_fig05(u_star_law, sdir_avg15min, F_diffusive_nb, F_diffusive_mass, Q_avg15min, sandblasting_eff,
+        plot_fig04(u_star_law, sdir_avg15min, F_diffusive_nb, F_diffusive_mass, Q_avg15min, sandblasting_eff,
                    lower_limit_PSD_bin, True, True, 'mhamid',
                    'appendix_fig04_45_90.png',
                    path_folder)
-        plot_fig05(u_star_law, sdir_avg15min, F_diffusive_nb, F_diffusive_mass, Q_avg15min, sandblasting_eff,
+        plot_fig04(u_star_law, sdir_avg15min, F_diffusive_nb, F_diffusive_mass, Q_avg15min, sandblasting_eff,
                    lower_limit_PSD_bin, True, True, 'desert',
                    'appendix_fig04_225_270.png',
                    path_folder)
@@ -2062,7 +2140,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
 
     def plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm(title, lab_var_top,lab_var_bottom, psd_dataframe_lower_wd_u_star_avg_dlog,psd_dataframe_lower_wd_u_star_avg_dlog_4,psd_dataframe_lower_wd_u_star_avg_dlog_6,se_psd_dataframe_lower_wd_u_star_avg_dlog,se_psd_dataframe_lower_wd_u_star_avg_dlog_4,se_psd_dataframe_lower_wd_u_star_avg_dlog_6,
                                                                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4,se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_4,nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_6,lower_limit_PSD_bin,upper_limit_PSD_bin,diameters, u_star_law, type_mean_diam,
-                                                                path_folder, name):
+                                                                type_events,path_folder, name):
         #title can be 'Upper fidas', 'Lower fidas' or 'Diffusive flux'
         #type_mean_diam=='mean' or type_mean_diam=='log_mean'
         #If we choose mean this means we use the intermediate value between the two ends of each size interval
@@ -2071,7 +2149,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
         #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
         # lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
-
+        #type_events can be 'haboobs' or 'regular' or 'all'
         psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(psd_dataframe_lower_wd_u_star_avg_dlog)
         se_psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_dataframe_lower_wd_u_star_avg_dlog)
 
@@ -2172,7 +2250,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 x_left1 = 0.584
                 x_right1 = 0.774
                 ymin_top = 10 ** (-3)
-                ymax_top = 5 * 10 ** (3)
+                ymax_top = 1 * 10 ** (4)
 
             colors_lab = ['lightseagreen', 'gold', 'darkorange', 'red', 'brown']
             #,'darkslategrey','black'
@@ -2181,8 +2259,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 ymin_bottom = 8 * 10 ** (-4)
                 ymax_bottom = 0.87
         elif lab_var_bottom == 'Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$' and title == 'Diffusive flux':
-                ymin_bottom = 8 * 10 ** (-4)
-                ymax_bottom = 0.85
+                ymin_bottom = 5 * 10 ** (-4)
+                ymax_bottom = 0.88
         elif lab_var_bottom == 'Norm. d|$\mathregular{F_{dep.n.}}$|/dln$\mathregular{D_i}$' and title=='Dry deposition flux':
                 ymin_bottom = 10 ** (-2)
                 ymax_bottom = 1.1
@@ -2193,7 +2271,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 ymin_bottom = 5 * 10 ** (-4)
                 ymax_bottom = 0.90
         elif lab_var_bottom == 'Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$' and title == 'Diffusive flux':
-                ymin_bottom = 6 * 10 ** (-4)
+                ymin_bottom = 1 * 10 ** (-4)
                 ymax_bottom = 1.25
         elif lab_var_bottom == 'Norm. d|$\mathregular{F_{dep.m.}}$|/dln$\mathregular{D_i}$' and title == 'Dry deposition flux':
                 ymin_bottom = 10 ** (-6)
@@ -2236,20 +2314,40 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                         continue
                     else:
                         ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j,:], label='data', markersize=10, color=colors_lab[j-3])
-                        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
-                                         psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] +
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3,
-                                         facecolor=colors_lab[j-3])
-                        print(i)
-                        print(j)
-                        print(psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :])
+                        if (title=='Diffusive flux' and (type_events=='regular' or type_events=='all')) or title=='Dry deposition flux':
+                            ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] +
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3,
+                                             facecolor=colors_lab[j-3])
+                            ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :])>0), alpha=0.3,
+                                             facecolor=colors_lab[j-3])
+                            #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
+                            #                 psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] +
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3,
+                            #                 facecolor=colors_lab[j-3])
+                            print(i)
+                            print(j)
+                            print(psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :])
 
                 if title == 'FidasU concentrations' or title =='FidasL concentrations':
                         ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
                                  markersize=10, color=colors_lab[j],label='data')
-                        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
+                        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
+                                         psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] +
+                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3,
+                                         facecolor=colors_lab[j])
+                        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :],
+                                         psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], where=((psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] -
+                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :])>0), alpha=0.3,
+                                         facecolor=colors_lab[j])
+
+                        #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
             labs_int=[]
             for s, ind in enumerate(labels_u_star_intervals):
                 if title == 'Diffusive flux' or title=='Dry deposition flux':
@@ -2270,22 +2368,45 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :], '-s',
                          markersize=marksi, color=colos[j],label='data')
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :])>0),alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_4[i].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
             #haboob 6th sept
             #colos=['grey','darkgrey','black']
             colos = [ 'silver','grey', 'black']
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :], '-^',
                          markersize=marksi, color=colos[j],label='data')
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :], where=((psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :])>0),alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_6[i].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
+
             labs_int=[]
             labs_hab = ['(0.20, 0.27]', '(0.27, 0.31]', '(0.31, 0.34]']
             for s, ind in enumerate(labs_hab):
@@ -2364,17 +2485,32 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                         continue
                     else:
                         ax1.plot(diameters.diam_mean,psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j,:], markersize=10, color=colors_lab[j-3])
-                        ax1.fill_between(diameters.diam_mean,
-                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
-                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] +
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
-                                         alpha=0.3, facecolor=colors_lab[j-3])
+                        if (title=='Diffusive flux' and (type_events=='regular' or type_events=='all')) or title=='Dry deposition flux':
+                            ax1.fill_between(diameters.diam_mean,
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] +
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                             alpha=0.3, facecolor=colors_lab[j-3])
+                            ax1.fill_between(diameters.diam_mean,
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :])>0),
+                                             alpha=0.3, facecolor=colors_lab[j-3])
+                            #ax1.fill_between(diameters.diam_mean,
+                            #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] -
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                            #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :] +
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i - 2].iloc[j, :],
+                            #                 alpha=0.3, facecolor=colors_lab[j-3])
 
                 if title == 'FidasU concentrations' or title =='FidasL concentrations':
                     ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :],
                              markersize=10, color=colors_lab[j])
-                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] , psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] , psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :])>0), alpha=0.3, facecolor=colors_lab[j])
+
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i-2].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
 
             #####haboob 4 sept
             #colos=['dodgerblue','blue','darkblue']
@@ -2383,22 +2519,44 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :], '-s',
                          markersize=marksi, color=colos[j])
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :])>0), alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i-2].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
             #haboob 6th sept
             colos = [ 'silver','grey', 'black']
             #colos = ['black', 'black', 'black']
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :], '-^',
                          markersize=marksi, color=colos[j])
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :])>0), alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i-2].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
 
             ax1.set_ylabel(lab_var_bottom, fontsize=22)
             ax1.set_ylim(ymin_bottom, ymax_bottom)
@@ -2429,43 +2587,89 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                     else:
                         ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
                                   markersize=4, color=colors_lab[j-3])
-                        ax1.fill_between(diameters.diam_mean,
-                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
-                                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                                         alpha=0.3, facecolor=colors_lab[j-3])
+                        if (title=='Diffusive flux' and (type_events=='regular' or type_events=='all')) or title=='Dry deposition flux':
+                            ax1.fill_between(diameters.diam_mean,
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                                             alpha=0.3, facecolor=colors_lab[j-3])
+                            ax1.fill_between(diameters.diam_mean,
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                                             psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                                             se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :])>0),
+                                             alpha=0.3, facecolor=colors_lab[j-3])
+
+                            #ax1.fill_between(diameters.diam_mean,
+                            #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                            #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
+                            #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                            #                 alpha=0.3, facecolor=colors_lab[j-3])
                 if title == 'FidasU concentrations' or title =='FidasL concentrations':
                     ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
                              markersize=4, color=colors_lab[j])
                     ax1.fill_between(diameters.diam_mean,
-                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
-                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
                                      psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
                                      se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
                                      alpha=0.3, facecolor=colors_lab[j])
+                    ax1.fill_between(diameters.diam_mean,
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :])>0),
+                                     alpha=0.3, facecolor=colors_lab[j])
+                    #ax1.fill_between(diameters.diam_mean,
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+                    #                 alpha=0.3, facecolor=colors_lab[j])
             #####haboob 4 sept
             #colos=['dodgerblue','blue','darkblue']
             colos = [ 'silver','grey', 'black']
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :], '-s',
                          markersize=marksi, color=colos[j])
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :])>0), alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4[i].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
             #haboob 6th sept
             #colos=['grey','darkgrey','black']
             colos = [ 'silver','grey', 'black']
             for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].shape[0]):
                 ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :], '-^',
                          markersize=marksi, color=colos[j])
-                ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :],
-                                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] +
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :], alpha=0.3,
-                                 facecolor=colos[j])
+                if (title == 'Diffusive flux' and (
+                        type_events == 'haboobs' or type_events == 'all')) or title == 'Dry deposition flux' or title == 'FidasU concentrations' or title =='FidasL concentrations':
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] +
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :], alpha=0.3,
+                                     facecolor=colos[j])
+                    ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :],
+                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :],where=((psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] -
+                                     se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :])>0), alpha=0.3,
+                                     facecolor=colos[j])
+                    #ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] -
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :],
+                    #                 psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :] +
+                    #                 se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6[i].iloc[j, :], alpha=0.3,
+                    #                 facecolor=colos[j])
 
             #ax1.set_ylabel(lab_var_bottom, fontsize=20)
             ax1.set_ylim(ymin_bottom, ymax_bottom)
@@ -2479,10 +2683,10 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             ax1.set_yscale('log')
 
 
-        fig.text(0.09,0.89,'a)', fontsize=22)
-        fig.text(0.51, 0.89, 'b)', fontsize=22)
-        fig.text(0.09,0.48,'c)', fontsize=22)
-        fig.text(0.51, 0.48, 'd)', fontsize=22)
+        fig.text(0.09,0.89,'(a)', fontsize=22)
+        fig.text(0.51, 0.89, '(b)', fontsize=22)
+        fig.text(0.09,0.48,'(c)', fontsize=22)
+        fig.text(0.51, 0.48, '(d)', fontsize=22)
         fig.suptitle(title, fontsize=26,y=0.92)
         fig.tight_layout()
         fig.set_size_inches(21,29.7)
@@ -2717,11 +2921,9 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     u_star_la, u_star_law_haboob4sept, u_star_law_haboob6sept, psd_dataframe_lower_wd_u_star, psd_dataframe_lower_wd_u_star_4, psd_dataframe_lower_wd_u_star_6, psd_dataframe_lower_mass_wd_u_star, psd_dataframe_lower_mass_wd_u_star_4, psd_dataframe_lower_mass_wd_u_star_6, psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_4, psd_dataframe_lower_wd_u_star_avg_dlogd_6, se_psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd_4, se_psd_dataframe_lower_wd_u_star_avg_dlogd_6, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_6, psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_4, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_6, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_4, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_6, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_6=mean_fidas(
        u_star_law,psd_dataframe_lower, psd_dataframe_lower_mass,F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors, dlogd,'',lower_limit_PSD_bin,upper_limit_PSD_bin,same_val_as_flux=False,cut_10microns=False,mean_norm_as_flux=False)
 
-    #We do the same but for upper fidas
+    #We do the same but for upper fidas correcting the systematic error
     u_star_la, u_star_law_haboob4sept, u_star_law_haboob6sept, psd_dataframe_upper_wd_u_star, psd_dataframe_upper_wd_u_star_4, psd_dataframe_upper_wd_u_star_6, psd_dataframe_upper_mass_wd_u_star, psd_dataframe_upper_mass_wd_u_star_4, psd_dataframe_upper_mass_wd_u_star_6, psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_4, psd_dataframe_upper_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6=mean_fidas(
        u_star_law,psd_dataframe_upper, psd_dataframe_upper_mass,F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors, dlogd,'',lower_limit_PSD_bin,upper_limit_PSD_bin,same_val_as_flux=False,cut_10microns=False,mean_norm_as_flux=False)
-
-
 
 
     #Mean Lower Fidas per wd per u_star using only the values in which flux is completely positive in all the bins
@@ -2758,7 +2960,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     # psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
     # psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
 
-    def mean_diff_flux(flux_random_uncer,flux_random_uncert_mas,F_diffusive_n,F_diffusive_mas,limits_sectors, u_star_law,type_val,norm_as_fidas):
+    def mean_diff_flux(correction_fidasU,flux_uncer,flux_uncert_mas,F_diffusive_n,F_diffusive_mas,limits_sectors, u_star_law,type_val,norm_as_fidas):
 
         #if norm_as_fidas=True we select only the PSD in which all the bins from 0.421 microns are positive
         # also, for normalization we normalize first each PSD and then we calculate the mean
@@ -2851,8 +3053,21 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
 
         F_diffusive_nb = copy.deepcopy(F_diffusive_n)
         F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
-        flux_random_uncert = copy.deepcopy(flux_random_uncer)
-        flux_random_uncert_mass = copy.deepcopy(flux_random_uncert_mas)
+        flux_uncert = copy.deepcopy(flux_uncer)
+        flux_random_uncert=flux_uncert[0]
+        flux_uncert_mass = copy.deepcopy(flux_uncert_mas)
+        flux_random_uncert_mass=flux_uncert_mass[0]
+
+        percent_uncert=flux_random_uncert/F_diffusive_nb.iloc[:,:-1]
+        percent_uncert_mass = flux_random_uncert_mass / F_diffusive_mass.iloc[:,:-1]
+        F_diffusive_wd_u_star_dlogd1, F_diffusive_dlogd_norm1, s_e_dlogd1, s_e_dlogd_norm1, nb_samples_used = PSD_mean(
+            F_diffusive_nb, dlogd, '', '', only_normalization=True, last_col=True,
+            lower_limit_PSD=False, upper_limit_PSD=False)
+        F_diffusive_mass_wd_u_star_dlogd1, F_diffusive_mass_dlogd_norm1, s_e_dlogd1, s_e_dlogd_norm1, nb_samples_used = PSD_mean(
+            F_diffusive_mass, dlogd, '', '', only_normalization=True, last_col=True,
+            lower_limit_PSD=False, upper_limit_PSD=False)
+        flux_random_uncert_norm=percent_uncert*F_diffusive_dlogd_norm1
+        flux_random_uncert_mass_norm = percent_uncert_mass * F_diffusive_mass_dlogd_norm1
 
         if norm_as_fidas==True:
             # Diffusive flux per wind direction
@@ -2869,6 +3084,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
 
         flux_random_uncert.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0],:] = np.nan
         flux_random_uncert_mass.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        flux_random_uncert_norm.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0],:] = np.nan
+        flux_random_uncert_mass_norm.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
 
         F_diffusive_nb_haboob6sept = copy.deepcopy(F_diffusive_nb)
         F_diffusive_nb_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
@@ -2878,6 +3095,10 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         flux_random_uncert_nb_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
         flux_random_uncert_nb_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
 
+        flux_random_uncert_nb_norm_haboob6sept = copy.deepcopy(flux_random_uncert_norm)
+        flux_random_uncert_nb_norm_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
+        flux_random_uncert_nb_norm_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
         F_diffusive_nb_haboob4sept= copy.deepcopy(F_diffusive_nb)
         F_diffusive_nb_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
         F_diffusive_nb_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
@@ -2886,10 +3107,16 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         flux_random_uncert_nb_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
         flux_random_uncert_nb_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
 
+        flux_random_uncert_nb_norm_haboob4sept= copy.deepcopy(flux_random_uncert_norm)
+        flux_random_uncert_nb_norm_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
+        flux_random_uncert_nb_norm_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
         F_diffusive_nb.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
         F_diffusive_nb.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
         flux_random_uncert.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
         flux_random_uncert.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
+        flux_random_uncert_norm.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
+        flux_random_uncert_norm.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
 
         F_diffusive_mass_haboob6sept = copy.deepcopy(F_diffusive_mass)
         F_diffusive_mass_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
@@ -2899,6 +3126,11 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         flux_random_uncert_mass_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
         flux_random_uncert_mass_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
 
+        flux_random_uncert_mass_norm_haboob6sept = copy.deepcopy(flux_random_uncert_mass_norm)
+        flux_random_uncert_mass_norm_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00']=np.nan
+        flux_random_uncert_mass_norm_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
+
         F_diffusive_mass_haboob4sept= copy.deepcopy(F_diffusive_mass)
         F_diffusive_mass_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
         F_diffusive_mass_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
@@ -2907,15 +3139,51 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         flux_random_uncert_mass_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
         flux_random_uncert_mass_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
 
+        flux_random_uncert_mass_norm_haboob4sept= copy.deepcopy(flux_random_uncert_mass_norm)
+        flux_random_uncert_mass_norm_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
+        flux_random_uncert_mass_norm_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
         F_diffusive_mass.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
         F_diffusive_mass.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
         flux_random_uncert_mass.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
         flux_random_uncert_mass.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
+        flux_random_uncert_mass_norm.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']=np.nan
+        flux_random_uncert_mass_norm.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] =np.nan
+
+        if correction_fidasU==False:
+            flux_syst_uncert = flux_uncert[1]
+            flux_syst_uncert_mass = flux_uncert_mass[1]
+            flux_syst_uncert.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+            flux_syst_uncert_mass.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+
+            flux_syst_uncert_nb_haboob6sept = copy.deepcopy(flux_syst_uncert)
+            flux_syst_uncert_nb_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00'] = np.nan
+            flux_syst_uncert_nb_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
+            flux_syst_uncert_nb_haboob4sept = copy.deepcopy(flux_syst_uncert)
+            flux_syst_uncert_nb_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
+            flux_syst_uncert_nb_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
+            flux_syst_uncert.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00'] = np.nan
+            flux_syst_uncert.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] = np.nan
+
+            flux_syst_uncert_mass_haboob6sept = copy.deepcopy(flux_syst_uncert_mass)
+            flux_syst_uncert_mass_haboob6sept.loc['2019-09-04 00:00:00+00:00':'2019-09-06 15:30:00+00:00'] = np.nan
+            flux_syst_uncert_mass_haboob6sept.loc['2019-09-06 18:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
+            flux_syst_uncert_mass_haboob4sept = copy.deepcopy(flux_syst_uncert_mass)
+            flux_syst_uncert_mass_haboob4sept.loc['2019-09-04 00:00:00+00:00':'2019-09-04 19:00:00+00:00'] = np.nan
+            flux_syst_uncert_mass_haboob4sept.loc['2019-09-04 22:30:00+00:00':'2019-10-01 08:00:00+00:00'] = np.nan
+
+            flux_syst_uncert_mass.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00'] = np.nan
+            flux_syst_uncert_mass.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00'] = np.nan
 
         #whole campaign
         F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd, F_diffusive_nb_wd_dlogd_norm, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd, F_diffusive_mass_wd_dlogd_norm = psd_classified_per_wd(F_diffusive_nb, F_diffusive_mass, sdir_avg15min, limits_sectors, dlogd, '','', only_normalization=True,last_col=True,lower_limit_PSD=False,upper_limit_PSD=False)
         flux_random_uncert_nb_wd=variable_classified_per_wd(flux_random_uncert, sdir_avg15min, limits_sectors)
         flux_random_uncert_mass_wd=variable_classified_per_wd(flux_random_uncert_mass, sdir_avg15min, limits_sectors)
+        flux_random_uncert_nb_norm_wd=variable_classified_per_wd(flux_random_uncert_norm, sdir_avg15min, limits_sectors)
+        flux_random_uncert_mass_norm_wd=variable_classified_per_wd(flux_random_uncert_mass_norm, sdir_avg15min, limits_sectors)
 
         #haboob 4th sept
         F_diffusive_nb_wd_4, F_diffusive_nb_wd_dlogd_4, F_diffusive_nb_wd_dlogd_norm_4, F_diffusive_mass_wd_4, F_diffusive_mass_wd_dlogd_4, F_diffusive_mass_wd_dlogd_norm_4 = psd_classified_per_wd(
@@ -2923,6 +3191,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
         flux_random_uncert_nb_wd_4=variable_classified_per_wd(flux_random_uncert_nb_haboob4sept, sdir_avg15min, limits_sectors)
         flux_random_uncert_mass_wd_4=variable_classified_per_wd(flux_random_uncert_mass_haboob4sept, sdir_avg15min, limits_sectors)
+        flux_random_uncert_nb_norm_wd_4=variable_classified_per_wd(flux_random_uncert_nb_norm_haboob4sept, sdir_avg15min, limits_sectors)
+        flux_random_uncert_mass_norm_wd_4=variable_classified_per_wd(flux_random_uncert_mass_norm_haboob4sept, sdir_avg15min, limits_sectors)
 
         #haboob 6th sept
         F_diffusive_nb_wd_6, F_diffusive_nb_wd_dlogd_6, F_diffusive_nb_wd_dlogd_norm_6, F_diffusive_mass_wd_6, F_diffusive_mass_wd_dlogd_6, F_diffusive_mass_wd_dlogd_norm_6 = psd_classified_per_wd(
@@ -2930,6 +3200,19 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
         flux_random_uncert_nb_wd_6=variable_classified_per_wd(flux_random_uncert_nb_haboob6sept, sdir_avg15min, limits_sectors)
         flux_random_uncert_mass_wd_6=variable_classified_per_wd(flux_random_uncert_mass_haboob6sept, sdir_avg15min, limits_sectors)
+        flux_random_uncert_nb_norm_wd_6=variable_classified_per_wd(flux_random_uncert_nb_norm_haboob6sept, sdir_avg15min, limits_sectors)
+        flux_random_uncert_mass_norm_wd_6=variable_classified_per_wd(flux_random_uncert_mass_norm_haboob6sept, sdir_avg15min, limits_sectors)
+
+        if correction_fidasU==False:
+            flux_syst_uncert_nb_wd = variable_classified_per_wd(flux_syst_uncert, sdir_avg15min, limits_sectors)
+            flux_syst_uncert_mass_wd = variable_classified_per_wd(flux_syst_uncert_mass, sdir_avg15min,
+                                                                    limits_sectors)
+            flux_syst_uncert_nb_wd_4 = variable_classified_per_wd(flux_syst_uncert_nb_haboob4sept, sdir_avg15min,
+                                                                    limits_sectors)
+            flux_syst_uncert_mass_wd_4 = variable_classified_per_wd(flux_syst_uncert_mass_haboob4sept,
+                                                                      sdir_avg15min, limits_sectors)
+            flux_syst_uncert_nb_wd_6=variable_classified_per_wd(flux_syst_uncert_nb_haboob6sept, sdir_avg15min, limits_sectors)
+            flux_syst_uncert_mass_wd_6=variable_classified_per_wd(flux_syst_uncert_mass_haboob6sept, sdir_avg15min, limits_sectors)
 
         #We remove the finner mode to normalize the PSD
         #F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd_lim, F_diffusive_nb_wd_dlogd_norm_lim, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd_lim, F_diffusive_mass_wd_dlogd_norm_lim=psd_classified_per_wd(F_diffusive_nb,F_diffusive_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,'',only_normalization=True,last_col=True,lower_limit_PSD=True,upper_limit_PSD=False)
@@ -2944,20 +3227,40 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         F_diffusive_nb_wd_u_star, F_diffusive_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(F_diffusive_nb_wd, F_diffusive_mass_wd, indexes_timestamps, limits_sectors)
         flux_random_uncert_nb_wd_u_star=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_wd, limits_sectors, indexes_timestamps)
         flux_random_uncert_mass_wd_u_star=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_wd, limits_sectors, indexes_timestamps)
+        flux_random_uncert_nb_norm_wd_u_star=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_norm_wd, limits_sectors, indexes_timestamps)
+        flux_random_uncert_mass_norm_wd_u_star=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_norm_wd, limits_sectors, indexes_timestamps)
 
         #haboob 4th sept
         F_diffusive_nb_wd_u_star_4, F_diffusive_mass_wd_u_star_4 = psd_per_wind_direction_per_u_star_or_zeta(F_diffusive_nb_wd_4, F_diffusive_mass_wd_4, indexes_timestamps4sept, limits_sectors)
         flux_random_uncert_nb_wd_u_star_4=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_wd_4, limits_sectors, indexes_timestamps4sept)
         flux_random_uncert_mass_wd_u_star_4=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_wd_4, limits_sectors, indexes_timestamps4sept)
+        flux_random_uncert_nb_norm_wd_u_star_4=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_norm_wd_4, limits_sectors, indexes_timestamps4sept)
+        flux_random_uncert_mass_norm_wd_u_star_4=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_norm_wd_4, limits_sectors, indexes_timestamps4sept)
 
         #haboob 6th sept
         F_diffusive_nb_wd_u_star_6, F_diffusive_mass_wd_u_star_6 = psd_per_wind_direction_per_u_star_or_zeta(F_diffusive_nb_wd_6, F_diffusive_mass_wd_6, indexes_timestamps6sept, limits_sectors)
         flux_random_uncert_nb_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_wd_6, limits_sectors, indexes_timestamps6sept)
         flux_random_uncert_mass_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_wd_6, limits_sectors, indexes_timestamps6sept)
+        flux_random_uncert_nb_norm_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_nb_norm_wd_6, limits_sectors, indexes_timestamps6sept)
+        flux_random_uncert_mass_norm_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_random_uncert_mass_norm_wd_6, limits_sectors, indexes_timestamps6sept)
 
         # F_diffusive_dlogd per wind direction and per u_star
         #F_diffusive_nb_wd_u_star_dlogd, F_diffusive_mass_wd_u_star_dlogd = psd_per_wind_direction_per_u_star_or_zeta(
         #    F_diffusive_nb_wd_dlogd, F_diffusive_mass_wd_dlogd, indexes_timestamps, limits_sectors)
+        if correction_fidasU==False:
+            flux_syst_uncert_nb_wd_u_star = variable_classified_per_wd_per_interval_ustar(flux_syst_uncert_nb_wd,
+                                                                                            limits_sectors,
+                                                                                            indexes_timestamps)
+            flux_syst_uncert_mass_wd_u_star = variable_classified_per_wd_per_interval_ustar(
+                flux_syst_uncert_mass_wd, limits_sectors, indexes_timestamps)
+
+            flux_syst_uncert_nb_wd_u_star_4 = variable_classified_per_wd_per_interval_ustar(
+                flux_syst_uncert_nb_wd_4, limits_sectors, indexes_timestamps4sept)
+            flux_syst_uncert_mass_wd_u_star_4 = variable_classified_per_wd_per_interval_ustar(
+                flux_syst_uncert_mass_wd_4, limits_sectors, indexes_timestamps4sept)
+
+            flux_syst_uncert_nb_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_syst_uncert_nb_wd_6, limits_sectors, indexes_timestamps6sept)
+            flux_syst_uncert_mass_wd_u_star_6=variable_classified_per_wd_per_interval_ustar(flux_syst_uncert_mass_wd_6, limits_sectors, indexes_timestamps6sept)
 
         if norm_as_fidas==False:
             # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
@@ -2980,8 +3283,15 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             #whole campaign
             F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_norm,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(F_diffusive_nb_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
             F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd_norm,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(F_diffusive_mass_wd_u_star,dlogd,lower_limit_PSD_bin,'',limits_sectors,indexes_timestamps,upper_limit_PSD=False)
-            flux_random_uncert_nb_wd_u_star_avg, flux_random_uncert_mass_wd_u_star_avg, nb_samples_unc = flux_uncert_wd_u_star_avg(
-                flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm, nb_samples_unc = flux_uncert_wd_u_star_avg(
+            #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,nb_samples_unc = flux_uncert_wd_u_star_avg2(
+            #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm=flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlogd,flux_random_uncert_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_norm,F_diffusive_mass_wd_u_star_avg_dlogd_norm)
+            flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm, nb_samples_unc=flux_uncert_wd_u_star_avg_with_norm(
+                flux_random_uncert_nb_wd_u_star, flux_random_uncert_nb_norm_wd_u_star,
+                                                flux_random_uncert_mass_wd_u_star, flux_random_uncert_mass_norm_wd_u_star,
+                                                limits_sectors, indexes_timestamps, dlogd)
 
             #haboob 4th sept
             F_diffusive_nb_wd_u_star_avg_dlogd_4, F_diffusive_nb_wd_u_star_avg_dlogd_norm_4, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4 = psd_wd_u_star_or_zeta_avg(
@@ -2990,8 +3300,14 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             F_diffusive_mass_wd_u_star_avg_dlogd_4, F_diffusive_mass_wd_u_star_avg_dlogd_norm_4, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4 = psd_wd_u_star_or_zeta_avg(
                 F_diffusive_mass_wd_u_star_4, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps4sept,
                 upper_limit_PSD=False)
-            flux_random_uncert_nb_wd_u_star_avg_4, flux_random_uncert_mass_wd_u_star_avg_4, nb_samples_4 = flux_uncert_wd_u_star_avg(
-                flux_random_uncert_nb_wd_u_star_4,flux_random_uncert_mass_wd_u_star_4, limits_sectors, indexes_timestamps4sept)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4,flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm, nb_samples_4 = flux_uncert_wd_u_star_avg(
+            #    flux_random_uncert_nb_wd_u_star_4,flux_random_uncert_mass_wd_u_star_4, limits_sectors, indexes_timestamps4sept,dlogd)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4, nb_samples_4 = flux_uncert_wd_u_star_avg2(
+            #    flux_random_uncert_nb_wd_u_star_4,flux_random_uncert_mass_wd_u_star_4, limits_sectors, indexes_timestamps4sept,dlogd)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm=flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlogd_4,flux_random_uncert_mass_wd_u_star_avg_dlogd_4,F_diffusive_nb_wd_u_star_avg_dlogd_4,F_diffusive_mass_wd_u_star_avg_dlogd_4,F_diffusive_nb_wd_u_star_avg_dlogd_norm_4,F_diffusive_mass_wd_u_star_avg_dlogd_norm_4)
+            flux_random_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4, flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm, nb_samples_4 = flux_uncert_wd_u_star_avg_with_norm(
+                flux_random_uncert_nb_wd_u_star_4,flux_random_uncert_nb_norm_wd_u_star_4,flux_random_uncert_mass_wd_u_star_4,flux_random_uncert_mass_norm_wd_u_star_4, limits_sectors, indexes_timestamps4sept,dlogd)
+
 
             #haboob 6th sept
             F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6 = psd_wd_u_star_or_zeta_avg(
@@ -3000,22 +3316,76 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             F_diffusive_mass_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_mass_wd_u_star_avg_dlogd_6, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_6, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6 = psd_wd_u_star_or_zeta_avg(
                 F_diffusive_mass_wd_u_star_6, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps6sept,
                 upper_limit_PSD=False)
-            flux_random_uncert_nb_wd_u_star_avg_6, flux_random_uncert_mass_wd_u_star_avg_6, nb_samples_6 = flux_uncert_wd_u_star_avg(
-                flux_random_uncert_nb_wd_u_star_6,flux_random_uncert_mass_wd_u_star_6, limits_sectors, indexes_timestamps6sept)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6,flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm, nb_samples_6 = flux_uncert_wd_u_star_avg(
+            #    flux_random_uncert_nb_wd_u_star_6,flux_random_uncert_mass_wd_u_star_6, limits_sectors, indexes_timestamps6sept,dlogd)
 
-        return nb_samples_unc,flux_random_uncert_nb_wd_u_star_avg, flux_random_uncert_mass_wd_u_star_avg,flux_random_uncert_nb_wd_u_star_avg_4, flux_random_uncert_mass_wd_u_star_avg_4,flux_random_uncert_nb_wd_u_star_avg_6, flux_random_uncert_mass_wd_u_star_avg_6,F_diffusive_nb_wd_u_star,F_diffusive_nb_wd_u_star_4,F_diffusive_nb_wd_u_star_6, F_diffusive_mass_wd_u_star,F_diffusive_mass_wd_u_star_4,F_diffusive_mass_wd_u_star_6,F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_4,F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_6,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd_4,F_diffusive_mass_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_6,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6,nb_samples_6 = flux_uncert_wd_u_star_avg2(
+            #    flux_random_uncert_nb_wd_u_star_6,flux_random_uncert_mass_wd_u_star_6, limits_sectors, indexes_timestamps6sept,dlogd)
 
-    nb_samples_unc, flux_random_uncert_nb_wd_u_star_avg, flux_random_uncert_mass_wd_u_star_avg, flux_random_uncert_nb_wd_u_star_avg_4, flux_random_uncert_mass_wd_u_star_avg_4, flux_random_uncert_nb_wd_u_star_avg_6, flux_random_uncert_mass_wd_u_star_avg_6, F_diffusive_nb_wd_u_star, F_diffusive_nb_wd_u_star_4, F_diffusive_nb_wd_u_star_6, F_diffusive_mass_wd_u_star, F_diffusive_mass_wd_u_star_4, F_diffusive_mass_wd_u_star_6, F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_4, F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_4, F_diffusive_mass_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_6, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6=mean_diff_flux(
-        flux_random_uncert,flux_random_uncert_mass,F_diffusive_nb,F_diffusive_mass,limits_sectors,u_star_law, type_val='',norm_as_fidas=True)
+            #flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm=flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlogd_6,flux_random_uncert_mass_wd_u_star_avg_dlogd_6,F_diffusive_nb_wd_u_star_avg_dlogd_6,F_diffusive_mass_wd_u_star_avg_dlogd_6,F_diffusive_nb_wd_u_star_avg_dlogd_norm_6,F_diffusive_mass_wd_u_star_avg_dlogd_norm_6)
+            flux_random_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6, flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm, nb_samples_6 = flux_uncert_wd_u_star_avg_with_norm(
+                flux_random_uncert_nb_wd_u_star_6,flux_random_uncert_nb_norm_wd_u_star_6,flux_random_uncert_mass_wd_u_star_6,flux_random_uncert_mass_norm_wd_u_star_6, limits_sectors, indexes_timestamps6sept,dlogd)
+
+
+            total_error_nb, total_error_nb_norm, total_error_mass, total_error_mass_norm = flux_total_uncert_wd_u_star_avg(
+                flux_random_uncert_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd, flux_random_uncert_nb_wd_u_star_avg_dlogd_norm,
+                se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, flux_random_uncert_mass_wd_u_star_avg_dlogd,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim)
+            total_error_nb_4, total_error_nb_norm_4, total_error_mass_4, total_error_mass_norm_4 = flux_total_uncert_wd_u_star_avg(
+                flux_random_uncert_nb_wd_u_star_avg_dlogd_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm,
+                se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4)
+            total_error_nb_6, total_error_nb_norm_6, total_error_mass_6, total_error_mass_norm_6 = flux_total_uncert_wd_u_star_avg(
+                flux_random_uncert_nb_wd_u_star_avg_dlogd_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm,
+                se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm,
+                se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6)
+
+            if correction_fidasU==False:
+                flux_syst_uncert_nb_wd_u_star_avg_dlogd, flux_syst_uncert_mass_wd_u_star_avg_dlogd,flux_syst_uncert_nb_wd_u_star_avg_dlogd_norm, flux_syst_uncert_mass_wd_u_star_avg_dlogd_norm, nb_samples_unc = flux_uncert_syst_wd_u_star_avg(
+                    flux_syst_uncert_nb_wd_u_star, flux_syst_uncert_mass_wd_u_star, limits_sectors,
+                    indexes_timestamps,dlogd)
+                flux_syst_uncert_nb_wd_u_star_avg_dlogd_4, flux_syst_uncert_mass_wd_u_star_avg_dlogd_4,flux_syst_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_syst_uncert_mass_wd_u_star_avg_dlogd_4_norm, nb_samples_4 = flux_uncert_syst_wd_u_star_avg(
+                    flux_syst_uncert_nb_wd_u_star_4,flux_syst_uncert_mass_wd_u_star_4, limits_sectors, indexes_timestamps4sept,dlogd)
+                flux_syst_uncert_nb_wd_u_star_avg_dlogd_6, flux_syst_uncert_mass_wd_u_star_avg_dlogd_6,flux_syst_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_syst_uncert_mass_wd_u_star_avg_dlogd_6_norm, nb_samples_6 = flux_uncert_wd_u_star_avg(
+                    flux_syst_uncert_nb_wd_u_star_6, flux_syst_uncert_mass_wd_u_star_6, limits_sectors,
+                    indexes_timestamps6sept,dlogd)
+                total_uncert_nb,total_uncert_nb_norm,total_uncert_mass,total_uncert_mass_norm=flux_total_uncert_wd_u_star_avg(flux_syst_uncert_nb_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd,flux_syst_uncert_nb_wd_u_star_avg_dlogd_norm,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm,flux_syst_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_syst_uncert_mass_wd_u_star_avg_dlogd_norm,flux_random_uncert_mass_wd_u_star_avg_dlogd_norm)
+                total_uncert_nb_4, total_uncert_nb_norm_4, total_uncert_mass_4, total_uncert_mass_norm_4 = flux_total_uncert_wd_u_star_avg(
+                    flux_syst_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_nb_wd_u_star_avg_dlogd_4,
+                    flux_syst_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm,
+                    flux_syst_uncert_mass_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4,
+                    flux_syst_uncert_mass_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm)
+                total_uncert_nb_6, total_uncert_nb_norm_6, total_uncert_mass_6, total_uncert_mass_norm_6 = flux_total_uncert_wd_u_star_avg(
+                    flux_syst_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_nb_wd_u_star_avg_dlogd_6,
+                    flux_syst_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm,
+                    flux_syst_uncert_mass_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6,
+                    flux_syst_uncert_mass_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm)
+
+                total_error_nb,total_error_nb_norm,total_error_mass,total_error_mass_norm=flux_total_uncert_wd_u_star_avg(total_uncert_nb,se_F_diffusive_nb_wd_u_star_avg_dlogd,total_uncert_nb_norm,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,total_uncert_mass,se_F_diffusive_mass_wd_u_star_avg_dlogd,total_uncert_mass_norm,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim)
+                total_error_nb_4,total_error_nb_norm_4,total_error_mass_4,total_error_mass_norm_4=flux_total_uncert_wd_u_star_avg(total_uncert_nb_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_4,total_uncert_nb_norm_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,total_uncert_mass_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_4,total_uncert_mass_norm_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4)
+                total_error_nb_6, total_error_nb_norm_6, total_error_mass_6, total_error_mass_norm_6 = flux_total_uncert_wd_u_star_avg(
+                    total_uncert_nb_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_6, total_uncert_nb_norm_6,
+                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, total_uncert_mass_6,
+                    se_F_diffusive_mass_wd_u_star_avg_dlogd_6, total_uncert_mass_norm_6,
+                    se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6)
+
+
+        return nb_samples_unc,total_error_nb,total_error_nb_norm,total_error_mass,total_error_mass_norm,total_error_nb_4,total_error_nb_norm_4,total_error_mass_4,total_error_mass_norm_4,total_error_nb_6, total_error_nb_norm_6, total_error_mass_6, total_error_mass_norm_6 ,F_diffusive_nb_wd_u_star,F_diffusive_nb_wd_u_star_4,F_diffusive_nb_wd_u_star_6, F_diffusive_mass_wd_u_star,F_diffusive_mass_wd_u_star_4,F_diffusive_mass_wd_u_star_6,F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_4,F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,se_F_diffusive_nb_wd_u_star_avg_dlogd,se_F_diffusive_nb_wd_u_star_avg_dlogd_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_6,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd_4,F_diffusive_mass_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,se_F_diffusive_mass_wd_u_star_avg_dlogd,se_F_diffusive_mass_wd_u_star_avg_dlogd_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_6,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm,flux_random_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4, flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm,flux_random_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6, flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm
+
+    nb_samples_unc, total_error_nb, total_error_nb_norm, total_error_mass, total_error_mass_norm, total_error_nb_4, total_error_nb_norm_4, total_error_mass_4, total_error_mass_norm_4, total_error_nb_6, total_error_nb_norm_6, total_error_mass_6, total_error_mass_norm_6, F_diffusive_nb_wd_u_star, F_diffusive_nb_wd_u_star_4, F_diffusive_nb_wd_u_star_6, F_diffusive_mass_wd_u_star, F_diffusive_mass_wd_u_star_4, F_diffusive_mass_wd_u_star_6, F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_4, F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_6, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_4, F_diffusive_mass_wd_u_star_avg_dlogd_6, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_6, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm,flux_random_uncert_nb_wd_u_star_avg_dlogd_4, flux_random_uncert_mass_wd_u_star_avg_dlogd_4, flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm,flux_random_uncert_nb_wd_u_star_avg_dlogd_6, flux_random_uncert_mass_wd_u_star_avg_dlogd_6, flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm=mean_diff_flux(
+        correction_fidasU,flux_uncert_nb,flux_uncert_mass,F_diffusive_nb,F_diffusive_mass,limits_sectors,u_star_law, type_val='',norm_as_fidas=True)
     #F_diffusive_nb_wd_u_star, F_diffusive_mass_wd_u_star,F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,limits_sectors,u_star_law, type_val='',norm_as_fidas=True)
     #F_diffusive_nb_wd_u_star_avg_dlogd_all, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all, se_F_diffusive_nb_wd_u_star_avg_dlogd_all, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_all, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_all, F_diffusive_mass_wd_u_star_avg_dlogd_all, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all, se_F_diffusive_mass_wd_u_star_avg_dlogd_all, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_all, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_all=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,limits_sectors, u_star_law,type_val='all',norm_as_fidas=False)
     #F_diffusive_nb_wd_u_star_avg_dlogd_pos, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos, se_F_diffusive_nb_wd_u_star_avg_dlogd_pos, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_pos, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_pos, F_diffusive_mass_wd_u_star_avg_dlogd_pos, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos, se_F_diffusive_mass_wd_u_star_avg_dlogd_pos, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_pos, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_pos=mean_diff_flux(F_diffusive_nb,F_diffusive_mass,limits_sectors, u_star_law,type_val='positive',norm_as_fidas=False)
 
     # To plot also upper concent.
-    u_star_la, u_star_law_haboob4sept, u_star_law_haboob6sept, psd_dataframe_upper_wd_u_star, psd_dataframe_upper_wd_u_star_4, psd_dataframe_upper_wd_u_star_6, psd_dataframe_upper_mass_wd_u_star, psd_dataframe_upper_mass_wd_u_star_4, psd_dataframe_upper_mass_wd_u_star_6, psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_4, psd_dataframe_upper_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6 = mean_fidas(
-        u_star_law, psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
-        limits_sectors, dlogd, '', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=False,
-        cut_10microns=False, mean_norm_as_flux=False)
+    #u_star_la, u_star_law_haboob4sept, u_star_law_haboob6sept, psd_dataframe_upper_wd_u_star, psd_dataframe_upper_wd_u_star_4, psd_dataframe_upper_wd_u_star_6, psd_dataframe_upper_mass_wd_u_star, psd_dataframe_upper_mass_wd_u_star_4, psd_dataframe_upper_mass_wd_u_star_6, psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_4, psd_dataframe_upper_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd, se_psd_dataframe_upper_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_4, se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim_6, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4, nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6 = mean_fidas(
+    #    u_star_law, psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb, F_diffusive_mass, sdir_avg15min,
+    #    limits_sectors, dlogd, '', lower_limit_PSD_bin, upper_limit_PSD_bin, same_val_as_flux=False,
+    #    cut_10microns=False, mean_norm_as_flux=False)
 
     if fig06==True:
         plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('FidasL concentrations', 'dN/dln$\mathregular{D_i}$ (# m⁻³)',
@@ -3037,7 +3407,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                             nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_6,
                                                                             lower_limit_PSD_bin, upper_limit_PSD_bin,
                                                                             diameters,
-                                                                            u_star_la, 'log_mean',
+                                                                            u_star_la, 'log_mean','all',
                                                                             path_folder,
                                                                             'fig06_haboobs_PSD_dN_dNnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_without_integrating_02_19.png')
 
@@ -3062,9 +3432,9 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                             nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd_6,
                                                                             lower_limit_PSD_bin, upper_limit_PSD_bin,
                                                                             diameters,
-                                                                            u_star_la, 'log_mean',
+                                                                            u_star_la, 'log_mean','all',
                                                                             path_folder,
-                                                                            'fig06_upper_haboobs_PSD_dN_dNnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_without_integrating_02_19.png')
+                                                                            'fig06_FidasU_corrected.png')
 
 
 
@@ -3086,7 +3456,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_la, 'log_mean',
+                                                                    u_star_la, 'log_mean','all',
                                                                     path_folder, 'fig07_haboobs_PSD_dM_dMnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_integrating4int_02_19.png')
 
         plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('FidasU concentrations', 'dM/dln$\mathregular{D_i}$ (μgm⁻³)','Norm. dM/dln$\mathregular{D_i}$',
@@ -3106,8 +3476,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_la, 'log_mean',
-                                                                    path_folder, 'fig07_upper_haboobs_PSD_dM_dMnorm_lower_fidas_two_wind_dir_whole_campaign_from4thsept_integrating4int_02_19.png')
+                                                                    u_star_la, 'log_mean','all',
+                                                                    path_folder, 'fig07_FidasU_corrected.png')
 
 
     if fig0809==True:
@@ -3128,28 +3498,91 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_law, 'log_mean',
-                                                                    path_folder, 'fig08_haboobs_PSD_dN_dNnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration4int_02_19_as_fidas_filtering_all_neg_val_from042.png')
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig08_correcting_FidasU_estand_error_11102022.png')
 
         plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)','Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd,
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd_4,
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd_6,
-                                                                    flux_random_uncert_nb_wd_u_star_avg,
-                                                                    flux_random_uncert_nb_wd_u_star_avg_4,
-                                                                    flux_random_uncert_nb_wd_u_star_avg_6,
+                                                                    total_error_nb,
+                                                                    total_error_nb_4,
+                                                                    total_error_nb_6,
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,
                                                                     F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,
-                                                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
-                                                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,
-                                                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_nb_norm,
+                                                                    total_error_nb_norm_4,
+                                                                    total_error_nb_norm_6,
                                                                     nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,
                                                                     nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_law, 'log_mean',
-                                                                    path_folder, 'fig08_diff_flux_dN_random_uncert.png')
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig08_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_11102022.png')
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)','Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    total_error_nb,
+                                                                    total_error_nb_4,
+                                                                    total_error_nb_6,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_nb_norm,
+                                                                    total_error_nb_norm_4,
+                                                                    total_error_nb_norm_6,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','regular',
+                                                                    path_folder, 'fig08_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_only_regular_events.png')
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)','Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    total_error_nb,
+                                                                    total_error_nb_4,
+                                                                    total_error_nb_6,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_nb_norm,
+                                                                    total_error_nb_norm_4,
+                                                                    total_error_nb_norm_6,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','haboobs',
+                                                                    path_folder, 'fig08_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_only_haboobs_events.png')
+
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)','Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd_4,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd_6,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd_norm,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd_4_norm,
+                                                                    flux_random_uncert_nb_wd_u_star_avg_dlogd_6_norm,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig08_correcting_FidasU_random_uncert_11102022.png')
+
+
 
         plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)','Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd,
@@ -3168,29 +3601,89 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_law, 'log_mean',
-                                                                    path_folder, 'fig09_haboobs_PSD_dM_dMnorm_diff_flux_without_corr_two_wind_dir_from4thsept_integration4int_02_19_as_fidas_filtering_all_neg_val_from042.png')
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig09_correcting_FidasU_estand_error_11102022.png')
 
         plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)','Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd,
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd_4,
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd_6,
-                                                                    flux_random_uncert_mass_wd_u_star_avg,
-                                                                    flux_random_uncert_mass_wd_u_star_avg_4,
-                                                                    flux_random_uncert_mass_wd_u_star_avg_6,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd_4,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd_6,
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,
                                                                     F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,
-                                                                    se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
-                                                                    se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,
-                                                                    se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd_norm,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd_4_norm,
+                                                                    flux_random_uncert_mass_wd_u_star_avg_dlogd_6_norm,
                                                                     nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,
                                                                     nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_law, 'log_mean',
-                                                                    path_folder, 'fig09_diff_flux_dM_random_uncert.png')
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig09_correcting_FidasU_random_uncert_11102022.png')
 
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)','Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    total_error_mass,
+                                                                    total_error_mass_4,
+                                                                    total_error_mass_6,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_mass_norm,
+                                                                    total_error_mass_norm_4,
+                                                                    total_error_mass_norm_6,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','all',
+                                                                    path_folder, 'fig09_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_11102022.png')
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)','Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    total_error_mass,
+                                                                    total_error_mass_4,
+                                                                    total_error_mass_6,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_mass_norm,
+                                                                    total_error_mass_norm_4,
+                                                                    total_error_mass_norm_6,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','regular',
+                                                                    path_folder, 'fig09_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_only_regular_events.png')
+
+        plot_dir_mean_PSD_per_interval_u_star_two_wind_sectors_norm_no_norm('Diffusive flux', 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)','Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    total_error_mass,
+                                                                    total_error_mass_4,
+                                                                    total_error_mass_6,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_4,
+                                                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_6,
+                                                                    total_error_mass_norm,
+                                                                    total_error_mass_norm_4,
+                                                                    total_error_mass_norm_6,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_4,
+                                                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_6,
+                                                                    lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
+                                                                    u_star_law, 'log_mean','haboobs',
+                                                                    path_folder, 'fig09_correcting_FidasU_raiz_rand_uncert2_plus_estand_error2_only_haboob_events.png')
 
     plt.rc('ytick', labelsize=20)
     plt.rc('xtick', labelsize=20)
@@ -3414,7 +3907,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_deposition_flux_nb_dry_dep_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_deposition_flux_nb_dry_dep_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_law, 'log_mean',
+                                                                    u_star_law, 'log_mean','all',
                                                                     path_folder, 'dN_dry_dep_flux_with_direct_z0.png')
 
 
@@ -3435,7 +3928,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                                     nb_samples_deposition_flux_mass_dry_dep_wd_u_star_avg_dlogd_4,
                                                                     nb_samples_deposition_flux_mass_dry_dep_wd_u_star_avg_dlogd_6,
                                                                     lower_limit_PSD_bin,upper_limit_PSD_bin,diameters,
-                                                                    u_star_la, 'log_mean',
+                                                                    u_star_la, 'log_mean','all',
                                                                     path_folder, 'dM_dry_dep_flux_with_direct_z0.png')
 
 
@@ -3580,7 +4073,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                     labs_int.append(labs_hab[s] + ',' + str(
                             nb_samples_deposition_flux_nb_dry_dep_wd_u_star_avg_dlogd_4[i].iloc[s, 0])+str(', 04/09'))
             if i == 1:
-                labs_hab = ['(0.31, 0.35]', '(0.35, 0.42]', '0.59']
+                labs_hab = ['(0.31, 0.35]', '(0.35, 0.42]', '0.60']
             else:
                 labs_hab = ['(0.31, 0.35]', '(0.35, 0.42]', '0.49']
             for s, ind in enumerate(labs_hab):
@@ -3632,8 +4125,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 ax1.set_ylabel('|$\mathregular{F_{dep.n.}}$|/$\mathregular{F_n}$', fontsize=22)
 
 
-        fig.text(0.09,0.89,'a)', fontsize=22)
-        fig.text(0.5,0.89,'b)', fontsize=22)
+        fig.text(0.09,0.89,'(a)', fontsize=22)
+        fig.text(0.5,0.89,'(b)', fontsize=22)
         fig.tight_layout()
         fig.set_size_inches(23,29)
         fig.savefig(path_folder+name,bbox_inches='tight',dpi=200)
@@ -4080,7 +4573,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                     ax.set_ylabel(laby, fontsize=16)
                     if i==2 or i==3:
                         ax.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=16, labelpad=3)
-                    ax.set_ylim(bottom=5 * 10 ** -4, top=1.2)  # 5*10**-4, top=0.65
+                    ax.set_ylim(bottom=4 * 10 ** -4, top=1.2)  # 5*10**-4, top=0.65
                     ax.set_xlim(0.18, 22)
                     # ax1.set_xlabel('Mean diameter', fontsize=16)
                     plt.rc('ytick', labelsize=13)
@@ -4109,8 +4602,10 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                        handletextpad=0.2, columnspacing=0.8)
 
             #fig.legend(labs_int, bbox_to_anchor=(0.1, -0.148, 0.8, 0.2), borderaxespad=0, ncol=4,fontsize=14,handletextpad=0.2,columnspacing=0.8)
-            fig.text(0.04, 0.97, 'a)', fontsize=22)
-            fig.text(0.04, 0.51, 'b)', fontsize=22)
+            fig.text(0.03, 0.98, '(a)', fontsize=18)
+            fig.text(0.03, 0.52, '(c)', fontsize=18)
+            fig.text(0.51, 0.98, '(b)', fontsize=18)
+            fig.text(0.51, 0.52, '(d)', fontsize=18)
             fig.tight_layout()
             fig.set_size_inches(14, 14)
             fig.savefig(path_folder + name, dpi=600)
@@ -4123,13 +4618,13 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                                                              psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb,
                                                              F_diffusive_mass, u_star_law, dlogd,
                                                              lower_limit_PSD_bin, upper_limit_PSD_bin, 'only_positive',
-                                                             'only_as_flux',path_folder,'Fig11_18082022',False)
+                                                             'only_as_flux',path_folder,'Fig11_12102022',False)
     if fig12==True:
         comparison_PSD_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lower, psd_dataframe_lower_mass,
                                                              psd_dataframe_upper, psd_dataframe_upper_mass, F_diffusive_nb,
                                                              F_diffusive_mass, u_star_law, dlogd,
                                                              lower_limit_PSD_bin, upper_limit_PSD_bin, 'only_positive',
-                                                             'only_as_flux',path_folder,'Fig12_18082022',True)
+                                                             'only_as_flux',path_folder,'Fig12_13102022',True)
 
     lambdasF2F1=pd.DataFrame([1.0020349087489777, 0.993703165501596, 1.0204146778803358, 0.9878719416009588, 0.9784748200909025,
      0.9617067753394206, 0.9784148741952664, 0.949316072549388, 0.9592794765186595, 0.9649835639486133,

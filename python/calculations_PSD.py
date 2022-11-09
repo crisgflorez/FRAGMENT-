@@ -320,7 +320,6 @@ def psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_sta, dlogd, lower_limit_P
         nb_samples_int = []
 
         for j in range(len(indexes_timestamps)):
-
             psd_dataframe_upper_wd_u_star_avg_dlogd1, psd_dataframe_upper_wd_u_star_avg_dlogd_norm1,standard_error_dlogd1,standard_error_dlogd_norm1,nb_samples_used = PSD_mean(
                 psd_dataframe_upper_wd_u_star[i][j], dlogd,'', '',only_normalization=False, last_col=True,
                 lower_limit_PSD=False,upper_limit_PSD=False)
@@ -354,8 +353,132 @@ def psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_sta, dlogd, lower_limit_P
     return psd_dataframe_upper_wd_u_star_avg_dlogd, psd_dataframe_upper_wd_u_star_avg_dlogd_norm, psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim,standard_error_wd_u_star_avg_dlogd,standard_error_wd_u_star_avg_dlogd_norm,standard_error_wd_u_star_avg_dlogd_norm_lim,nb_samples
 
 
-def flux_uncert_wd_u_star_avg(flux_random_uncert_nb_wd_u_sta,flux_random_uncert_mass_wd_u_sta, limits_sectors, indexes_timestamps):
-    '''We calculate the average of the uncertainties over the ustar intervals'''
+def flux_uncert_wd_u_star_avg(flux_random_uncert_nb_wd_u_sta,flux_random_uncert_mass_wd_u_sta, limits_sectors, indexes_timestamps,dlogd):
+    '''We calculate the mean random uncert. for each interval of friction vel and wind direction sector '''
+    # limits_sectors: number of wind sectors
+    # indexes_timestamps_u_star: timesteps within each friction velocity interval
+    flux_random_uncert_nb_wd_u_star=copy.deepcopy(flux_random_uncert_nb_wd_u_sta)
+    flux_random_uncert_mass_wd_u_star=copy.deepcopy(flux_random_uncert_mass_wd_u_sta)
+
+    flux_random_uncert_nb_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_random_uncert_mass_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_random_uncert_nb_wd_u_star_avg_norm = list(range(len(limits_sectors)))
+    flux_random_uncert_mass_wd_u_star_avg_norm = list(range(len(limits_sectors)))
+    nb_samples = list(range(len(limits_sectors)))
+
+    for i in range(len(limits_sectors)):
+        flux_random_uncert_nb_wd_u_star_avg_int = []
+        flux_random_uncert_mass_wd_u_star_avg_int = []
+        flux_random_uncert_nb_wd_u_star_avg_int_norm = []
+        flux_random_uncert_mass_wd_u_star_avg_int_norm = []
+        nb_samples_int = []
+
+        for j in range(len(indexes_timestamps)):
+            tot_sum_nb = (flux_random_uncert_nb_wd_u_star[i][j]).sum(axis=1)
+            uncert_random_norm_each_timestep_nb = pd.DataFrame()
+            tot_sum_mass = (flux_random_uncert_mass_wd_u_star[i][j]).sum(axis=1)
+            uncert_random_norm_each_timestep_mass = pd.DataFrame()
+            for k in flux_random_uncert_nb_wd_u_star[i][j].columns:
+                uncert_random_norm_each_timestep_nb[k] = (flux_random_uncert_nb_wd_u_star[i][j][k]) / tot_sum_nb
+                uncert_random_norm_each_timestep_mass[k] = (flux_random_uncert_mass_wd_u_star[i][j][k]) / tot_sum_mass
+
+            uncert_cuadrado=(flux_random_uncert_nb_wd_u_star[i][j])**2
+            uncert_cuadrado_sum=uncert_cuadrado.sum()
+            uncert_cuadrado_sum_sqrt=np.sqrt(uncert_cuadrado_sum)
+            uncert_cuadrado_sum_sqrt_dividedN=(uncert_cuadrado_sum_sqrt/uncert_cuadrado[5].count())/dlogd
+            flux_random_uncert_nb_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN)
+
+            uncert_cuadrado_norm=(uncert_random_norm_each_timestep_nb)**2
+            uncert_cuadrado_sum_norm=uncert_cuadrado_norm.sum()
+            uncert_cuadrado_sum_sqrt_norm=np.sqrt(uncert_cuadrado_sum_norm)
+            uncert_cuadrado_sum_sqrt_dividedN_norm=(uncert_cuadrado_sum_sqrt_norm/uncert_cuadrado_norm[5].count())/dlogd
+            flux_random_uncert_nb_wd_u_star_avg_int_norm.append(uncert_cuadrado_sum_sqrt_dividedN_norm)
+
+            uncert_cuadrado2 = (flux_random_uncert_mass_wd_u_star[i][j]) ** 2
+            uncert_cuadrado_sum2 = uncert_cuadrado2.sum()
+            uncert_cuadrado_sum_sqrt2 = np.sqrt(uncert_cuadrado_sum2)
+            uncert_cuadrado_sum_sqrt_dividedN2 = (uncert_cuadrado_sum_sqrt2 / uncert_cuadrado2[5].count())/dlogd
+            flux_random_uncert_mass_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN2)
+
+            uncert_cuadrado2_norm = (uncert_random_norm_each_timestep_mass) ** 2
+            uncert_cuadrado_sum2_norm = uncert_cuadrado2_norm.sum()
+            uncert_cuadrado_sum_sqrt2_norm = np.sqrt(uncert_cuadrado_sum2_norm)
+            uncert_cuadrado_sum_sqrt_dividedN2_norm = (uncert_cuadrado_sum_sqrt2_norm / uncert_cuadrado2_norm[5].count())/dlogd
+            flux_random_uncert_mass_wd_u_star_avg_int_norm.append(uncert_cuadrado_sum_sqrt_dividedN2_norm)
+
+            nb_samples_int.append(uncert_cuadrado2[5].count())
+
+        flux_random_uncert_nb_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_nb_wd_u_star_avg_int)
+        flux_random_uncert_mass_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_mass_wd_u_star_avg_int)
+        flux_random_uncert_nb_wd_u_star_avg_norm[i] = pd.DataFrame(flux_random_uncert_nb_wd_u_star_avg_int_norm)
+        flux_random_uncert_mass_wd_u_star_avg_norm[i] = pd.DataFrame(flux_random_uncert_mass_wd_u_star_avg_int_norm)
+
+        nb_samples[i]=pd.DataFrame(nb_samples_int)
+
+    return flux_random_uncert_nb_wd_u_star_avg,flux_random_uncert_mass_wd_u_star_avg,flux_random_uncert_nb_wd_u_star_avg_norm,flux_random_uncert_mass_wd_u_star_avg_norm,nb_samples
+
+
+def flux_uncert_wd_u_star_avg_with_norm(flux_random_uncert_nb_wd_u_sta,flux_random_uncert_nb_norm_wd_u_sta,flux_random_uncert_mass_wd_u_sta,flux_random_uncert_mass_norm_wd_u_sta, limits_sectors, indexes_timestamps,dlogd):
+    '''We calculate the mean random uncert. for each interval of friction vel and wind direction sector '''
+    # limits_sectors: number of wind sectors
+    # indexes_timestamps_u_star: timesteps within each friction velocity interval
+    flux_random_uncert_nb_wd_u_star=copy.deepcopy(flux_random_uncert_nb_wd_u_sta)
+    flux_random_uncert_mass_wd_u_star=copy.deepcopy(flux_random_uncert_mass_wd_u_sta)
+    flux_random_uncert_nb_norm_wd_u_star=copy.deepcopy(flux_random_uncert_nb_norm_wd_u_sta)
+    flux_random_uncert_mass_norm_wd_u_star=copy.deepcopy(flux_random_uncert_mass_norm_wd_u_sta)
+
+    flux_random_uncert_nb_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_random_uncert_mass_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_random_uncert_nb_norm_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_random_uncert_mass_norm_wd_u_star_avg = list(range(len(limits_sectors)))
+    nb_samples = list(range(len(limits_sectors)))
+
+    for i in range(len(limits_sectors)):
+        flux_random_uncert_nb_wd_u_star_avg_int = []
+        flux_random_uncert_mass_wd_u_star_avg_int = []
+        flux_random_uncert_nb_wd_u_star_avg_int_norm = []
+        flux_random_uncert_mass_wd_u_star_avg_int_norm = []
+        nb_samples_int = []
+
+        for j in range(len(indexes_timestamps)):
+            uncert_cuadrado=(flux_random_uncert_nb_wd_u_star[i][j])**2
+            uncert_cuadrado_sum=uncert_cuadrado.sum()
+            uncert_cuadrado_sum_sqrt=np.sqrt(uncert_cuadrado_sum)
+            uncert_cuadrado_sum_sqrt_dividedN=(uncert_cuadrado_sum_sqrt/uncert_cuadrado[5].count())/dlogd
+            flux_random_uncert_nb_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN)
+
+            uncert_cuadrado_norm=(flux_random_uncert_nb_norm_wd_u_star[i][j])**2
+            uncert_cuadrado_sum_norm=uncert_cuadrado_norm.sum()
+            uncert_cuadrado_sum_sqrt_norm=np.sqrt(uncert_cuadrado_sum_norm)
+            uncert_cuadrado_sum_sqrt_dividedN_norm=(uncert_cuadrado_sum_sqrt_norm/uncert_cuadrado_norm[5].count()) #in the normalization it is already divided by dlogd in previous steps
+            flux_random_uncert_nb_wd_u_star_avg_int_norm.append(uncert_cuadrado_sum_sqrt_dividedN_norm)
+
+            uncert_cuadrado2 = (flux_random_uncert_mass_wd_u_star[i][j]) ** 2
+            uncert_cuadrado_sum2 = uncert_cuadrado2.sum()
+            uncert_cuadrado_sum_sqrt2 = np.sqrt(uncert_cuadrado_sum2)
+            uncert_cuadrado_sum_sqrt_dividedN2 = (uncert_cuadrado_sum_sqrt2 / uncert_cuadrado2[5].count())/dlogd
+            flux_random_uncert_mass_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN2)
+
+            uncert_cuadrado2_norm = (flux_random_uncert_mass_norm_wd_u_star[i][j]) ** 2
+            uncert_cuadrado_sum2_norm = uncert_cuadrado2_norm.sum()
+            uncert_cuadrado_sum_sqrt2_norm = np.sqrt(uncert_cuadrado_sum2_norm)
+            uncert_cuadrado_sum_sqrt_dividedN2_norm = (uncert_cuadrado_sum_sqrt2_norm / uncert_cuadrado2_norm[5].count()) #in the normalization it is already divided by dlogd in previous steps
+            flux_random_uncert_mass_wd_u_star_avg_int_norm.append(uncert_cuadrado_sum_sqrt_dividedN2_norm)
+
+            nb_samples_int.append(uncert_cuadrado2[5].count())
+
+        flux_random_uncert_nb_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_nb_wd_u_star_avg_int)
+        flux_random_uncert_mass_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_mass_wd_u_star_avg_int)
+        flux_random_uncert_nb_norm_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_nb_wd_u_star_avg_int_norm)
+        flux_random_uncert_mass_norm_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_mass_wd_u_star_avg_int_norm)
+
+        nb_samples[i]=pd.DataFrame(nb_samples_int)
+
+    return flux_random_uncert_nb_wd_u_star_avg,flux_random_uncert_mass_wd_u_star_avg,flux_random_uncert_nb_norm_wd_u_star_avg,flux_random_uncert_mass_norm_wd_u_star_avg,nb_samples
+
+
+def flux_uncert_wd_u_star_avg2(flux_random_uncert_nb_wd_u_sta,flux_random_uncert_mass_wd_u_sta, limits_sectors, indexes_timestamps,dlogd):
+    '''We calculate the mean random uncert. for each interval of friction vel and wind direction sector '''
     # limits_sectors: number of wind sectors
     # indexes_timestamps_u_star: timesteps within each friction velocity interval
     flux_random_uncert_nb_wd_u_star=copy.deepcopy(flux_random_uncert_nb_wd_u_sta)
@@ -374,22 +497,125 @@ def flux_uncert_wd_u_star_avg(flux_random_uncert_nb_wd_u_sta,flux_random_uncert_
             uncert_cuadrado=(flux_random_uncert_nb_wd_u_star[i][j])**2
             uncert_cuadrado_sum=uncert_cuadrado.sum()
             uncert_cuadrado_sum_sqrt=np.sqrt(uncert_cuadrado_sum)
-            uncert_cuadrado_sum_sqrt_dividedN=(uncert_cuadrado_sum_sqrt/uncert_cuadrado[5].count())
+            uncert_cuadrado_sum_sqrt_dividedN=(uncert_cuadrado_sum_sqrt/uncert_cuadrado[5].count())/dlogd
             flux_random_uncert_nb_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN)
 
             uncert_cuadrado2 = (flux_random_uncert_mass_wd_u_star[i][j]) ** 2
             uncert_cuadrado_sum2 = uncert_cuadrado2.sum()
             uncert_cuadrado_sum_sqrt2 = np.sqrt(uncert_cuadrado_sum2)
-            uncert_cuadrado_sum_sqrt_dividedN2 = (uncert_cuadrado_sum_sqrt2 / uncert_cuadrado2[5].count())
+            uncert_cuadrado_sum_sqrt_dividedN2 = (uncert_cuadrado_sum_sqrt2 / uncert_cuadrado2[5].count())/dlogd
             flux_random_uncert_mass_wd_u_star_avg_int.append(uncert_cuadrado_sum_sqrt_dividedN2)
 
             nb_samples_int.append(uncert_cuadrado2[5].count())
 
         flux_random_uncert_nb_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_nb_wd_u_star_avg_int)
         flux_random_uncert_mass_wd_u_star_avg[i] = pd.DataFrame(flux_random_uncert_mass_wd_u_star_avg_int)
+
         nb_samples[i]=pd.DataFrame(nb_samples_int)
 
     return flux_random_uncert_nb_wd_u_star_avg,flux_random_uncert_mass_wd_u_star_avg,nb_samples
+
+
+def flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlog,flux_random_uncert_mass_wd_u_star_avg_dlog,F_diffusive_nb_wd_u_star_avg_dlog,F_diffusive_mass_wd_u_star_avg_dlog,F_diffusive_nb_wd_u_star_avg_dlogd_nor,F_diffusive_mass_wd_u_star_avg_dlogd_nor):
+    '''We calculate the mean random uncert. for each interval of friction vel and wind direction sector '''
+    # limits_sectors: number of wind sectors
+    # indexes_timestamps_u_star: timesteps within each friction velocity interval
+    flux_random_uncert_nb_wd_u_star_avg_dlogd=copy.deepcopy(flux_random_uncert_nb_wd_u_star_avg_dlog)
+    flux_random_uncert_mass_wd_u_star_avg_dlogd=copy.deepcopy(flux_random_uncert_mass_wd_u_star_avg_dlog)
+    F_diffusive_nb_wd_u_star_avg_dlogd=copy.deepcopy(F_diffusive_nb_wd_u_star_avg_dlog)
+    F_diffusive_mass_wd_u_star_avg_dlogd=copy.deepcopy(F_diffusive_mass_wd_u_star_avg_dlog)
+    F_diffusive_nb_wd_u_star_avg_dlogd_norm=copy.deepcopy(F_diffusive_nb_wd_u_star_avg_dlogd_nor)
+    F_diffusive_mass_wd_u_star_avg_dlogd_norm=copy.deepcopy(F_diffusive_mass_wd_u_star_avg_dlogd_nor)
+
+    flux_random_uncert_nb_wd_u_star_avg_dlogd_norm = list(range(len(flux_random_uncert_nb_wd_u_star_avg_dlogd)))
+    flux_random_uncert_mass_wd_u_star_avg_dlogd_norm = list(range(len(flux_random_uncert_nb_wd_u_star_avg_dlogd)))
+
+    for i in range(len(flux_random_uncert_nb_wd_u_star_avg_dlogd)):
+        flux_random_uncert_nb_wd_u_star_avg_dlogd_norm[i]=(flux_random_uncert_nb_wd_u_star_avg_dlogd[i]/F_diffusive_nb_wd_u_star_avg_dlogd[i])*(F_diffusive_nb_wd_u_star_avg_dlogd_norm[i])
+        flux_random_uncert_mass_wd_u_star_avg_dlogd_norm[i]=(flux_random_uncert_mass_wd_u_star_avg_dlogd[i]/F_diffusive_mass_wd_u_star_avg_dlogd[i])*(F_diffusive_mass_wd_u_star_avg_dlogd_norm[i])
+
+    return flux_random_uncert_nb_wd_u_star_avg_dlogd_norm,flux_random_uncert_mass_wd_u_star_avg_dlogd_norm
+
+
+
+def flux_uncert_syst_wd_u_star_avg(flux_syst_uncert_nb_wd_u_sta,flux_syst_uncert_mass_wd_u_sta, limits_sectors, indexes_timestamps,dlogd):
+    '''We calculate the mean systematic uncert. for each interval of friction vel and wind direction sector '''
+    # limits_sectors: number of wind sectors
+    # indexes_timestamps_u_star: timesteps within each friction velocity interval
+    flux_syst_uncert_nb_wd_u_star=copy.deepcopy(flux_syst_uncert_nb_wd_u_sta)
+    flux_syst_uncert_mass_wd_u_star=copy.deepcopy(flux_syst_uncert_mass_wd_u_sta)
+
+    flux_syst_uncert_nb_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_syst_uncert_mass_wd_u_star_avg = list(range(len(limits_sectors)))
+    flux_syst_uncert_nb_wd_u_star_avg_norm = list(range(len(limits_sectors)))
+    flux_syst_uncert_mass_wd_u_star_avg_norm = list(range(len(limits_sectors)))
+    nb_samples = list(range(len(limits_sectors)))
+
+    for i in range(len(limits_sectors)):
+        flux_syst_uncert_nb_wd_u_star_avg_int = []
+        flux_syst_uncert_mass_wd_u_star_avg_int = []
+        flux_syst_uncert_nb_wd_u_star_avg_int_norm = []
+        flux_syst_uncert_mass_wd_u_star_avg_int_norm = []
+        nb_samples_int = []
+
+        for j in range(len(indexes_timestamps)):
+            tot_sum_nb = (flux_syst_uncert_nb_wd_u_star[i][j]).sum(axis=1)
+            uncert_syst_norm_each_timestep_nb = pd.DataFrame()
+            tot_sum_mass = (flux_syst_uncert_mass_wd_u_star[i][j]).sum(axis=1)
+            uncert_syst_norm_each_timestep_mass = pd.DataFrame()
+            for k in flux_syst_uncert_nb_wd_u_star[i][j].columns:
+                uncert_syst_norm_each_timestep_nb[k] = (flux_syst_uncert_nb_wd_u_star[i][j][k]) / tot_sum_nb
+                uncert_syst_norm_each_timestep_mass[k] = (flux_syst_uncert_mass_wd_u_star[i][j][k]) / tot_sum_mass
+
+            uncert_sum=(flux_syst_uncert_nb_wd_u_star[i][j]).sum()
+            uncert_sum_dividedN=(uncert_sum/flux_syst_uncert_nb_wd_u_star[i][j][5].count())/dlogd
+            flux_syst_uncert_nb_wd_u_star_avg_int.append(uncert_sum_dividedN)
+            uncert_sum_norm=(uncert_syst_norm_each_timestep_nb).sum()
+            uncert_sum_dividedN_norm=(uncert_sum_norm/flux_syst_uncert_nb_wd_u_star[i][j][5].count())/dlogd
+            flux_syst_uncert_nb_wd_u_star_avg_int_norm.append(uncert_sum_dividedN_norm)
+
+            uncert_sum2=(flux_syst_uncert_mass_wd_u_star[i][j]).sum()
+            uncert_sum_dividedN2=(uncert_sum2/flux_syst_uncert_mass_wd_u_star[i][j][5].count())/dlogd
+            flux_syst_uncert_mass_wd_u_star_avg_int.append(uncert_sum_dividedN2)
+            uncert_sum_norm2=(uncert_syst_norm_each_timestep_mass).sum()
+            uncert_sum_dividedN_norm2=(uncert_sum_norm2/flux_syst_uncert_mass_wd_u_star[i][j][5].count())/dlogd
+            flux_syst_uncert_mass_wd_u_star_avg_int_norm.append(uncert_sum_dividedN_norm2)
+            nb_samples_int.append(flux_syst_uncert_nb_wd_u_star[i][j][5].count())
+
+        flux_syst_uncert_nb_wd_u_star_avg[i] = pd.DataFrame(flux_syst_uncert_nb_wd_u_star_avg_int)
+        flux_syst_uncert_mass_wd_u_star_avg[i] = pd.DataFrame(flux_syst_uncert_mass_wd_u_star_avg_int)
+        flux_syst_uncert_nb_wd_u_star_avg_norm[i] = pd.DataFrame(flux_syst_uncert_nb_wd_u_star_avg_int_norm)
+        flux_syst_uncert_mass_wd_u_star_avg_norm[i] = pd.DataFrame(flux_syst_uncert_mass_wd_u_star_avg_int_norm)
+        nb_samples[i]=pd.DataFrame(nb_samples_int)
+
+    return flux_syst_uncert_nb_wd_u_star_avg,flux_syst_uncert_mass_wd_u_star_avg,flux_syst_uncert_nb_wd_u_star_avg_norm,flux_syst_uncert_mass_wd_u_star_avg_norm,nb_samples
+
+def flux_total_uncert_wd_u_star_avg(flux_syst_uncert_nb_wd_u_star_av,flux_random_uncert_nb_wd_u_star_av,flux_syst_uncert_nb_wd_u_star_avg_nor,flux_random_uncert_nb_wd_u_star_avg_nor,flux_syst_uncert_mass_wd_u_star_av,flux_random_uncert_mass_wd_u_star_av,flux_syst_uncert_mass_wd_u_star_avg_nor,flux_random_uncert_mass_wd_u_star_avg_nor):
+    '''We calculate the combination of two uncertainties as np.sqrt (uncert1^2+uncert2^2)'''
+    # limits_sectors: number of wind sectors
+    # indexes_timestamps_u_star: timesteps within each friction velocity interval
+    flux_syst_uncert_nb_wd_u_star_avg=copy.deepcopy(flux_syst_uncert_nb_wd_u_star_av)
+    flux_random_uncert_nb_wd_u_star_avg=copy.deepcopy(flux_random_uncert_nb_wd_u_star_av)
+    flux_syst_uncert_nb_wd_u_star_avg_norm=copy.deepcopy(flux_syst_uncert_nb_wd_u_star_avg_nor)
+    flux_random_uncert_nb_wd_u_star_avg_norm=copy.deepcopy(flux_random_uncert_nb_wd_u_star_avg_nor)
+
+    flux_syst_uncert_mass_wd_u_star_avg = copy.deepcopy(flux_syst_uncert_mass_wd_u_star_av)
+    flux_random_uncert_mass_wd_u_star_avg = copy.deepcopy(flux_random_uncert_mass_wd_u_star_av)
+    flux_syst_uncert_mass_wd_u_star_avg_norm = copy.deepcopy(flux_syst_uncert_mass_wd_u_star_avg_nor)
+    flux_random_uncert_mass_wd_u_star_avg_norm = copy.deepcopy(flux_random_uncert_mass_wd_u_star_avg_nor)
+
+    total_uncert_nb = list(range(len(flux_syst_uncert_nb_wd_u_star_avg)))
+    total_uncert_nb_norm = list(range(len(flux_syst_uncert_nb_wd_u_star_avg)))
+    total_uncert_mass = list(range(len(flux_syst_uncert_mass_wd_u_star_avg)))
+    total_uncert_mass_norm = list(range(len(flux_syst_uncert_mass_wd_u_star_avg)))
+
+    for i in range(len(flux_syst_uncert_nb_wd_u_star_avg)):
+        total_uncert_nb[i]=np.sqrt((flux_syst_uncert_nb_wd_u_star_avg[i]**2).add(flux_random_uncert_nb_wd_u_star_avg[i]**2, fill_value=0))
+        total_uncert_nb_norm[i] = np.sqrt((flux_syst_uncert_nb_wd_u_star_avg_norm[i]**2).add(flux_random_uncert_nb_wd_u_star_avg_norm[i]**2, fill_value=0))
+        total_uncert_mass[i]=np.sqrt((flux_syst_uncert_mass_wd_u_star_avg[i]**2).add(flux_random_uncert_mass_wd_u_star_avg[i]**2, fill_value=0))
+        total_uncert_mass_norm[i] = np.sqrt((flux_syst_uncert_mass_wd_u_star_avg_norm[i]**2).add(flux_random_uncert_mass_wd_u_star_avg_norm[i]**2, fill_value=0))
+
+    return total_uncert_nb,total_uncert_nb_norm,total_uncert_mass,total_uncert_mass_norm
 
 
 def all_flux_avg(F_diffusive_n, dlogd, lower_limit_PSD_bin,upper_limit_PSD_bin,type_val,
@@ -757,6 +983,7 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
             for i in dust_fluxes_above_threshold_avg_dlogd.columns:
                 dust_fluxes_above_threshold_avg_dlogd_norm[i] = (dust_fluxes_above_threshold[i]/avg_sum)/dlogd[i]
     return dust_fluxes_above_threshold_avg_dlogd, dust_fluxes_above_threshold_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm,nb_samples_used
+
 
 ###Median
 def PSD_median(dust_fluxes_above_threshold, dlogd,last_col=True):

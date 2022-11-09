@@ -100,6 +100,386 @@ import datetime
 from datetime import datetime
 from datetime import timedelta
 from calendar import monthrange
+
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/Graphs/'
+common_path = '/esarchive/scratch/cgonzal6'
+
+# We specify the frequency of the data (for instruments connected to datalogger 1 is always 1S) and the path where we have the netcdf files
+Freq = '1S'
+dat_nb = 1  # dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
+###PRESSURE###
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/barometer/p015.nc'
+p = open_datalogger_netcdf(path, Freq='1S', dat_nb=1)
+p = p.replace(-9999, np.nan)
+
+######## TEMPERATURE ##########
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/rtd_temp/t.nc'  # Path where it is the temperature file
+t = open_datalogger_netcdf(path, Freq, dat_nb)
+t = t.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+######## TEMPERATURE 0.5m ##########
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/temp_rh/t005.nc'  # Path where it is the temperature at 0,5m file
+t005 = open_datalogger_netcdf(path, Freq, dat_nb)
+t005 = t005.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+######## RELATIVE HUMIDITY 0.5m ##########
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/temp_rh/rh005.nc'  # Path where it is the relative humidity at 0.5m file
+rh005 = open_datalogger_netcdf(path, Freq, dat_nb)
+rh005 = rh005.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+##### WIND SPEED ######
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/2dsonics/wspd.nc'  # Path where it is the wind speed file
+wspd = open_datalogger_netcdf(path, Freq, dat_nb)
+wspd = wspd.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+##### WIND DIRECTION ######
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/2dsonics/sdir.nc'  # Path where it is the wind direction file
+sdir = open_datalogger_netcdf(path, Freq, dat_nb)
+sdir = sdir.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+##### SOIL HUMIDITY1######
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/reflectometers/smch1.nc'  # Path where it is the smch1 file
+smch1 = open_datalogger_netcdf(path, Freq, dat_nb)
+smch1 = smch1.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+##### SOIL HUMIDITY2######
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/reflectometers/smch2.nc'  # Path where it is the smch2 file
+smch2 = open_datalogger_netcdf(path, Freq, dat_nb)
+smch2 = smch2.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+##### SOIL HUMIDITY3######
+path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/reflectometers/smcv.nc'  # Path where it is the smcv file
+smcv = open_datalogger_netcdf(path, Freq, dat_nb)
+smcv = smcv.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+################ 15 MIN AVG FOR FILES FROM DATALOGGER 1 #########################
+# We do a 15-min average for wind speed
+wspd_avg15min = wspd.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+smch1_avg15min = smch1.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+smch2_avg15min = smch2.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+smcv_avg15min = smcv.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+# We calculate the wind components for each height at 1s resolution
+wind_comp_004 = wind_components(wspd.wspd004, sdir.sdir004)
+wind_comp_008 = wind_components(wspd.wspd008, sdir.sdir008)
+wind_comp_02 = wind_components(wspd.wspd02, sdir.sdir02)
+wind_comp_05 = wind_components(wspd.wspd05, sdir.sdir05)
+wind_comp_10 = wind_components(wspd.wspd10, sdir.sdir10)
+wind_comp = pd.concat([wind_comp_004, wind_comp_008, wind_comp_02, wind_comp_05, wind_comp_10], axis=1)
+wind_comp.columns = ['U_004', 'V_004', 'U_008', 'V_008', 'U_02', 'V_02', 'U_05', 'V_05', 'U_10', 'V_10']
+del wind_comp_02, wind_comp_008, wind_comp_004, wind_comp_10, wind_comp_05
+
+# We do a 15-min average
+t_avg15min = t.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+t005_avg15min = t005.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+p_avg15min = p.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+rh005_avg15min = rh005.resample('15min', label='right').mean()  # from 11:00:00 to 11:14:59 we assign 11:15:00
+sdir_avg15min = mean_sdir(wind_comp)  # We calculate 15min avg wind direction of 2 sonics
+
+
+def plot_fig02(u_star_law,t_avg15min, t005_avg15min, rh005_avg15min, wspd_avg15min, sdir_avg15min, dataframe_15min,
+               dataframe_15min_mass, diameters, type_mean_diam, lab_15min, x, yaxis_log, rel_conc, path_folder):
+    # dataframe_15min, dataframe_1h and dataframe_2h must contain a column called "Cn" which is the total amount of particles (cm⁻3) in the whole range
+    # dataframe_15min_mass, dataframe_1h_mass and dataframe_2h_mass must contain a column called "Cn_mass" which is the total amount of mass (microgr/m3) in the whole range
+    # lab_15min, lab_1h, lab_2h : labels of the lines plotted in the figures
+    # Title of the whole plot: example -> Fidas1 or Fidas2
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters is a dataframe containing 3 columns called "diam_min", "diam_mean" and "diam_max"
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    # If we choose mean this means we use the intermediate value between the two ends of each size interval
+    # if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    # yaxis_log == True or ==False
+    # rel_conc == True or ==False
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    hours, dateFmt, xlocator = type_plot(x)
+    plt.rc('ytick', labelsize=18)
+    plt.rc('xtick', labelsize=18)
+    # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+    mean_log_diam = np.sqrt(diameters.diam_min * diameters.diam_max)
+    if type_mean_diam == 'log_mean':
+        diameters.diam_mean = mean_log_diam
+
+    last_col = dataframe_15min.shape[1] - 1
+
+    gs_top = plt.GridSpec(7, 1, hspace=0.07)
+    gs_base = plt.GridSpec(7, 1, hspace=0.26)
+    fig = plt.figure()
+    ax_top = fig.add_subplot(gs_top[0, :])  # Need to create the first one to share...
+    other_axes_top = [fig.add_subplot(gs_top[i, :], sharex=ax_top) for i in range(1, 5)]
+    top_axes = [ax_top] + other_axes_top
+
+    ax_bo = fig.add_subplot(gs_base[5, :])  # Need to create the first one to share...
+    other_axes_bo = [fig.add_subplot(gs_base[i, :], sharex=ax_bo) for i in range(6, 7)]
+    bottom_axes = [ax_bo] + other_axes_bo
+
+    # Hide shared x-tick labels
+    for ax in top_axes:
+        plt.setp(ax.get_xticklabels(), visible=False)
+    for ax in bottom_axes[:-1]:
+        plt.setp(ax.get_xticklabels(), visible=False)
+
+    ax7 = top_axes[0]
+    # Subplot air temperature
+    ax7.plot(t_avg15min.index, t_avg15min['t01'], label='1m', color='#CD3700')  # color=[0,0.83,1]
+    ax7.plot(t_avg15min.index, t_avg15min['t02'], label='2m', color='#EEC900')  # color=[0.67, 1,0.3]
+    ax7.plot(t_avg15min.index, t_avg15min['t04'], label='4m', color='#87CEFF')  # color=[1,0.7,0]
+    ax7.plot(t_avg15min.index, t_avg15min['t08'], label='8m', color='#3A5FCD')  # color=[0.5,0,0]
+    # colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    # ax7.set_ylabel('Temperature (º)', fontsize=14)
+    ax7.set_ylim(bottom=0, top=30)
+    # ax2.margins(0)
+    leg = ax7.legend(framealpha=0.8, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=4)
+    leg_lines = leg.get_lines()
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    ax7.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax7.grid(b=True, which='major', color='k', linestyle='-')
+    ax7.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax7.set_xlim(t_avg15min.index[0], t_avg15min.index[len(t_avg15min.index) - 1])
+    ax7.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax7.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax7.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+        ax7.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    ax8 = top_axes[1]
+    # Subplot temp and relative humidity at 0.5m
+    ax9 = ax8.twinx()
+    ax9.set_ylabel('RH (%)', fontsize=18)
+    ax9.set_yticks(np.linspace(15, 95, 5))
+    ax9.set_ylim(5, 85)
+    ax9.yaxis.set_minor_locator(AutoMinorLocator(2))
+    lns2 = ax9.plot(rh005_avg15min.index, rh005_avg15min['rh005'], label='RH 0.5m', color='#008B00')
+    lns1 = ax8.plot(t005_avg15min.index, t005_avg15min['t005'], label='Temp. 0.5m', color='#8B0000')
+    lns = lns1 + lns2
+    labs = [l.get_label() for l in lns]
+    leg = ax8.legend(lns, labs, loc='upper right', borderpad=0.07, fontsize=18, markerscale=10, ncol=2)  # Legend
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    # ax8.set_ylabel('Temperature (º)',fontsize=14)
+    plt.rc('ytick', labelsize=13)
+    ax8.grid(b=True, which='major', color='k', linestyle='-')
+    ax8.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax8.set_yticks(np.linspace(0, 30, 5))
+    ax8.set_ylim(0, 30)
+    ax8.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax8.set_xlim(rh005_avg15min.index[0], rh005_avg15min.index[len(rh005_avg15min.index) - 1])
+    ax8.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax8.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax8.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+        ax8.axvline(x=index_lines, color='grey', alpha=0.2)
+    # fig, (ax5, ax6, ax7, ax8,ax9,ax1,ax3) = plt.subplots(7, sharex=True,gridspec_kw={'height_ratios': [1, 1,1,1,1,0.8,0.8],'hspace': 0.09})
+
+    ax9 = top_axes[2]
+    # Subplot air temperature
+    ax9.plot(p_avg15min.index, p_avg15min['p015'], label='1.5m', color='#8B0000')  # color=[0,0.83,1]
+    # colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    # ax7.set_ylabel('Temperature (º)', fontsize=14)
+    # ax9.set_ylim(bottom=15, top=45)
+    # ax2.margins(0)
+    leg = ax9.legend(framealpha=0.8, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=4)
+    leg_lines = leg.get_lines()
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    ax9.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax9.grid(b=True, which='major', color='k', linestyle='-')
+    ax9.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax9.set_xlim(p_avg15min.index[0], p_avg15min.index[len(p_avg15min.index) - 1])
+    ax9.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax9.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax9.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+        ax9.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    ax5 = top_axes[3]
+    # Subplot wind speed
+    ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd004'], label='0.4m', color='#8B0000')
+    ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd008'], label='0.8m', color='#EE6A50')
+    ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd02'], label='2m', color='#EEC900')
+    ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd05'], label='5m', color='#63B8FF')
+    ax5.plot(wspd_avg15min.index, wspd_avg15min['wspd10'], label='10m', color='#00008B')
+    # colors: (252 / 255, 209 / 255, 197 / 255), (112 / 255, 160 / 255, 205 / 255), (178 / 255, 178 / 255, 178 / 255), (128 / 255, 205 / 255, 193 / 255),(153 / 255, 0 / 255, 2 / 255)
+    # colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    # ax5.set_ylabel('Wind (m/s)', fontsize=18)
+    ax5.set_ylim(bottom=0, top=15)
+    # ax2.margins(0)
+    leg = ax5.legend(framealpha=0.5, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=5)
+    leg_lines = leg.get_lines()
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    ax5.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax5.grid(b=True, which='major', color='k', linestyle='-')
+    ax5.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax5.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+    ax5.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax5.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax5.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+        ax5.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    # ax6 = ax5.twinx()
+    # mn, mx = ax5.get_ylim()
+    # ax6.set_ylim(mn * 3600 / 1000, mx * 3600 / 1000)
+    # ax6.set_yticks(np.linspace(mn, mx * 3600 / 1000, 7))
+    # ax6.set_ylabel('Wind (km/h)', fontsize=16)
+
+    # Subplot wind direction
+    ax6 = top_axes[4]
+    for index_lines in sdir_avg15min.sdir02[u_star_law.u_star_law > 0.15]:
+        ax6.axhline(y=index_lines, color='grey', alpha=0.05)
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir004'], label='Wind dir. 0.4m', color='#8B0000', s=0.5)
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir008'], label='Wind dir. 0.8m', color='#EE6A50', s=0.5)
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir02'], label='Wind dir. 2m', color='#EEC900', s=0.5)
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir05'], label='Wind dir. 5m', color='#63B8FF', s=0.5)
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir10'], label='Wind dir. 10m', color='#00008B', s=0.5)
+    # ax6.set_ylabel('Wind Dir. (º)', fontsize=18)
+    ax6.set_ylim(bottom=0, top=360)
+    ax6.yaxis.set_major_locator(mticker.FixedLocator([0, 90, 180, 270, 360]))
+    ax6.yaxis.set_minor_locator(AutoMinorLocator(2))
+    # ax6.yaxis.set_minor_locator(mticker.FixedLocator([45,135,225,315]))
+    # ax6.legend(bbox_to_anchor=(0.984, 0.236),handletextpad=0.04,framealpha=0.5, frameon=False, fontsize=12, markerscale=7, loc='best', ncol=1)
+    ax6.grid(b=True, which='major', color='k', linestyle='-')
+    ax6.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax6.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+    ax6.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax6.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax6.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax6.tick_params(axis='x', labelsize=18)
+
+    # Subplot total number particles
+    ax1 = bottom_axes[0]
+    ax1.plot(dataframe_15min.index,
+             dataframe_15min['Cn'], label=lab_15min, color='black')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    # ax1.set_ylabel(' Number conc.(# m⁻³)', fontsize=18)
+    # ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
+    ax1.set_yscale('log')
+    # ax1.set_ylim(bottom=0, top = 1200)
+    ax1.tick_params(axis='both', labelsize=18)
+    plt.rc('ytick', labelsize=18)
+    plt.rc('xtick', labelsize=18)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    # ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    colors_new_cmap = ['#00008B', '#104E8B', '#436EEE', '#63B8FF', '#76EEC6', '#EEC900', '#CD8162', '#8B5A00',
+                       '#8B2323']
+    b = []
+    for i in colors_new_cmap:
+        b.append(mpl.colors.to_hex(i))
+
+    cmap = mpl.colors.LinearSegmentedColormap.from_list(
+        'Custom cmap', b, 8)
+
+    ax2 = ax1.twinx()
+    CS = ax2.contourf(dataframe_15min.index, diameters.diam_mean, np.transpose(dataframe_15min.iloc[:, 0:last_col]),
+                      locator=ticker.LogLocator(), cmap=cmap, alpha=0.5)
+    if yaxis_log == True:
+        ax2.set_yscale('log')
+    p2 = ax2.get_position().get_points().flatten()
+    ax_cbar1 = fig.add_axes([p2[0], 0.3147, p2[2] - p2[0], 0.006])
+    cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=14)
+    cbar.solids.set(alpha=0.8)
+    if rel_conc == True:
+        cbar.set_label('% Nb. concent. per bin between 0.25-19.11µm (%)', fontsize=12, labelpad=-11, y=0.8)
+    else:
+        cbar.set_label('Nb. concent. per bin between 0.25-19.11µm (# m⁻³)', fontsize=12, labelpad=-11, y=0.8)
+    ax2.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=18)
+    ax2.set_ylim(0.26417, diameters.diam_mean.max())
+    leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    ax1.set_zorder(ax2.get_zorder() + 1)
+    ax1.patch.set_visible(False)
+    # ax2.add_artist(leg1)
+    # leg1.remove()
+    ax1.set_xlim(dataframe_15min.index[0], dataframe_15min.index[len(dataframe_15min.index) - 1])
+    # ax1.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+
+    # Subplot mass concent 15min
+    ax3 = bottom_axes[1]
+    ax3.plot(dataframe_15min_mass.index,
+             dataframe_15min_mass['Cn_mass'], label=lab_15min, color='black')
+    # plt.ylim(-20, 40) #the maximum is around 27m/s
+    # ax3.set_ylabel(' Mass conc.(μgm⁻³)', fontsize=18)
+    ax3.set_yscale('log')
+    # ax1.set_ylim(bottom=0, top = 1200)
+    ax3.tick_params(axis='both', labelsize=18)
+    ax3.grid(b=True, which='major', color='k', linestyle='-')
+    ax3.grid(b=True, which='minor', color='grey', linestyle='--')
+    # ax1.yaxis.set_minor_locator(AutoMinorLocator())
+
+    # 8B7500
+    colors_new_cmap = ['#00008B', '#104E8B', '#436EEE', '#63B8FF', '#76EEC6', '#EEC900', '#CD8162', '#8B7500',
+                       '#8B5A00', '#8B2323']
+    b = []
+    for i in colors_new_cmap:
+        b.append(mpl.colors.to_hex(i))
+
+    cmap2 = mpl.colors.LinearSegmentedColormap.from_list(
+        'Custom cmap', b, 9)
+    ax4 = ax3.twinx()
+    CS = ax4.contourf(dataframe_15min_mass.index, diameters.diam_mean,
+                      np.transpose(dataframe_15min_mass.iloc[:, 0:last_col]),
+                      locator=ticker.LogLocator(), cmap=cmap2, alpha=0.5)
+    if yaxis_log == True:
+        ax4.set_yscale('log')
+    p2 = ax4.get_position().get_points().flatten()
+    ax_cbar1 = fig.add_axes([p2[0], 0.201, p2[2] - p2[0], 0.006])
+    cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
+    ax_cbar1.xaxis.set_ticks_position("top")
+    ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=14)
+    cbar.solids.set(alpha=0.8)
+    if rel_conc == True:
+        cbar.set_label('% Mass concent. per bin between 0.25-19.11µm (%)', fontsize=12, labelpad=-11, y=0.8)
+    else:
+        cbar.set_label('Mass concent. per bin between 0.25-19.11µm (μgm⁻³)', fontsize=12, labelpad=-11, y=0.8)
+    ax4.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=17)
+    ax4.set_ylim(0.26417, diameters.diam_mean.max())
+    leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+    leg1.set_zorder(20)
+    ax3.set_zorder(ax4.get_zorder() + 1)
+    ax3.patch.set_visible(False)
+    ax3.set_xlim(dataframe_15min_mass.index[0], dataframe_15min_mass.index[len(dataframe_15min_mass.index) - 1])
+    ax3.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax3.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax3.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    for index, label in enumerate(ax3.xaxis.get_ticklabels()):
+        if index % 2 != 0:
+            label.set_visible(False)
+
+    fig.text(0.086, 0.788, 'Temperature (°C)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.88, '(a)', fontsize=17)
+    fig.text(0.086, 0.676, 'Temperature (°C)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.769, '(b)', fontsize=17)
+    fig.text(0.086, 0.573, 'Pressure (hPa)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.658, '(c)', fontsize=17)
+    fig.text(0.086, 0.469, 'Wind (ms⁻¹)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.547, '(d)', fontsize=17)
+    fig.text(0.086, 0.350, 'Wind Dir. (°)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.438, '(e)', fontsize=17)
+    fig.text(0.086, 0.217, ' N$_{(0.25-19.11)µm}$ (# m⁻³)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.32, '(f)', fontsize=17)
+    fig.text(0.086, 0.097, ' M$_{(0.25-19.11)µm}$ (μgm⁻³)', fontsize=17, rotation=90)
+    fig.text(0.07, 0.20, '(g)', fontsize=17)
+    fig.tight_layout()
+    fig.set_size_inches(21, 23)
+    name = '/fig01_iceland.png'
+    fig.savefig(path_folder + name, bbox_inches='tight', dpi=150)
+
+
+
+plot_fig02(ustar0_EC,t_avg15min, t005_avg15min, rh005_avg15min, wspd_avg15min, sdir_avg15min, psd_dataframe_lower_15avg_iceland,
+           psd_dataframe_lower_mass_15avg_iceland, diameters_fidas_iceland, 'log_mean', '15min_avg', 2, True, False, path_folder)
+
+
 ########################################################################################
 ########################################################################################
 ###Open friction velocity files from Iceland (Sylvain)

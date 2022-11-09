@@ -17,7 +17,7 @@ from wind_direction_mean_functions import wind_components, mean_sdir
 #from windrose import WindAxes
 import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
-
+from lamda_for_uncertainty import lamda_and_random_dev_calc
 ########################################################################################
 ########################################################################################
 
@@ -61,7 +61,7 @@ from matplotlib.ticker import AutoMinorLocator
 #only_pos_val=False
 #heavy_corr=False
 #local=True
-def calculations_dust_fluxes(correction_fidasU,lambdas_nb,local,method_diam,dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val):
+def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val):
     if local==True:
         common_path = '/home/cgonzal6/Documents'
     else:
@@ -309,7 +309,11 @@ def calculations_dust_fluxes(correction_fidasU,lambdas_nb,local,method_diam,dust
                                                                                     psd_dataframe_lower, diameters)
 
     if correction_fidasU==True:
-        psd_dataframe_upper=psd_dataframe_upper.iloc[:,:-1]*lambdas_nb
+        # this is for calculating the parameter of correction during the intercomparison period
+        lambdas_nb, lambdas_mass, std_random_dev_nb, std_random_dev_mass,a_nb,b_nb,a_mass,b_mass = lamda_and_random_dev_calc(local,
+                                                                                                     limit_lambda=False,
+                                                                                                     aggreg_int=False)
+        psd_dataframe_upper=psd_dataframe_upper*lambdas_nb
 
     # We calculate the difference between lower and upper concentrations
     dif_conc_nb = psd_dataframe_lower - psd_dataframe_upper

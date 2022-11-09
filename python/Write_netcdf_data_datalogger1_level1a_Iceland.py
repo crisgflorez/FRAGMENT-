@@ -120,6 +120,18 @@ class datalogger1_level1a(object):
         self.smch2 = None
         self.perh2 = None
 
+        self.height_rad = None
+        self.height_tripod = None
+        self.height_wspd004 = None
+        self.height_wspd008 = None
+        self.height_wspd02 = None
+        self.height_wspd05 = None
+        self.height_wspd10 = None
+        self.height_t01 = None
+        self.height_t02 = None
+        self.height_t04 = None
+        self.height_t08 = None
+
         self.time = None
         self.station_name = 'Paradise'
         self.station = 1 #because there is only one station
@@ -170,7 +182,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': '%',
-                    'height_above_ground level': '0.5 m',
+                    'height_above_ground_level': '0.5 m',
                     'instrument': 'HC2S3 Temperature and Relative Humidity Probe (Campbell Scientific)',
                     'long_name': "Relative humidity",
                 },
@@ -182,7 +194,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming shortwave radiation",
                 },
@@ -194,7 +206,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing shortwave radiation",
                 },
@@ -206,7 +218,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'K',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -218,7 +230,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming longwave radiation",
                 },
@@ -230,7 +242,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_rad,
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing longwave radiation",
                 },
@@ -242,7 +254,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mm',
-                    'height_above_ground level': '1 m',
+                    'height_above_ground_level': '1 m',
                     'instrument': '52203 Tipping Bucket Raingauge (Campbell Scientific)',
                     'long_name': "Precipitation",
                 },
@@ -254,7 +266,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mbar',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CS106 Barometric Pressure Sensor (Campbell Scientific)',
                     'long_name': "Barometric pressure",
                 },
@@ -266,7 +278,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'V',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
                     'long_name': "Battery voltage",
                 },
@@ -278,7 +290,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -290,7 +302,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'V',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
                     'long_name': "Battery voltage",
                 },
@@ -302,7 +314,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '1.5 m',
+                    'height_above_ground_level': self.height_tripod,
                     'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -314,7 +326,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '0.4 m',
+                    'height_above_ground_level': self.height_wspd004,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -327,7 +339,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '0.8 m',
+                    'height_above_ground_level': self.height_wspd008,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -340,7 +352,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_wspd02,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -353,7 +365,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '5 m',
+                    'height_above_ground_level': self.height_wspd05,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -366,7 +378,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground level': '10 m',
+                    'height_above_ground_level': self.height_wspd10,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -379,7 +391,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '0.4 m',
+                    'height_above_ground_level': self.height_wspd004,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -392,7 +404,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '0.8 m',
+                    'height_above_ground_level': self.height_wspd008,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -405,7 +417,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_wspd02,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -418,7 +430,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '5 m',
+                    'height_above_ground_level': self.height_wspd05,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -431,7 +443,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground level': '10 m',
+                    'height_above_ground_level': self.height_wspd10,
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
                     'Additional_note_original_resolution': " 2 seconds instantaneous"
@@ -444,7 +456,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '1 m',
+                    'height_above_ground_level': self.height_t01,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -456,7 +468,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground level': '1 m',
+                    'height_above_ground_level': self.height_t01,
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
                 },
@@ -468,7 +480,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_t02,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -480,7 +492,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground level': '2 m',
+                    'height_above_ground_level': self.height_t02,
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
                 },
@@ -492,7 +504,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '4 m',
+                    'height_above_ground_level': self.height_t04,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -504,7 +516,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground level': '4 m',
+                    'height_above_ground_level': self.height_t04,
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
                 },
@@ -516,7 +528,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground level': '8 m',
+                    'height_above_ground_level': self.height_t08,
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
                 },
@@ -528,7 +540,7 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground level': '8 m',
+                    'height_above_ground_level': self.height_t08,
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
                 },
@@ -1096,6 +1108,90 @@ class datalogger1_level1a(object):
         smch2 = dataframe[self.smch2_var].to_numpy()
         perh2 = dataframe[self.perh2_var].to_numpy()
 
+        #The flooding started during the morning of 24th Aug
+        #At 16:42:57h there was each time more water and we decided to move the two 2dsonics closer to the ground
+        #We consider a change in the height in all the instruments from this point due to the layer of water and then layer of sediments
+
+        height_rad=(pd.Series([1.57])).repeat(len(dataframe))
+        height_rad.index = dataframe.index
+        height_rad.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.35
+        height_rad[np.isnan(dataframe.SR01Up)]=np.nan
+        height_rad=height_rad.to_numpy()
+
+        height_tripod=(pd.Series([1.5])).repeat(len(dataframe))
+        height_tripod.index = dataframe.index
+        height_tripod.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.28
+        height_tripod[np.isnan(dataframe.BP_mbar)]=np.nan
+        height_tripod=height_tripod.to_numpy()
+
+        height_wspd004=(pd.Series([0.4])).repeat(len(dataframe))
+        height_wspd004.index = dataframe.index
+        height_wspd004.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd004.loc['2021-08-27 12:48:01':'2021-09-04 10:58:28']=0.65 #Sylvain relocated the two 2dsonics closer to the ground
+        height_wspd004[np.isnan(dataframe.WS_ms_1)]=np.nan
+        height_wspd004=height_wspd004.to_numpy()
+
+        height_wspd008=(pd.Series([0.8])).repeat(len(dataframe))
+        height_wspd008.index = dataframe.index
+        height_wspd008.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd008.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']= 1.1 #Sylvain relocated the two 2dsonics closer to the ground
+        height_wspd008[np.isnan(dataframe.WS_ms_2)]=np.nan
+        height_wspd008=height_wspd008.to_numpy()
+
+        height_wspd02=(pd.Series([2])).repeat(len(dataframe))
+        height_wspd02.index = dataframe.index
+        height_wspd02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd02[np.isnan(dataframe.WS_ms_2)]=np.nan
+        height_wspd02=height_wspd02.to_numpy()
+
+        height_wspd05=(pd.Series([5])).repeat(len(dataframe))
+        height_wspd05.index = dataframe.index
+        height_wspd05.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=4.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd05[np.isnan(dataframe.WS_ms_3)]=np.nan
+        height_wspd05=height_wspd05.to_numpy()
+
+        height_wspd10=(pd.Series([9.9])).repeat(len(dataframe))
+        height_wspd10.index = dataframe.index
+        height_wspd10.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=9.68 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_wspd10[np.isnan(dataframe.WS_ms_3)]=np.nan
+        height_wspd10=height_wspd10.to_numpy()
+
+        height_t01 = (pd.Series([1])).repeat(len(dataframe))
+        height_t01.index = dataframe.index
+        height_t01.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 0.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t01[np.isnan(dataframe.RTD_C_1)] = np.nan
+        height_t01=height_t01.to_numpy()
+
+        height_t02 = (pd.Series([2])).repeat(len(dataframe))
+        height_t02.index = dataframe.index
+        height_t02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 1.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t02[np.isnan(dataframe.RTD_C_2)] = np.nan
+        height_t02 = height_t02.to_numpy()
+
+        height_t04 = (pd.Series([4])).repeat(len(dataframe))
+        height_t04.index = dataframe.index
+        height_t04.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 3.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t04[np.isnan(dataframe.RTD_C_3)] = np.nan
+        height_t04 = height_t04.to_numpy()
+
+        height_t08 = (pd.Series([8])).repeat(len(dataframe))
+        height_t08.index = dataframe.index
+        height_t08.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 7.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
+        height_t08[np.isnan(dataframe.RTD_C_4)] = np.nan
+        height_t08 = height_t08.to_numpy()
+
+        self.height_rad =np.ma.masked_where(np.isnan(height_rad), height_rad)
+        self.height_tripod = np.ma.masked_where(np.isnan(height_tripod), height_tripod)
+        self.height_wspd004 = np.ma.masked_where(np.isnan(height_wspd004), height_wspd004)
+        self.height_wspd008 = np.ma.masked_where(np.isnan(height_wspd008), height_wspd008)
+        self.height_wspd02 = np.ma.masked_where(np.isnan(height_wspd02), height_wspd02)
+        self.height_wspd05 = np.ma.masked_where(np.isnan(height_wspd05), height_wspd05)
+        self.height_wspd10 = np.ma.masked_where(np.isnan(height_wspd10), height_wspd10)
+        self.height_t01 = np.ma.masked_where(np.isnan(height_t01), height_t01)
+        self.height_t02 = np.ma.masked_where(np.isnan(height_t02), height_t02)
+        self.height_t04 = np.ma.masked_where(np.isnan(height_t04), height_t04)
+        self.height_t08 = np.ma.masked_where(np.isnan(height_t08), height_t08)
+
         print("Setting variables ...")
         #We put a mask to differentiate nan values
         self.t005 = np.ma.masked_where(np.isnan(t005), t005)
@@ -1138,8 +1234,6 @@ class datalogger1_level1a(object):
         #I make a print to show only valid values. This means i hide masked values
         #print(self.RH[~self.RH.mask])
         self.write_netcdf()
-
-
 
 if __name__ == "__main__":
     x = datalogger1_level1a()
