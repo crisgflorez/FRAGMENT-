@@ -476,6 +476,10 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
     F_diffusive_nb_without_heavy_correction = pd.DataFrame()
     cte_uncert = pd.DataFrame()
 
+    #Instead of using the correction of heavy particles for each timestep and bin we calculate a mean for each bin during the whole campaign
+    ###############################################
+    #correction_heavy_1m=correction_heavy_1m.mean()
+    ###############################################
     # We finally estimate the diffusive flux
     for idx, i in enumerate(diameters.diam_mean):
         print(idx, i)
@@ -484,11 +488,19 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
         F_diffusive_mass[idx] = (correction_heavy_1m.iloc[:, idx] * u_star_law.u_star_law * kappa * dif_conc_mass.iloc[
                                                                                                     :, idx]) / (
                                             log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
+        #F_diffusive_mass[idx] = (correction_heavy_1m.iloc[idx] * u_star_law.u_star_law * kappa * dif_conc_mass.iloc[
+        #                                                                                            :, idx]) / (
+        #                                    log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
         F_diffusive_nb[idx] = (correction_heavy_1m.iloc[:, idx] * u_star_law.u_star_law * kappa * 1 * pow(10,
                                                                                                           6) * dif_conc_nb.iloc[
                                                                                                                :,
                                                                                                                idx]) / (
                                           log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
+        #F_diffusive_nb[idx] = (correction_heavy_1m.iloc[idx] * u_star_law.u_star_law * kappa * 1 * pow(10,
+        #                                                                                                  6) * dif_conc_nb.iloc[
+        #                                                                                                       :,
+        #                                                                                                       idx]) / (
+        #                                  log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
         F_diffusive_mass_without_heavy_correction[idx] = (u_star_law.u_star_law * kappa * dif_conc_mass.iloc[:,
                                                                                           idx]) / (
                                                                      log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
@@ -817,8 +829,8 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
     # dust_flux_nb.iloc[(np.where(dust_flux_nb.Cn < 0))[0]]=np.nan
 
     if method==2:
-        return cte_uncert,Z0S1,psd_intermediate,psd_intermediate_mass,terminal_vel_avg15min,VDDP1, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb, dust_flux_mass, diameters
+        return correction_heavy_1m,cte_uncert,Z0S1,psd_intermediate,psd_intermediate_mass,terminal_vel_avg15min,VDDP1, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb, dust_flux_mass, diameters
     else:
-        return cte_uncert,Z0S1,VDDP2,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper, b_upper, c_upper, C_r_nb_upper,C_r_upper, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper, surf_deposition_flux_mass_upper, dust_flux_nb, dust_flux_mass, diameters
+        return correction_heavy_1m,cte_uncert,Z0S1,VDDP2,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper, b_upper, c_upper, C_r_nb_upper,C_r_upper, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper, surf_deposition_flux_mass_upper, dust_flux_nb, dust_flux_mass, diameters
 
 

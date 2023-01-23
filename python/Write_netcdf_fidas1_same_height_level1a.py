@@ -32,7 +32,7 @@ import time
 
 #We create 2 netcdf files one for fidas1 and another one for fidas2 during the period:
 #1/10/2019 00:00:00 to 2/10/2019 08:00:00 UTC
-#During this period both fidas where placed at the same height: 1.69m
+#During this period both fidas were placed at the same height: 1.69m
 #Attention!!! We do not know exactly at what time they started to be at the same height. It seems it was around 10h (local time) of 1/10/2019
 #So, even if the netcdf starts on 1/10/2019 at 00UTC for comparison between instruments better to start at 8UTC or later
 #This script creates file for fidas1. Time resolution:2min

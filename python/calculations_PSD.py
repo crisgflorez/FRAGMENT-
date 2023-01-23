@@ -959,12 +959,13 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
             dust_fluxes_above_threshold_norm_each_timestep[i] = (dust_fluxes_above_threshold[i] / tot_sum)
         dust_fluxes_above_threshold_avg = dust_fluxes_above_threshold.mean(axis=0)
         dust_fluxes_above_threshold_avg_norm = dust_fluxes_above_threshold_norm_each_timestep.mean(axis=0)
-        estandar_error = (dust_fluxes_above_threshold.std(axis=0))/math.sqrt((dust_fluxes_above_threshold.iloc[:,13]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
+        s=round(dust_fluxes_above_threshold.shape[1] / 2) #this is to select a column in which count the number of non nan values
+        estandar_error = (dust_fluxes_above_threshold.std(axis=0))/math.sqrt((dust_fluxes_above_threshold.iloc[:,s]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
         estandar_error_norm = (dust_fluxes_above_threshold_norm_each_timestep.std(axis=0)) / math.sqrt((
             dust_fluxes_above_threshold_norm_each_timestep.iloc[:,
-            13]).count()) # std is dividing by N-1 by default take care because if you use np.std is divided N by default
+            s]).count()) # std is dividing by N-1 by default take care because if you use np.std is divided N by default
         #I chose 20 arbitrary because is in the middle of the PSD and will not be affected by cuts in the normalization
-        nb_samples_used=(dust_fluxes_above_threshold.iloc[:,13]).count()
+        nb_samples_used=(dust_fluxes_above_threshold.iloc[:,s]).count()
 
         dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold_avg / dlogd
         estandar_error_dlogd = estandar_error/ dlogd

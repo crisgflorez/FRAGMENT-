@@ -96,12 +96,17 @@ def open_psd_level2_netcdf(path):
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
+    if 'altitude' in f.variables:
+        altitude = ma.getdata(f.variables['altitude'][:])
+        var_i=5
+    else:
+        var_i=4
+
 
     #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diameters= pd.DataFrame()
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+    for idx, ncvar_name in enumerate(list(f.variables)[var_i:]):
         if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1' or ncvar_name =='psd_welas_15avg':
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
@@ -141,12 +146,16 @@ def open_any_netcdf(path, var_nam):
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
-
+    #altitude = ma.getdata(f.variables['altitude'][:])
+    if 'altitude' in f.variables:
+        altitude = ma.getdata(f.variables['altitude'][:])
+        var_i=5
+    else:
+        var_i=4
     #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diameters= pd.DataFrame()
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+    for idx, ncvar_name in enumerate(list(f.variables)[var_i:]):
         if ncvar_name== var_nam:
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
@@ -449,13 +458,18 @@ def open_friction_vel_netcdf(path):
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
-    altitude = ma.getdata(f.variables['altitude'][:])
+    if 'altitude' in f.variables:
+        altitude = ma.getdata(f.variables['altitude'][:])
+        var_i=5
+    else:
+        var_i=4
+
 
     #We construct a dataframe with datetime and main variables of the netcdf file
     dataframe=pd.DataFrame()
     dataframe['date_time']=date_time
 
-    for idx, ncvar_name in enumerate(list(f.variables)[5:]):
+    for idx, ncvar_name in enumerate(list(f.variables)[var_i:]):
         ncvar = f.variables[ncvar_name][:]
         # Removing the mask
         ncvar = ma.getdata(ncvar)

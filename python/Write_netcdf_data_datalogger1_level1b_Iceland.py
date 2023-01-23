@@ -1008,7 +1008,7 @@ class datalogger1_level1b(object):
         """ Read html/csv files daily downloaded from AERONET website """
 
         dataframe = self.load_Tabla_1_sec()
-        dataframe=dataframe.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
+        #dataframe=dataframe.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
         dataframe=self.filters_level1b(dataframe)
 
         time_vector=[(dataframe.index[idx+1]-dataframe.index[0]).total_seconds() for idx in range(len(dataframe.index)-1)]

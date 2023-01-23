@@ -100,6 +100,7 @@ import datetime
 from datetime import datetime
 from datetime import timedelta
 from calendar import monthrange
+from matplotlib import ticker, cm
 
 path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/Graphs/'
 common_path = '/esarchive/scratch/cgonzal6'
@@ -465,13 +466,13 @@ def plot_fig02(u_star_law,t_avg15min, t005_avg15min, rh005_avg15min, wspd_avg15m
     fig.text(0.07, 0.547, '(d)', fontsize=17)
     fig.text(0.086, 0.350, 'Wind Dir. (°)', fontsize=17, rotation=90)
     fig.text(0.07, 0.438, '(e)', fontsize=17)
-    fig.text(0.086, 0.217, ' N$_{(0.25-19.11)µm}$ (# m⁻³)', fontsize=17, rotation=90)
+    fig.text(0.086, 0.217, ' C$_{l}^n$ (# m⁻³)', fontsize=17, rotation=90)
     fig.text(0.07, 0.32, '(f)', fontsize=17)
-    fig.text(0.086, 0.097, ' M$_{(0.25-19.11)µm}$ (μgm⁻³)', fontsize=17, rotation=90)
+    fig.text(0.086, 0.097, ' C$_{l}^m$ (μgm⁻³)', fontsize=17, rotation=90)
     fig.text(0.07, 0.20, '(g)', fontsize=17)
     fig.tight_layout()
     fig.set_size_inches(21, 23)
-    name = '/fig01_iceland.png'
+    name = '/fig01_extended_iceland.png'
     fig.savefig(path_folder + name, bbox_inches='tight', dpi=150)
 
 

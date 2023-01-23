@@ -101,7 +101,7 @@ class friction_velocity_level2_15min_law(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'long_name': "15-minute friction velocity calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height = 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10% ",
+                    'long_name': "15-minute friction velocity calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height ~ 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10% ",
                 },
                 'val': self.u_star_law,
             },
@@ -141,7 +141,7 @@ class friction_velocity_level2_15min_law(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'adimensional',
-                    'long_name': "15-minute z_ref/L=2/L calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height = 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10%",
+                    'long_name': "15-minute z_ref/L=~2/L calculated through law of the wall method filtering values when wind speed at 2m was fewer than 1.11 ms-1, z/L (where z is the reference height = 2m) was between -10 and 2 and the difference between predicted and measured wind was higher than 10%",
                 },
                 'val': self.zeta_law,
             },
@@ -521,10 +521,10 @@ class friction_velocity_level2_15min_law(object):
 
                         if (uiterations == 1):
                             x = np.array(np.log([wspd_avg15min.height_wspd004[i],wspd_avg15min.height_wspd008[i],wspd_avg15min.height_wspd02[i],wspd_avg15min.height_wspd05[i],wspd_avg15min.height_wspd10[i]])).reshape((-1, 1))
-                            y = wspd_avg15min.iloc[i, 0:5]
+                            y = wspd_avg15min.iloc[i, [0,2,4,6,8]] #this is different compared to Morocco because now we have more columns in wspd dataframe corresponding to the height during the campaign
                         else:
                             x = np.array(np.log([wspd_avg15min.height_wspd004[i],wspd_avg15min.height_wspd008[i],wspd_avg15min.height_wspd02[i],wspd_avg15min.height_wspd05[i],wspd_avg15min.height_wspd10[i]]) - np.array(psi_m.iloc[i, 0:5])).reshape((-1, 1))
-                            y = wspd_avg15min.iloc[i, 0:5]
+                            y = wspd_avg15min.iloc[i, [0,2,4,6,8]]
 
                         if np.count_nonzero(np.isnan(y)) == 0 and np.count_nonzero(np.isnan(x.astype(float))) == 0:
                             model = LinearRegression().fit(x, y)
@@ -558,7 +558,7 @@ class friction_velocity_level2_15min_law(object):
                             iterations = iterations + 1
                             wth_old[i] = wth[i]
                             L[i] = (-theta['theta'][i] * ust[i] ** 3) / (kappa * g * wth[i])
-                            zeta_ref[i] = 2 / L[i]  # zeta_ref=z/L=2/L because we chose z_ref=2m
+                            zeta_ref[i] = zref/ L[i]  # zeta_ref=z/L=2/L because we chose z_ref=2m
                             sim_type = 'Högstrom'  # Similarity function type it can be 'Businger' or 'Högstrom'
                             psi_m['0.4'][i], psi_h['0.4'][i] = psi_m_and_psi_h(wspd_avg15min.height_wspd004[i], L[i], z0[i], sim_type)
                             psi_m['0.8'][i], psi_h['0.8'][i] = psi_m_and_psi_h(wspd_avg15min.height_wspd008[i], L[i], z0[i], sim_type)
@@ -596,7 +596,7 @@ class friction_velocity_level2_15min_law(object):
                         # else:
                         #    wst[i] = -((g / theta[i]) * abs(wth[i]) * pblh[i])**(1/3)  #[m s - 1]
 
-            return (ust,z0,hfx,zeta_ref,L,dif_pred,psi_m,psi_h)
+            return (ust,z0,hfx,zeta_ref,L,dif_pred,psi_m,psi_h,Ch,aerres,wth)
 
         def convert_to_dataframe(ust, z0, hfx, zeta_ref, L, dif_pred):
             # We convert the results to dataframes
@@ -648,7 +648,7 @@ class friction_velocity_level2_15min_law(object):
             return (ust_filter_zeta_dif, hfx_filter_zeta_dif, z0_filter_zeta_dif, zeta_filter_zeta_dif,L_filter_zeta_dif)
 
         wspd_avg15min, tground_avg15min, t_avg15min, p_avg15min, rho_avg15min = open_calculate_needed_vars()
-        ust,z0,hfx,zeta_ref,L,dif_pred,psi_m,psi_h = law_method(wspd_avg15min, tground_avg15min, t_avg15min, rho_avg15min)
+        ust,z0,hfx,zeta_ref,L,dif_pred,psi_m,psi_h,Ch,aerres,wth = law_method(wspd_avg15min, tground_avg15min, t_avg15min, rho_avg15min)
         ust, z0, hfx, zeta_ref, L, dif_pred = convert_to_dataframe(ust, z0, hfx, zeta_ref, L, dif_pred)
         ust_filter_zeta_dif, hfx_filter_zeta_dif, z0_filter_zeta_dif, zeta_filter_zeta_dif,L_filter_zeta_dif = filter_zeta_dif(zeta_ref, dif_pred, wspd_avg15min, ust, hfx, z0,L)
 

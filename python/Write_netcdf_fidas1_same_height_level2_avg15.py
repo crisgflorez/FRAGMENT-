@@ -33,7 +33,7 @@ import time
 #We create 2 netcdf files one for fidas1 and another one for fidas2 during the period:
 #1/10/2019 00:00:00 to 2/10/2019 08:00:00 UTC
 #This script creates file for fidas1
-#During this period both fidas where placed at the same height: 1.69m
+#During this period both fidas were placed at the same height: 1.69m
 #Attention!!! We do not know exactly at what time they started to be at the same height. It seems it was around 10h (local time) of 1/10/2019
 #While comparing the data of fidas 1 and fidas 2 we observed some peaks that seems to be wrong
 # We remove the peaks at 15:35h, 15:37, 15:39 and 15:43h on 1/10/2019 and at 07:59:50h on 2/10/2019
