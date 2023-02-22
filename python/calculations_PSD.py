@@ -177,12 +177,14 @@ def variable_classified_per_interval_ustar(u_star,indexes_timestamps):
     u_star_u_star = list(range(len(indexes_timestamps)))
     for i in range(len(indexes_timestamps)):
         if u_star.index.isin(indexes_timestamps[i][0]).sum()==0:
-            u_star_u_star[i]= pd.DataFrame(np.zeros([1, u_star.shape[1]]) * np.nan)
+            if len(u_star.shape)>1:
+                u_star_u_star[i]= pd.DataFrame(np.zeros([1, u_star.shape[1]]) * np.nan)
+            else:
+                u_star_u_star[i] = pd.Series(np.nan)
         else:
             common_timestamps = indexes_timestamps[i][0][indexes_timestamps[i][0].isin(u_star.index)]
             u_star_u_star[i]=u_star.loc[common_timestamps]
     return u_star_u_star
-
 
 def variable_classified_per_wd_per_interval_ustar(u_star_wd,limits_sectors,indexes_timestamps):
     u_star_wd_u_star = []
@@ -191,6 +193,17 @@ def variable_classified_per_wd_per_interval_ustar(u_star_wd,limits_sectors,index
         u_star_wd_u_star.append(u_star_wd_u_star_int)
     return u_star_wd_u_star
 
+def mean_variable_classified_per_wd_per_interval_ustar(u_star_wd_u_star,limits_sectors,indexes_timestamps):
+    mean_u_star_wd_u_star = list(range(len(limits_sectors)))
+    #limits sectors represent the two wind direction sectors
+    #indexes_timestamps the different friction velocity intervals
+    for i in range(len(limits_sectors)):
+        mean_u_star_wd_u_star_all = []
+        for j in range(len(indexes_timestamps)):
+            mean_u_star_wd_u_star_int= u_star_wd_u_star[i][j].mean()
+            mean_u_star_wd_u_star_all.append(mean_u_star_wd_u_star_int)
+        mean_u_star_wd_u_star[i] = pd.DataFrame(mean_u_star_wd_u_star_all)
+    return mean_u_star_wd_u_star
 
 def psd_per_wind_direction_per_u_star_or_zeta(psd_dataframe_upper_wd, psd_dataframe_upper_mass_wd,
                                               indexes_timestamps, limits_sectors):
@@ -235,7 +248,7 @@ def psd_classified_per_interval_ustar(psd_dataframe_lower_200_300,psd_dataframe_
         print(i)
         if psd_dataframe_lower_200_300.index.isin(indexes_timestamps[i][0]).sum()==0:
             psd_dataframe_lower_200_300_u_star[i]= pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)
-            psd_dataframe_lower_mass_200_300_u_star[i] = pd.DataFrame(np.zeros([1, psd_dataframe_lower_200_300.shape[1]]) * np.nan)
+            psd_dataframe_lower_mass_200_300_u_star[i] = pd.DataFrame(np.zeros([1, psd_dataframe_lower_mass_200_300.shape[1]]) * np.nan)
         else:
             common_timestamps=indexes_timestamps[i][0][indexes_timestamps[i][0].isin(psd_dataframe_lower_200_300.index)]
             psd_dataframe_lower_200_300_u_star[i]=psd_dataframe_lower_200_300.loc[common_timestamps]
@@ -972,6 +985,7 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
         estandar_error_dlogd_norm = estandar_error_norm / dlogd
         dust_fluxes_above_threshold_avg_dlogd_norm = dust_fluxes_above_threshold_avg_norm / dlogd
     else:
+        #We only want to normalize not doing the mean
         dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold / dlogd
         estandar_error_dlogd=np.nan
         estandar_error_dlogd_norm=np.nan

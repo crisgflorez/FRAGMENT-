@@ -18,6 +18,7 @@ from wind_direction_mean_functions import wind_components, mean_sdir
 import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 from lamda_for_uncertainty import lamda_and_random_dev_calc
+import copy
 ########################################################################################
 ########################################################################################
 
@@ -61,13 +62,19 @@ from lamda_for_uncertainty import lamda_and_random_dev_calc
 #only_pos_val=False
 #heavy_corr=False
 #local=True
-def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_ind,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val):
+def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_ind,diameter,psd_dataframe_uppe,psd_dataframe_lowe,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val,new_test):
     if local==True:
         common_path = '/home/cgonzal6/Documents'
     else:
         common_path = '/esarchive/scratch/cgonzal6'
 
-
+    psd_dataframe_upper=copy.deepcopy(psd_dataframe_uppe)
+    psd_dataframe_lower=copy.deepcopy(psd_dataframe_lowe)
+    if psd_dataframe_lower.columns[-1]=='Cn':
+        psd_dataframe_upper=psd_dataframe_upper.iloc[:,:-1]
+        psd_dataframe_lower = psd_dataframe_lower.iloc[:, :-1]
+    diameters=copy.deepcopy(diameter)
+    diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
     # STEP 1: ESTIMATE DIFFUSIVE FLUX
     # correction_heavy= (1+(bheta² * w_t² / (sigma_w)²)⁻(1/2)
     # dif_conc_mass = concen_lower-concen_upper in micrograms/m³
@@ -77,48 +84,48 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
     # We open netcdf files of PSD from fidas1_upper and fidas2_lower
     # PSD are in particles/cm³
     # Specify the path of the file that you want to open
-    if corrected_val == True:
-        path_lower = [
-            common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500_corrected.nc',
-            common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500_corrected.nc']
-    else:
-        path_lower = [
-            common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc',
-            common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
-
-    path_upper = [
-        common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc',
-        common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
-    psd_dataframe_upper = pd.DataFrame()
-    psd_dataframe_lower = pd.DataFrame()
-
-    # We open and combine both files (from 3rd to 7th Sept and from 7th Sept to 1st Oct)
-    for i in range(len(path_lower)):
-        ### We open all the netcdf files of the campaign and save each one in one element of a list (array of arrays)
-        psd_dataframe_upper_aux, diameters = open_psd_level2_netcdf(path_upper[i])
-        psd_dataframe_lower_aux, diameters = open_psd_level2_netcdf(path_lower[i])
-        psd_dataframe_upper = psd_dataframe_upper.append(psd_dataframe_upper_aux)
-        psd_dataframe_lower = psd_dataframe_lower.append(psd_dataframe_lower_aux)
-
-    del psd_dataframe_upper_aux, psd_dataframe_lower_aux
-    # We fill the gaps between files with nans
-    psd_dataframe_upper = psd_dataframe_upper.reindex(
-        pd.date_range(start=psd_dataframe_upper.index[0], end=psd_dataframe_upper.index[-1], freq='15min'))
-    psd_dataframe_lower = psd_dataframe_lower.reindex(
-        pd.date_range(start=psd_dataframe_lower.index[0], end=psd_dataframe_lower.index[-1], freq='15min'))
-
-    # We replace -9999 values by nans
-    psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
-    psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)
-
-    #We want the sqrt(dmin*dmax) as diam_mean
-    diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
-
-    #We focus on the following period
-    interval_of_study_start = '2019-09-04 00:00:00'
-    interval_of_study_end = '2019-10-01 08:00:00'
-    psd_dataframe_upper = psd_dataframe_upper.loc[interval_of_study_start:interval_of_study_end]
-    psd_dataframe_lower = psd_dataframe_lower.loc[interval_of_study_start:interval_of_study_end]
+    # if corrected_val == True:
+    #     path_lower = [
+    #         common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500_corrected.nc',
+    #         common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500_corrected.nc']
+    # else:
+    #     path_lower = [
+    #         common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190903_111500.nc',
+    #         common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas2_lower/psd_lower_15avg_20190907_111500.nc']
+    #
+    # path_upper = [
+    #     common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc',
+    #     common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190907_111500.nc']
+    # psd_dataframe_upper = pd.DataFrame()
+    # psd_dataframe_lower = pd.DataFrame()
+    #
+    # # We open and combine both files (from 3rd to 7th Sept and from 7th Sept to 1st Oct)
+    # for i in range(len(path_lower)):
+    #     ### We open all the netcdf files of the campaign and save each one in one element of a list (array of arrays)
+    #     psd_dataframe_upper_aux, diameters = open_psd_level2_netcdf(path_upper[i])
+    #     psd_dataframe_lower_aux, diameters = open_psd_level2_netcdf(path_lower[i])
+    #     psd_dataframe_upper = psd_dataframe_upper.append(psd_dataframe_upper_aux)
+    #     psd_dataframe_lower = psd_dataframe_lower.append(psd_dataframe_lower_aux)
+    #
+    # del psd_dataframe_upper_aux, psd_dataframe_lower_aux
+    # # We fill the gaps between files with nans
+    # psd_dataframe_upper = psd_dataframe_upper.reindex(
+    #     pd.date_range(start=psd_dataframe_upper.index[0], end=psd_dataframe_upper.index[-1], freq='15min'))
+    # psd_dataframe_lower = psd_dataframe_lower.reindex(
+    #     pd.date_range(start=psd_dataframe_lower.index[0], end=psd_dataframe_lower.index[-1], freq='15min'))
+    #
+    # # We replace -9999 values by nans
+    # psd_dataframe_upper = psd_dataframe_upper.replace(-9999, np.nan)
+    # psd_dataframe_lower = psd_dataframe_lower.replace(-9999, np.nan)
+    #
+    # #We want the sqrt(dmin*dmax) as diam_mean
+    # diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+    #
+    # #We focus on the following period
+    # interval_of_study_start = '2019-09-04 00:00:00'
+    # interval_of_study_end = '2019-10-01 08:00:00'
+    # psd_dataframe_upper = psd_dataframe_upper.loc[interval_of_study_start:interval_of_study_end]
+    # psd_dataframe_lower = psd_dataframe_lower.loc[interval_of_study_start:interval_of_study_end]
 
     if aggreg_int == True:
         path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_aggregated_intervals.nc'
@@ -129,163 +136,163 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
         terminal_vel = open_any_netcdf(path, 'terminal_vel')
         terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 
-    #Sometimes we want to use different diameters than those measured by the fidas
-    def load_diameters(method,dust_shape,i):
-        #method can be 'Yue' or 'Jeronimo'
-        # shape='sphere' or shape='ellipsoid' in case of Yue
-        # i represent different refraction indexes
-        # i=0 original diameters of fidas
-        # i=1 corrected diameters with k=0.001i
-        # i=2 corrected diameters with k=0.0015i
-        # i=3 corrected diameters with k=0.002i
-        # i=4 corrected diameters with k=0.0025i
-        # i=5 corrected diameters with k=0.003i
-
-        # shape='spheroids in case of Jeronimo
-        # for Jerónimo refractive index 1.49 k=0.00015i
-
-        if method=='Yue':
-            if dust_shape=='sphere':
-                diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_sphere.txt'
-            else: #this means assuming ellipsoids
-                diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_ellipsoid.txt'
-
-            new_diam_file=pd.read_csv(diam_file,sep=' ',header=None) #necessary for Yue file
-            new_diam_file = new_diam_file.iloc[:, :-1]
-
-            if dust_shape == 'ellipsoid' and i == 3:
-                # When transforming the diameters sometimes the maximum diameter is higher than min diameter
-                # for this reason we use a linear regrssion to calculate valid corrected diameters
-                # model = LinearRegression().fit(np.log(np.array(new_diam_file.iloc[:,0])).reshape((-1, 1)),
-                #                                                  np.log(np.array(new_diam_file.iloc[:,i])))
-                # intercept = model.intercept_  # intercept
-                # slope = (model.coef_).item()  # slope
-                # corr, _ = pearsonr(new_diam_file.iloc[:, 0], new_diam_file.iloc[:, i])
-                # print(corr)
-                plt.figure()
-                plt.plot((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]), color='red')
-                # adjustment to polynom of 2nd degree in the range <0.45316 microns
-                z = np.polyfit((new_diam_file.iloc[0:18, 0]), (new_diam_file.iloc[0:18, i]), 2)
-                plt.plot((new_diam_file.iloc[0:18, 0]),
-                         z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2],
-                         color='blue')
-                new_values1 = np.array(
-                    z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2])
-                # r
-                correlation = np.corrcoef((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]))[0, 1]
-                # r-squared
-                r_squared = correlation ** 2
-                print(r_squared)
-                # adjustment to polynom of 2nd degree in the range <1 microns
-                # z = np.polyfit((new_diam_file.iloc[0:23, 0]), (new_diam_file.iloc[0:23, i]), 2)
-                # plt.plot((new_diam_file.iloc[0:23, 0]),
-                #         z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
-                # new_values1=np.array(z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
-                # adjustment to polynom of 6th degree in the range 1 to 10 microns
-                # z = np.polyfit((new_diam_file.iloc[22:55, 0]), (new_diam_file.iloc[22:55, i]), 6)
-                # plt.plot((new_diam_file.iloc[22:55, 0]),
-                #         z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
-                #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
-                #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
-                # new_values2=np.array(z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
-                #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
-                #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
-                # adjustment to polynom of 2nd degree in the range >0.45316 microns and <10 microns
-                z = np.polyfit((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]), 2)
-                plt.plot((new_diam_file.iloc[17:56, 0]),
-                         z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2],
-                         color='orange')
-                new_values2 = np.array(
-                    z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2])
-                # r
-                correlation = np.corrcoef((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]))[0, 1]
-                # r-squared
-                r_squared = correlation ** 2
-                print(r_squared)
-
-                # adjustment to polynom of 2nd degree in the range >10 microns
-                z = np.polyfit((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]), 2)
-                plt.plot((new_diam_file.iloc[55:, 0]),
-                         z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
-                new_values3 = np.array(
-                    z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
-                # r
-                correlation = np.corrcoef((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]))[0, 1]
-                # r-squared
-                r_squared = correlation ** 2
-                print(r_squared)
-
-                new_diameters_mean_04 = (new_values1[-1] + new_values2[0]) / 2
-                new_diameters_mean_10 = (new_values2[-1] + new_values3[0]) / 2
-
-                diameters_after_fit = np.array(new_values1)
-                diameters_after_fit[-1] = new_diameters_mean_04
-                new_values2 = np.delete(new_values2, 0)
-                diameters_after_fit = np.append(diameters_after_fit, new_values2)
-                diameters_after_fit[-1] = new_diameters_mean_10
-                new_values3 = np.delete(new_values3, 0)
-                diameters_after_fit = np.append(diameters_after_fit, new_values3)
-
-                plt.plot(new_diam_file.iloc[:, 0], diameters_after_fit, color='cyan')
-                # plt.scatter(np.log(new_diam_file.iloc[:,0]),np.log(new_diam_file.iloc[:,i]))
-                plt.xlabel('D_before')
-                plt.ylabel('D_after Yue')
-                plt.yscale('log')
-                plt.xscale('log')
-                plt.ylim(0.1, 30)
-                plt.grid()
-                # plot regression line
-                # plt.plot(Q_avg15min, slope * Q_avg15min + intercept, color='brown', linewidth=2)
-                # x = np.linspace(new_diam_file.iloc[:, 0].min(), new_diam_file.iloc[:, 0].max(), 1000000)
-                # plt.scatter(np.log(x), slope * np.log(x) + intercept, color='grey', s=1, alpha=0.6, zorder=0)
-                # plt.text(0.0001, 3, 'log(D$_{{after Yue})}$=(%.2e)*log(D$_{{before})}$+ %.2e' % (slope, intercept),
-                #         color='grey',
-                #         size=15)
-                # new_diams=np.exp(slope * np.log(new_diam_file.iloc[:,0]) + intercept)
-
-                diameters = pd.DataFrame(
-                    {'diam_min': (diameters_after_fit[:-1]), 'diam_max': (diameters_after_fit[1:])})
-                diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
-            else:
-                diameters = pd.DataFrame(
-                    {'diam_min': np.array(new_diam_file.iloc[:-1, i]), 'diam_max': np.array(new_diam_file.iloc[1:, i])})
-                diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
-        else: #Applying Jeronimo's transformations
-            diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/diameter_spheroids_fix_arAR146HWR045ref149_00015_jeronimo.txt'
-            #diam_file = '/home/cgonzal6/Documents/FRAGMENT_MOROCCO/diameter_spheroids_fix_arAR146HWR045ref149_00015_jeronimo.txt'
-            new_diam_file = pd.read_csv(diam_file, sep='\t', header=None)
-            diameters = pd.DataFrame(
-                {'diam_min': np.array(new_diam_file.iloc[:-1, 1]), 'diam_max': np.array(new_diam_file.iloc[1:, 1])})
-            diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
-
-        return diameters
-
-    if method_diam=='Yue' or method_diam=='Jeronimo':
-        diameters_after_conversion=load_diameters(method_diam,dust_shape,ref_ind)
-        if method_diam=='Yue':
-            diameters.diam_min[10:74] = np.array(diameters_after_conversion.diam_min)
-            diameters.diam_max[10:74] = np.array(diameters_after_conversion.diam_max)
-            diameters.diam_mean[10:74] = np.array(diameters_after_conversion.diam_mean)
-        if method_diam=='Jeronimo':
-            diameters.diam_min[0:-1] = np.array(diameters_after_conversion.diam_min)
-            diameters.diam_max[0:-1] = np.array(diameters_after_conversion.diam_max)
-            diameters.diam_mean[0:-1] = np.array(diameters_after_conversion.diam_mean)
-
-    ##For some applications we want to limit the interval to 0.20 to 17.78microns or 19.10microns
-    #upper_limit_bin=73 if we want to group later by 3 contiguous bins
-    #upper_llimit_bin=72 if we want to group ñater by 2 contiguous bins  or without grouping
-    if limit_int == True:
-        psd_dataframe_upper = psd_dataframe_upper.iloc[:, 10:upper_limit_PSD_bin]
-        psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
-        psd_dataframe_lower = psd_dataframe_lower.iloc[:, 10:upper_limit_PSD_bin]
-        psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
-        diameters = diameters[10:upper_limit_PSD_bin].reset_index(drop=True)
-        if aggreg_int == True:
-            terminal_vel = terminal_vel.iloc[:, 5:36]
-            terminal_vel = terminal_vel.T.reset_index(drop=True).T
-        else:
-            terminal_vel = terminal_vel.iloc[:, 10:upper_limit_PSD_bin]
-            terminal_vel = terminal_vel.T.reset_index(drop=True).T
+    # #Sometimes we want to use different diameters than those measured by the fidas
+    # def load_diameters(method,dust_shape,i):
+    #     #method can be 'Yue' or 'Jeronimo'
+    #     # shape='sphere' or shape='ellipsoid' in case of Yue
+    #     # i represent different refraction indexes
+    #     # i=0 original diameters of fidas
+    #     # i=1 corrected diameters with k=0.001i
+    #     # i=2 corrected diameters with k=0.0015i
+    #     # i=3 corrected diameters with k=0.002i
+    #     # i=4 corrected diameters with k=0.0025i
+    #     # i=5 corrected diameters with k=0.003i
+    #
+    #     # shape='spheroids in case of Jeronimo
+    #     # for Jerónimo refractive index 1.49 k=0.00015i
+    #
+    #     if method=='Yue':
+    #         if dust_shape=='sphere':
+    #             diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_sphere.txt'
+    #         else: #this means assuming ellipsoids
+    #             diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/fidas_diameters_correction_ellipsoid.txt'
+    #
+    #         new_diam_file=pd.read_csv(diam_file,sep=' ',header=None) #necessary for Yue file
+    #         new_diam_file = new_diam_file.iloc[:, :-1]
+    #
+    #         if dust_shape == 'ellipsoid' and i == 3:
+    #             # When transforming the diameters sometimes the maximum diameter is higher than min diameter
+    #             # for this reason we use a linear regrssion to calculate valid corrected diameters
+    #             # model = LinearRegression().fit(np.log(np.array(new_diam_file.iloc[:,0])).reshape((-1, 1)),
+    #             #                                                  np.log(np.array(new_diam_file.iloc[:,i])))
+    #             # intercept = model.intercept_  # intercept
+    #             # slope = (model.coef_).item()  # slope
+    #             # corr, _ = pearsonr(new_diam_file.iloc[:, 0], new_diam_file.iloc[:, i])
+    #             # print(corr)
+    #             plt.figure()
+    #             plt.plot((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]), color='red')
+    #             # adjustment to polynom of 2nd degree in the range <0.45316 microns
+    #             z = np.polyfit((new_diam_file.iloc[0:18, 0]), (new_diam_file.iloc[0:18, i]), 2)
+    #             plt.plot((new_diam_file.iloc[0:18, 0]),
+    #                      z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2],
+    #                      color='blue')
+    #             new_values1 = np.array(
+    #                 z[0] * (new_diam_file.iloc[0:18, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:18, 0]) + z[2])
+    #             # r
+    #             correlation = np.corrcoef((new_diam_file.iloc[:, 0]), (new_diam_file.iloc[:, i]))[0, 1]
+    #             # r-squared
+    #             r_squared = correlation ** 2
+    #             print(r_squared)
+    #             # adjustment to polynom of 2nd degree in the range <1 microns
+    #             # z = np.polyfit((new_diam_file.iloc[0:23, 0]), (new_diam_file.iloc[0:23, i]), 2)
+    #             # plt.plot((new_diam_file.iloc[0:23, 0]),
+    #             #         z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+    #             # new_values1=np.array(z[0] * (new_diam_file.iloc[0:23, 0]) ** 2 + z[1] * (new_diam_file.iloc[0:23, 0]) + z[2])
+    #             # adjustment to polynom of 6th degree in the range 1 to 10 microns
+    #             # z = np.polyfit((new_diam_file.iloc[22:55, 0]), (new_diam_file.iloc[22:55, i]), 6)
+    #             # plt.plot((new_diam_file.iloc[22:55, 0]),
+    #             #         z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
+    #             #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+    #             #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+    #             # new_values2=np.array(z[0] * (new_diam_file.iloc[22:55, 0]) ** 6 + z[1] * (new_diam_file.iloc[22:55, 0]) ** 5 + z[2] * (
+    #             #             new_diam_file.iloc[22:55, 0]) ** 4 + z[3] * (new_diam_file.iloc[22:55, 0]) ** 3 + z[4] * (
+    #             #             new_diam_file.iloc[22:55, 0]) ** 2 + z[5] * (new_diam_file.iloc[22:55, 0]) + z[6])
+    #             # adjustment to polynom of 2nd degree in the range >0.45316 microns and <10 microns
+    #             z = np.polyfit((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]), 2)
+    #             plt.plot((new_diam_file.iloc[17:56, 0]),
+    #                      z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2],
+    #                      color='orange')
+    #             new_values2 = np.array(
+    #                 z[0] * (new_diam_file.iloc[17:56, 0]) ** 2 + z[1] * (new_diam_file.iloc[17:56, 0]) + z[2])
+    #             # r
+    #             correlation = np.corrcoef((new_diam_file.iloc[17:56, 0]), (new_diam_file.iloc[17:56, i]))[0, 1]
+    #             # r-squared
+    #             r_squared = correlation ** 2
+    #             print(r_squared)
+    #
+    #             # adjustment to polynom of 2nd degree in the range >10 microns
+    #             z = np.polyfit((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]), 2)
+    #             plt.plot((new_diam_file.iloc[55:, 0]),
+    #                      z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
+    #             new_values3 = np.array(
+    #                 z[0] * (new_diam_file.iloc[55:, 0]) ** 2 + z[1] * (new_diam_file.iloc[55:, 0]) + z[2])
+    #             # r
+    #             correlation = np.corrcoef((new_diam_file.iloc[55:, 0]), (new_diam_file.iloc[55:, i]))[0, 1]
+    #             # r-squared
+    #             r_squared = correlation ** 2
+    #             print(r_squared)
+    #
+    #             new_diameters_mean_04 = (new_values1[-1] + new_values2[0]) / 2
+    #             new_diameters_mean_10 = (new_values2[-1] + new_values3[0]) / 2
+    #
+    #             diameters_after_fit = np.array(new_values1)
+    #             diameters_after_fit[-1] = new_diameters_mean_04
+    #             new_values2 = np.delete(new_values2, 0)
+    #             diameters_after_fit = np.append(diameters_after_fit, new_values2)
+    #             diameters_after_fit[-1] = new_diameters_mean_10
+    #             new_values3 = np.delete(new_values3, 0)
+    #             diameters_after_fit = np.append(diameters_after_fit, new_values3)
+    #
+    #             plt.plot(new_diam_file.iloc[:, 0], diameters_after_fit, color='cyan')
+    #             # plt.scatter(np.log(new_diam_file.iloc[:,0]),np.log(new_diam_file.iloc[:,i]))
+    #             plt.xlabel('D_before')
+    #             plt.ylabel('D_after Yue')
+    #             plt.yscale('log')
+    #             plt.xscale('log')
+    #             plt.ylim(0.1, 30)
+    #             plt.grid()
+    #             # plot regression line
+    #             # plt.plot(Q_avg15min, slope * Q_avg15min + intercept, color='brown', linewidth=2)
+    #             # x = np.linspace(new_diam_file.iloc[:, 0].min(), new_diam_file.iloc[:, 0].max(), 1000000)
+    #             # plt.scatter(np.log(x), slope * np.log(x) + intercept, color='grey', s=1, alpha=0.6, zorder=0)
+    #             # plt.text(0.0001, 3, 'log(D$_{{after Yue})}$=(%.2e)*log(D$_{{before})}$+ %.2e' % (slope, intercept),
+    #             #         color='grey',
+    #             #         size=15)
+    #             # new_diams=np.exp(slope * np.log(new_diam_file.iloc[:,0]) + intercept)
+    #
+    #             diameters = pd.DataFrame(
+    #                 {'diam_min': (diameters_after_fit[:-1]), 'diam_max': (diameters_after_fit[1:])})
+    #             diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+    #         else:
+    #             diameters = pd.DataFrame(
+    #                 {'diam_min': np.array(new_diam_file.iloc[:-1, i]), 'diam_max': np.array(new_diam_file.iloc[1:, i])})
+    #             diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+    #     else: #Applying Jeronimo's transformations
+    #         diam_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_processing_documentation/diameter_spheroids_fix_arAR146HWR045ref149_00015_jeronimo.txt'
+    #         #diam_file = '/home/cgonzal6/Documents/FRAGMENT_MOROCCO/diameter_spheroids_fix_arAR146HWR045ref149_00015_jeronimo.txt'
+    #         new_diam_file = pd.read_csv(diam_file, sep='\t', header=None)
+    #         diameters = pd.DataFrame(
+    #             {'diam_min': np.array(new_diam_file.iloc[:-1, 1]), 'diam_max': np.array(new_diam_file.iloc[1:, 1])})
+    #         diameters['diam_mean'] = np.sqrt(diameters.diam_min * diameters.diam_max)
+    #
+    #     return diameters
+    #
+    # if method_diam=='Yue' or method_diam=='Jeronimo':
+    #     diameters_after_conversion=load_diameters(method_diam,dust_shape,ref_ind)
+    #     if method_diam=='Yue':
+    #         diameters.diam_min[10:74] = np.array(diameters_after_conversion.diam_min)
+    #         diameters.diam_max[10:74] = np.array(diameters_after_conversion.diam_max)
+    #         diameters.diam_mean[10:74] = np.array(diameters_after_conversion.diam_mean)
+    #     if method_diam=='Jeronimo':
+    #         diameters.diam_min[0:-1] = np.array(diameters_after_conversion.diam_min)
+    #         diameters.diam_max[0:-1] = np.array(diameters_after_conversion.diam_max)
+    #         diameters.diam_mean[0:-1] = np.array(diameters_after_conversion.diam_mean)
+    #
+    # ##For some applications we want to limit the interval to 0.20 to 17.78microns or 19.10microns
+    # #upper_limit_bin=73 if we want to group later by 3 contiguous bins
+    # #upper_llimit_bin=72 if we want to group ñater by 2 contiguous bins  or without grouping
+    # if limit_int == True:
+    #     psd_dataframe_upper = psd_dataframe_upper.iloc[:, 10:upper_limit_PSD_bin]
+    #     psd_dataframe_upper = psd_dataframe_upper.T.reset_index(drop=True).T
+    #     psd_dataframe_lower = psd_dataframe_lower.iloc[:, 10:upper_limit_PSD_bin]
+    #     psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
+    #     diameters = diameters[10:upper_limit_PSD_bin].reset_index(drop=True)
+    if aggreg_int == True:
+        terminal_vel = terminal_vel.iloc[:, 5:36]
+        terminal_vel = terminal_vel.T.reset_index(drop=True).T
+    else:
+        terminal_vel = terminal_vel.iloc[:, 10:upper_limit_PSD_bin]
+        terminal_vel = terminal_vel.T.reset_index(drop=True).T
 
     ###We aggregate by two the intervals
     def aggregation_intervals(psd_dataframe_upper, psd_dataframe_lower, diameters):
@@ -319,7 +326,7 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
     dif_conc_nb = psd_dataframe_lower - psd_dataframe_upper
 
     # We transfor the concentrations to micrograms/m³ because original files are in particles/cm³
-    dif_conc_nb['Cn'] = dif_conc_nb.iloc[:, 0:(dif_conc_nb.shape[1])].sum(axis=1)
+    dif_conc_nb['Cn'] = dif_conc_nb.iloc[:, 0:(dif_conc_nb.shape[1])].sum(axis=1,min_count=1)
     dif_conc_mass = PSD_in_mass(dif_conc_nb, diameters, 'log_mean')
 
     # Then we calculate the term correction_heavy
@@ -405,11 +412,12 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
 
     # zeta=z/L
     # Upper fidas was placed at 3.47m
-    # Lower fidas was placed at 1.83m from 7th Sept 2019 at 10:15:00UTC==zeta_lower.index[380]
+    # Lower fidas was placed at 1.83m from 7th Sept 2019 at 10:15:00UTC==zeta_lower.index[380] Take care! This is only true if we start the measurements on 2019-09-03 11:15:00
     # Before lower fidas was placed at 1,69m
 
     z = pd.DataFrame({'upper': [3.47] * L_law.shape[0], 'lower': [1.83] * L_law.shape[0]}, index=L_law.index)
-    z.lower[z.index[0]:z.index[380]] = 1.69
+    #z.lower[z.index[0]:z.index[380]] = 1.69
+    z.lower.loc['2019-09-04 00:00:00':'2019-09-07 10:15:00'] = 1.69
 
     def psi_m_and_psi_h(z, L, z0, sim_type):
         # sim_type= Similarity function type  sim_type == 'Businger' or sim_type== 'Högstrom'
@@ -650,6 +658,23 @@ def calculations_dust_fluxes(correction_fidasU,local,method_diam,dust_shape,ref_
         #dust_flux_nb = F_c_nb - deposition_flux_nb_dry_dep
         dust_flux_mass = F_diffusive_mass +psd_intermediate_mass.iloc[:, :]*VRb
         dust_flux_nb = F_diffusive_nb+psd_intermediate.iloc[:, :]*VRb
+
+        if new_test==True:
+            del deposition_flux_mass_dry_dep,deposition_flux_nb_dry_dep
+            # Test 13feb2023
+            #deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP1.iloc[:, :] + (
+            #            psd_intermediate_mass.iloc[:, :] * terminal_vel_avg15min.iloc[:, :])
+            #deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP1.iloc[:, :] + (
+            #            psd_intermediate.iloc[:, :] * terminal_vel_avg15min.iloc[:, :])
+            # Test 14feb2023
+            deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
+            deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
+            #Test 13feb2023 we consider Fdiffusive_nb_without_heavy_correction as if it was F_emission
+            #F_emission+Fdep_surf=F_diff+F_depz1
+            #F_emission=F_diff+c1*(vset+1/(Ra+Rb+RaRbvset))-vset*c1=F_diff+c1/(Ra+Rb+RaRbvset)
+            #F_diffusive_nb_without_heavy_correction=F_diffusive_nb_without_heavy_correction-deposition_flux_nb_dry_dep
+            #F_diffusive_mass_without_heavy_correction=F_diffusive_mass_without_heavy_correction-deposition_flux_mass_dry_dep
+
 
         deposition_flux_mass_dry_dep['Cn_mass'] = deposition_flux_mass_dry_dep.iloc[:,
                                                   0:(deposition_flux_mass_dry_dep.shape[1])].sum(min_count=1,

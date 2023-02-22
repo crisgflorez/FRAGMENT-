@@ -1,7 +1,9 @@
+hours, dateFmt, xlocator = type_plot(2)
 fig, ax7 = plt.subplots()
 ax7.plot(u_star_law.index, u_star_law['u_star_law'], color="black")
 ax7.scatter(u_star_law.index, u_star_law['u_star_law'], s=2, color='black')
 # ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
+ax7.tick_params(axis='both', labelsize=20)
 ax7.set_ylim(bottom=0, top=0.65)
 ax7.yaxis.set_minor_locator(AutoMinorLocator())
 ax7.grid(b=True, which='major', color='k', linestyle='-')
@@ -13,8 +15,10 @@ ax7.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
 ax7.tick_params(axis='x', labelsize=21)
 for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
     ax7.axvline(x=index_lines, color='grey', alpha=0.2)
-ax7.set_ylabel('u$_{*}$ (ms⁻¹)', fontsize=28)
-
+ax7.set_ylabel('u$_{*}$ (ms⁻¹)', fontsize=24)
+for index, label in enumerate(ax7.xaxis.get_ticklabels()):
+    if index % 2 != 0:
+        label.set_visible(False)
 
 fig, ax6 = plt.subplots()
 for index_lines in sdir_avg15min.sdir02[u_star_law.u_star_law > 0.15]:
@@ -50,8 +54,9 @@ def plot_windrose_appendix(dataframe_wsp, dataframe_sdi, bins, wspd_var, sdir_va
     new_labels = ["E", "NE", "N", "NW", "W", "SW", "S", "SE"]
     ax = WindroseAxes.from_ax(theta_labels=new_labels)
     ax.radii_angle = 157.5
-    colors_new_cmap = ['#CD919E', '#8B2323', '#8B5A00', '#CD8162', '#EEC900', 'yellowgreen', 'steelblue', '#00008B',
-                       '#EE1289']
+    colors_new_cmap = ['#CD919E', '#8B2323', '#8B5A00', '#CD8162', '#EEC900', 'yellowgreen', 'steelblue', '#00008B']
+    #colors_new_cmap = ['#CD919E', '#8B2323', '#8B5A00', '#CD8162', '#EEC900', 'yellowgreen', 'steelblue', '#00008B',
+    #                   '#EE1289']
     # colors_new_cmap = ['#CD919E','#8B2323','#8B5A00','#CD8162','#EEC900','#66CDAA','#EEEE00','#00008B','#EE1289']
     # colors_new_cmap = ['#1874CD', '#00008B', '#EEEE00', '#66CDAA', '#EEC900', '#CD8162', '#8B5A00',
     #                   '#8B2323', '#CD919E']
@@ -72,7 +77,7 @@ def plot_windrose_appendix(dataframe_wsp, dataframe_sdi, bins, wspd_var, sdir_va
 
 
 if fig_windrose == True:
-    plot_windrose_appendix(u_star_law, sdir_avg15min, [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.43], 'u_star_law',
+    plot_windrose_appendix(u_star_law, sdir_avg15min, [0, 0.1, 0.2, 0.25, 0.3, 0.35, 0.43,0.6], 'u_star_law',
                            'sdir02', 'Wind direction 2 m', 'Friction velocity (ms⁻¹)',
                            'wind_rose_friction_vel.png')
-
+#[0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.43]

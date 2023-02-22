@@ -2097,6 +2097,7 @@ def mean_fidas(u_star_law, psd_dataframe_lowe, psd_dataframe_lower_mas, F_diffus
             limits_sectors[i] = limits_sectors[i].loc[
                                 data_smps.index[0]:data_smps.index[-1]]
         psd_dataframe_lower=psd_dataframe_lower.loc[data_smps.index[0]:data_smps.index[-1]]
+        psd_dataframe_lower_mass = psd_dataframe_lower_mass.loc[data_smps.index[0]:data_smps.index[-1]]
         indexes_timestamps = timestamps_friction_vel_intervals(u_star_la)
         psd_dataframe_lower.iloc[data_smps.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
         psd_dataframe_lower_mass.iloc[data_smps.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
@@ -3041,3 +3042,4 @@ if figdry_dep == True:
                                                                         u_star_la, 'log_mean', 'all',
                                                                         path_folder,
                                                                         'dM_dry_dep_flux_with_direct_z0.png')
+smps
