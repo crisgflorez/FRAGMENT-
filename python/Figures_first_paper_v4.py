@@ -2968,6 +2968,15 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     # psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
     # psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
 
+    #I want to know the timestamps that I use for the diffusive flux
+    F_diffusive_nb.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    # we filter the rest of the negative values
+    F_diffusive_nb.loc[F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+
     def mean_diff_flux(correction_heavy_1,correction_fidasU,dlogd,lower_limit_PSD_bin,flux_uncer,flux_uncert_mas,F_diffusive_n,F_diffusive_mas,limits_sectors, u_star_law,type_val,norm_as_fidas):
 
         #if norm_as_fidas=True we select only the PSD in which all the bins from 0.421 microns are positive
