@@ -127,6 +127,27 @@ def nb_weighted_diameter(psd_dataframe,diameters,type_mean_diam):
     nb_weighted_diameter=(nb_bin.sum(axis=1))/total_nb # sum_over_all_bins(D*N(D)/Ntotal)
     return nb_weighted_diameter
 
+def aggregation_intervals_one_var(psd_dataframe_upper,diameters,nb_group_int,last_col):
+    psd_dataframe_upper_aggregate = pd.DataFrame()
+    diameters_aggregate_min = []
+    diameters_aggregate_max = []
+    if last_col==True:
+        psd_dataframe_upper=psd_dataframe_upper.iloc[:,:-1] #To not use last column that contains Cn
+    for idx, i in enumerate(range(0, psd_dataframe_upper.shape[1], nb_group_int)):
+        print(idx,i, psd_dataframe_upper.shape[1], nb_group_int)
+        psd_dataframe_upper_aggregate[idx] = (psd_dataframe_upper.iloc[:, i:i + nb_group_int]).sum(axis=1,min_count=1)
+        diameters_aggregate_min.append(diameters.diam_min[i])
+        if nb_group_int==4 and i==60:
+            diameters_aggregate_max.append(diameters.diam_max[i + nb_group_int - 2])
+        else:
+            diameters_aggregate_max.append(diameters.diam_max[i + nb_group_int-1])
+
+    diameters = pd.DataFrame({'diam_min': diameters_aggregate_min, 'diam_max': diameters_aggregate_max})
+    # We calculate mean_diameter for each interval
+    #diameters['diam_mean'] = diameters.diam_min + ((diameters.diam_max - diameters.diam_min) / 2)
+    diameters['diam_mean']=np.sqrt(diameters.diam_min*diameters.diam_max)
+    return psd_dataframe_upper_aggregate
+
 def psd_classified_per_wd(psd_dataframe_upper,psd_dataframe_upper_mass,sdir_avg15min,limits_sectors,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization,last_col,lower_limit_PSD,upper_limit_PSD):
     #limits_sectors to specify the wind directions in each cluster
     #Example: limits_sectors= [((sdir_avg15min.sdir02 > 200) & (sdir_avg15min.sdir02 < 300)),((sdir_avg15min.sdir02 > 200) & (sdir_avg15min.sdir02 < 300))]

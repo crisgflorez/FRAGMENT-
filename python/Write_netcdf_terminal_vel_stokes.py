@@ -90,7 +90,7 @@ class terminal_vel_level2(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'long_name': "Terminal velocity with Cunninghan's correction in Stokes regime for each size interval of the Fidas (refered to the logarithmic mean of the interval) calculated using air density of the campaign (derived using temperature and relative humidity at 0.5m and pressure at 1.5m) ",
+                    'long_name': "Terminal velocity with Cunninghan's correction in Stokes regime for each size interval of the Fidas (refered to the sqrt(diam_min*diam_max) of the interval) calculated using air density of the campaign (derived using temperature and relative humidity at 0.5m and pressure at 1.5m) ",
                 },
                 'val': self.terminal_vel,
             },
@@ -199,7 +199,7 @@ class terminal_vel_level2(object):
 
         #nc_vars[ncvar]['val'] = nc_vars[ncvar]['val'][ts_slices]
 
-        fname = os.path.join(outdir, "%s_cunninghan_correction.nc" % (ncvar))
+        fname = os.path.join(outdir, "%s_cunninghan_correction_mean_diam_modified.nc" % (ncvar))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -302,7 +302,7 @@ class terminal_vel_level2(object):
         viscosity = 1.45 * 10 ** (-5)  # kinematic viscosity in m²/s
         rho_dust = 2500  # dust density=2500 kg/m³
         rho_air = rho_air.replace(-9999, np.nan)
-        density_ratio = (rho_dust - rho_air) / rho_air  # particle-to-air density ratio defined as rho_dust/rho_air in kg/m³
+        density_ratio = (rho_dust - rho_air.rho005) / rho_air.rho005  # particle-to-air density ratio defined as rho_dust/rho_air in kg/m³
 
         gravity = 9.8  # in m/s²
 
@@ -327,8 +327,9 @@ class terminal_vel_level2(object):
             diameters=aggregation_intervals(diameters)
 
         # We calculate mean_log_diameter for each interval
-        mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                    np.log(diameters.diam_max) - np.log(diameters.diam_min))
+        #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+        #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
+        mean_log_diam =np.sqrt(diameters.diam_min * diameters.diam_max)
 
         # As we use the 1second resolution of air_density, we have 1s density ratios and there are 78 size intervals
         # So terminal velocity is a matrix of timestamps x 78
@@ -341,7 +342,7 @@ class terminal_vel_level2(object):
             # CUNNINGHAN CORRECTION
             CC = 1 + ((2 * FREEMP / (i* 10 ** (-6))) * (1.257 + 0.4 * math.exp(-0.55 * i* 10 ** (-6) / FREEMP)))
             print(CC)
-            terminal_vel_dataframe[idx] = (CC*density_ratio.rho005 * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
+            terminal_vel_dataframe[idx] = (CC*density_ratio * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
 
 
         return terminal_vel_dataframe
