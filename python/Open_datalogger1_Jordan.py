@@ -32,9 +32,6 @@ def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
     for k in range(mes_study_s, (mes_study_e +1)):
         mes = "%02d" % (k)
         mes_int = int(mes)
-        if k==9:
-            day_study_s=4
-            end_day=21
 
         for i in range(day_study_s, (end_day+1)):
             dia = "%02d" % (i)
@@ -76,7 +73,7 @@ def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
 
                 data_datalogger1 = data_datalogger1.set_index('Date', inplace=False)  # setting column 'date' as index column
 
-                #From 3rd Sept 17UTC all the files have the timestamp in UTC
+                #files have the timestamp in UTC
                 data_datalogger1.index = data_datalogger1.index.tz_localize('UTC')
                 data_datalogger1 = data_datalogger1.reindex(pd.date_range(start=data_datalogger1.index[0], end=data_datalogger1.index[-1], freq='1s'))  # Filling the gaps with NaN
                 datalogger1 = datalogger1.append(data_datalogger1)
@@ -88,7 +85,9 @@ def load_Tabla_1_sec(mes_study_s,mes_study_e,day_study_s,end_day):
     n_samples = pd.DataFrame(n_samples)
     return n_samples, datalogger1
 
-n_samples, datalogger1 = load_Tabla_1_sec(mes_study_s=9,mes_study_e=9,day_study_s=4,end_day=21)
+n_samples, datalogger1 = load_Tabla_1_sec(mes_study_s=9,mes_study_e=9,day_study_s=4,end_day=20)
+
+
 datalogger1=datalogger1.loc['2022-09-04 13:00:00':'2022-09-12 11:00:00']
 
 

@@ -63,7 +63,7 @@ import copy
 #heavy_corr=False
 #local=True
 
-def correction_heavy_particles(u_star_law_test):
+def correction_heavy_particles(u_star_law_test,diameters):
 
     #u_star_law_test is only to identify the timestamps used for calculating the diffusive flux
     interval_of_study_start = '2019-09-04 00:00:00'
@@ -90,11 +90,45 @@ def correction_heavy_particles(u_star_law_test):
 
     del w
 
-    path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction.nc'
-    terminal_vel = open_any_netcdf(path, 'terminal_vel')
-    terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
-    terminal_vel = terminal_vel.iloc[:, 10:73]
-    terminal_vel = terminal_vel.T.reset_index(drop=True).T
+    # if fig12==False:
+    #     path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction.nc'
+    # else:
+    #     path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified_using_diameters_ellipsoids.nc'
+    # terminal_vel = open_any_netcdf(path, 'terminal_vel')
+    # terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+    # terminal_vel = terminal_vel.iloc[:, 10:73]
+    # terminal_vel = terminal_vel.T.reset_index(drop=True).T
+
+    #We calculate the terminal velocity.
+    #In esarchive we have already two files that could be directly used but to avoid mistakes when using the transformed diameters we calculate it here
+    #these files are: '/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified.nc'
+    #'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified_using_diameters_ellipsoids.nc'
+    # Open air density file
+    rho_air = open_datalogger_netcdf(
+        path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/air_density/rho.nc', Freq='1S',
+        dat_nb=1)
+    # Constants
+    viscosity = 1.45 * 10 ** (-5)  # kinematic viscosity in m²/s
+    rho_dust = 2500  # dust density=2500 kg/m³
+    rho_air = rho_air.replace(-9999, np.nan)
+    density_ratio = (rho_dust - rho_air.rho005) / rho_air.rho005  # particle-to-air density ratio defined as rho_dust/rho_air in kg/m³
+
+    gravity = 9.8  # in m/s²
+
+    mean_log_diam =np.sqrt(diameters.diam_min * diameters.diam_max)
+
+    # As we use the 1second resolution of air_density, we have 1s density ratios and there are 78 size intervals
+    # So terminal velocity is a matrix of timestamps x 78
+
+    FREEMP = 0.065*10**(-6)  # free mean path length in m
+
+    terminal_vel = pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        print(i, idx)
+        # CUNNINGHAN CORRECTION
+        CC = 1 + ((2 * FREEMP / (i* 10 ** (-6))) * (1.257 + 0.4 * math.exp(-0.55 * i* 10 ** (-6) / FREEMP)))
+        print(CC)
+        terminal_vel[idx] = (CC*density_ratio * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
     terminal_vel_avg15min = terminal_vel.resample('15min', label='right').mean()  # from 00:00:00.00 to 00:14:59.98
     terminal_vel_avg15min = terminal_vel_avg15min.loc[interval_of_study_start:interval_of_study_end]
     correction_heavy_1m = pd.DataFrame(index=terminal_vel_avg15min.index)
@@ -111,14 +145,14 @@ def correction_heavy_particles(u_star_law_test):
     #We select only the timestamps used for the diffusive flux
     correction_heavy_1m.iloc[u_star_law_test.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
     correction_heavy_1m_mean = correction_heavy_1m.mean(skipna=True, axis=0)
-    return correction_heavy_1m_mean
+    correction_heavy_1m_std = correction_heavy_1m.std(skipna=True, axis=0)
+    return correction_heavy_1m_mean,correction_heavy_1m_std
 
 
-def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam,dust_shape,ref_ind,diameter,psd_dataframe_uppe,psd_dataframe_lowe,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val,new_test):
+def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,diameter,psd_dataframe_uppe,psd_dataframe_lowe,method,z0_type, model,lower_limit_PSD_bin,upper_limit_PSD_bin,limit_int,heavy_corr, aggreg_int, corrected_val, friction_vel,only_pos_val,new_test):
     #u_star_law_test is the u* only for the timestamps used for the diffusive flux
     # This variable is useful when we want to apply the correction for heavy particles
     # because for this correction we apply a mean per size bin only for the timestamps of the diffusive flux
-
     if local==True:
         common_path = '/home/cgonzal6/Documents'
     else:
@@ -183,14 +217,49 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     # psd_dataframe_upper = psd_dataframe_upper.loc[interval_of_study_start:interval_of_study_end]
     # psd_dataframe_lower = psd_dataframe_lower.loc[interval_of_study_start:interval_of_study_end]
 
-    if aggreg_int == True:
-        path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_aggregated_intervals.nc'
-        terminal_vel = open_any_netcdf(path, 'terminal_vel')
-        terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
-    else: # We read netcdf file for terminal velocity with cunninghan's correction
-        path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified.nc'
-        terminal_vel = open_any_netcdf(path, 'terminal_vel')
-        terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+    # if aggreg_int == True:
+    #     path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_aggregated_intervals.nc'
+    #     terminal_vel = open_any_netcdf(path, 'terminal_vel')
+    #     terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+    # else: # We read netcdf file for terminal velocity with cunninghan's correction
+    #     if fig12==False:
+    #         path = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified.nc'
+    #     else:
+    #         path = common_path + '/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified_using_diameters_ellipsoids.nc'
+    #
+    #     terminal_vel = open_any_netcdf(path, 'terminal_vel')
+    #     terminal_vel = terminal_vel.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+    #We calculate the terminal velocity.
+    #In esarchive we have already two files that could be directly used but to avoid mistakes when using the transformed diameters we calculate it here
+    #these files are: '/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified.nc'
+    #'/FRAGMENT_MOROCCO/data_organized/lev2/terminal_vel/terminal_vel_cunninghan_correction_mean_diam_modified_using_diameters_ellipsoids.nc'
+    # Open air density file
+    rho_air = open_datalogger_netcdf(
+        path='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/air_density/rho.nc', Freq='1S',
+        dat_nb=1)
+    # Constants
+    viscosity = 1.45 * 10 ** (-5)  # kinematic viscosity in m²/s
+    rho_dust = 2500  # dust density=2500 kg/m³
+    rho_air = rho_air.replace(-9999, np.nan)
+    density_ratio = (rho_dust - rho_air.rho005) / rho_air.rho005  # particle-to-air density ratio defined as rho_dust/rho_air in kg/m³
+
+    gravity = 9.8  # in m/s²
+
+    mean_log_diam =np.sqrt(diameters.diam_min * diameters.diam_max)
+
+    # As we use the 1second resolution of air_density, we have 1s density ratios and there are 78 size intervals
+    # So terminal velocity is a matrix of timestamps x 78
+
+    FREEMP = 0.065*10**(-6)  # free mean path length in m
+
+    terminal_vel = pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        print(i, idx)
+        # CUNNINGHAN CORRECTION
+        CC = 1 + ((2 * FREEMP / (i* 10 ** (-6))) * (1.257 + 0.4 * math.exp(-0.55 * i* 10 ** (-6) / FREEMP)))
+        print(CC)
+        terminal_vel[idx] = (CC*density_ratio * gravity * ((i * 10 ** (-6)) ** 2)) / (18 * viscosity)
 
     # #Sometimes we want to use different diameters than those measured by the fidas
     # def load_diameters(method,dust_shape,i):
@@ -343,12 +412,12 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     #     psd_dataframe_lower = psd_dataframe_lower.iloc[:, 10:upper_limit_PSD_bin]
     #     psd_dataframe_lower = psd_dataframe_lower.T.reset_index(drop=True).T
     #     diameters = diameters[10:upper_limit_PSD_bin].reset_index(drop=True)
-    if aggreg_int == True:
-        terminal_vel = terminal_vel.iloc[:, 5:36]
-        terminal_vel = terminal_vel.T.reset_index(drop=True).T
-    else:
-        terminal_vel = terminal_vel.iloc[:, 10:upper_limit_PSD_bin]
-        terminal_vel = terminal_vel.T.reset_index(drop=True).T
+    # if aggreg_int == True:
+    #     terminal_vel = terminal_vel.iloc[:, 5:36]
+    #     terminal_vel = terminal_vel.T.reset_index(drop=True).T
+    # else:
+    #     terminal_vel = terminal_vel.iloc[:, 10:upper_limit_PSD_bin]
+    #     terminal_vel = terminal_vel.T.reset_index(drop=True).T
 
     ###We aggregate by two the intervals
     def aggregation_intervals(psd_dataframe_upper, psd_dataframe_lower, diameters):
@@ -429,7 +498,7 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
         #     correction_heavy_1m[idx] = (1 + ((terminal_vel_avg15min.iloc[:, idx]) ** 2 / (w01w01))) ** (-1 / 2)
         #     # correction_heavy_1m_cte[idx] = (1+((np.array(terminal_vel_cte[idx]))**2/(w01w01)))**(-1/2)
         #     # correction_heavy_3m[idx] = (1+((terminal_vel_avg15min[idx])**2/(w03w03)))**(-1/2)
-        correction_heavy_1m=correction_heavy_particles(u_star_law_test) #mean correction taking into account the timestamps of diffusive flux
+        correction_heavy_1m,correction_heavy_1m_std=correction_heavy_particles(u_star_law_test,diameters) #mean correction taking into account the timestamps of diffusive flux
     else:
         correction_heavy_1m = pd.DataFrame(index=terminal_vel_avg15min.index)
         # correction_heavy_3m = pd.DataFrame(index=w03w03.index)
@@ -450,11 +519,15 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     # Specify the path of the file that you want to open
     if friction_vel == 'law':
         path_u = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_law.nc'
+        #path_u = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_law_old_stab_funct.nc'
     else:
         path_u = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/u_star_1m_ec.nc'
 
     path_L = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_law.nc'
+    #path_L = common_path + '/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/L_law_old_stab_funct.nc'
     path_z0 = common_path+'/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/z0_law.nc'
+    #path_z0 = common_path + '/FRAGMENT_MOROCCO/data_organized/lev2/friction_vel/z0_old_stab_funct.nc'
+
 
     u_star_law = open_friction_vel_netcdf(path_u)
     u_star_law = u_star_law.rename(columns={'u_star_1m_ec': 'u_star_law'})
@@ -488,11 +561,19 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
 
         if zeta > 0:  # stable conditions(L > 0)
             if sim_type == 'Businger':
-                psi_m = -4.7 * zeta  # Following Businger (1971)
-                psi_h = 0.26 * np.log(z / z0) - 4.7 * zeta
+                #first version of paper
+                #psi_m = -4.7 * zeta  # Following Businger (1971)
+                #psi_h = 0.26 * np.log(z / z0) - 4.7 * zeta
+                #updating stability functions
+                psi_m = -4.7 * (zeta - zeta0)  # Following Businger (1971)
+                psi_h = 0.26 * np.log(z / z0) - 4.7 * (zeta - zeta0)
             if sim_type == 'Högstrom':
-                psi_m = -6 * zeta  # Following Businger+Högström(1988)
-                psi_h = 0.05 * np.log(z / z0) - 7.8 * zeta
+                # first version of paper
+                #psi_m = -6 * zeta  # Following Businger+Högström(1988)
+                #psi_h = 0.05 * np.log(z / z0) - 7.8 * zeta
+                # updating stability functions
+                psi_m = -6 * (zeta - zeta0)  # Following Businger+Högström(1988)
+                psi_h = 0.05 * np.log(z / z0) - 7.8 * (zeta - zeta0)
 
         else:  # neutral (L -> infinity) and unstable (L < 0)  u=u*/k* [ln(z/z0)-psi_m] We apply Benoit(1977) expressions
             if sim_type == 'Businger':
@@ -536,7 +617,8 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     kappa = 0.4
 
     log_heights = pd.DataFrame({'log_heights': [np.log(3.47 / 1.83)] * L_law.shape[0]}, index=L_law.index)
-    log_heights.log_heights[log_heights.index[0]:log_heights.index[380]] = np.log(3.47 / 1.69)
+    #log_heights.log_heights[log_heights.index[0]:log_heights.index[380]] = np.log(3.47 / 1.69)
+    log_heights.log_heights.loc['2019-09-04 00:00:00':'2019-09-07 10:15:00'] = np.log(3.47 / 1.69)
 
     dif_conc_mass.drop(['Cn_mass'], axis=1, inplace=True)
     dif_conc_nb.drop(['Cn'], axis=1, inplace=True)
@@ -606,7 +688,8 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     # STEP 2: ESTIMATE DEPOSITION FLUX FOR LEVEL Z1
     # level z1 is the intermediate level between upper and lower concentrations
     height_intermediate = pd.DataFrame({'height_int': [(3.47 - 1.83)/2+1.83] * L_law.shape[0]}, index=L_law.index) #2.65m
-    height_intermediate.height_int[height_intermediate.index[0]:height_intermediate.index[380]] = (3.47 - 1.69)/2+1.69 #2.58m
+    #height_intermediate.height_int[height_intermediate.index[0]:height_intermediate.index[380]] = (3.47 - 1.69)/2+1.69 #2.58m
+    height_intermediate.height_int.loc['2019-09-04 00:00:00':'2019-09-07 10:15:00'] = (3.47 - 1.69)/2+1.69 #2.58m
 
     # mean between upper and lower concentration in Particles/cm³
     psd_intermediate = (psd_dataframe_upper + psd_dataframe_lower) / 2
@@ -618,6 +701,20 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     psd_intermediate_mass.drop(['Cn_mass'], axis=1, inplace=True)
     psd_intermediate = psd_intermediate * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
     psd_intermediate.drop(['Cn'], axis=1, inplace=True)
+
+    # We estimate first dust concentration using Fidas_upper data but we need first to transform into micrograms/m³
+    psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1)
+    psd_dataframe_upper_mass = PSD_in_mass(psd_dataframe_upper, diameters, 'log_mean')
+    psd_dataframe_upper_mass.drop(['Cn_mass'], axis=1, inplace=True)
+    psd_dataframe_upper.drop(['Cn'], axis=1, inplace=True)
+
+    psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1)
+    psd_dataframe_lower_mass = PSD_in_mass(psd_dataframe_lower, diameters, 'log_mean')
+    psd_dataframe_lower_mass.drop(['Cn_mass'], axis=1, inplace=True)
+    psd_dataframe_lower.drop(['Cn'], axis=1, inplace=True)
+
+    psd_dataframe_upper = psd_dataframe_upper * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+    psd_dataframe_lower = psd_dataframe_lower * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
 
     deposition_flux_mass = -psd_intermediate_mass.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
     deposition_flux_nb = -psd_intermediate.iloc[:, :] * terminal_vel_avg15min.iloc[:, :]
@@ -642,12 +739,13 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     G = 9.808 #gravity
     USTART = 0.15  # (m/s) threshold friction velocity
     GAMMA1 = 0.577216 #Eulers constant
-    GAMMA2 = 0.66 #Emerson et al. 2020 PNAS
     viscosity_cin = 1.45 * 10 ** (-5)  # kinematic viscosity in m²/s
     BCONS = 1.3806504 * 10**(-23)  # !<-- boltzmann (J/K = kg*m≤/s≤/K)
     PI = 3.14159265
     rho_dust = 2500  # dust density=2500 kg/m³
-    R=(135*10**(-6)) #0.0015  #characteristic radius of collectors diam_saltator=133microns radius=6.65*10⁻⁵m
+    R=0.0009
+    AIN=15 #cte for EIN calculation. In Zhang 2014 for sand is 1.
+    #R=(135*10**(-6)) #0.0015  #characteristic radius of collectors diam_saltator=133microns radius=6.65*10⁻⁵m
     Freq = '1S'
     dat_nb = 1  #dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
     ######## TEMPERATURE ##########
@@ -678,14 +776,18 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     #RA1 = (np.log(height_intermediate.height_int / z0_law.z0_law)-psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
     #RA1 = 0.45*(np.log(height_intermediate.height_int / z0_law.z0_law) - psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
     #New test multiplying by 0.45 and turbulent schmidt number
-    SCT=pd.DataFrame()
-    for idx, i in enumerate(mean_log_diam):
-        SCT[idx] = (terminal_vel_avg15min[idx]**2)/ u_star_law.u_star_law**2
-    SCT=(SCT+1)**(1/2)
-    RA1_new = 0.45*(np.log(height_intermediate.height_int / z0_law.z0_law) - psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
-    RA1=pd.DataFrame()
-    for idx, i in enumerate(mean_log_diam):
-        RA1[idx] = SCT[idx] * RA1_new
+    # SCT=pd.DataFrame()
+    # for idx, i in enumerate(mean_log_diam):
+    #     SCT[idx] = (terminal_vel_avg15min[idx]**2)/ u_star_law.u_star_law**2
+    # SCT=(SCT+1)**(1/2)
+    RA1_sylv = (np.log(height_intermediate.height_int / z0_law.z0_law)) / (0.4 * u_star_law.u_star_law)
+    RA1_zhang2001 = (np.log(height_intermediate.height_int / z0_law.z0_law) - psi_h_total.lower) / (
+                0.4 * u_star_law.u_star_law)
+    RA1_zhang_tuned = 0.02 * (np.log(height_intermediate.height_int / z0_law.z0_law) - psi_h_total.lower) / (
+                0.4 * u_star_law.u_star_law)
+    #RA1=pd.DataFrame()
+    # for idx, i in enumerate(mean_log_diam):
+    #     RA1[idx] = SCT[idx] * RA1_new
     # RA1: Aerodynamic resistence following formula in Fernandes et al. 2019 + stability
     RA1_combine = (np.log(height_intermediate.height_int / Z0S1)-psi_h_total.lower) / (0.4 * u_star_law.u_star_law)
 
@@ -695,43 +797,70 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
         SCHD[idx] = viscosity_cin / (np.array(CC.iloc[idx]) * BCONS * (t_avg15min.t01+273.15) / (3 * PI * viscosity_cin * i * 10 ** (-6)*rho_air_avg15min.rho005))
 
     # COLLECTION EFIFICIENCY FROM IMPACTION
-    STKN1=pd.DataFrame()
+    STKN1=pd.DataFrame() #Stokes number for vegetated surface
     for idx, i in enumerate(mean_log_diam):
         #for smooth surface
         #STKN1[idx] = terminal_vel_avg15min[idx] * u_star_law.u_star_law ** 2 / (viscosity_cin * G)
         #for rough surface
         STKN1[idx] = terminal_vel_avg15min[idx] * u_star_law.u_star_law / (R * G)
+    STKN2=pd.DataFrame() #Stokes number for smooth surface
+    for idx, i in enumerate(mean_log_diam):
+        #for smooth surface
+        STKN2[idx] = terminal_vel_avg15min[idx] * u_star_law.u_star_law ** 2 / (viscosity_cin * G)
+
     RB1=pd.DataFrame()
     for idx, i in enumerate(mean_log_diam):
-        RB1[idx] = (u_star_law.u_star_law * (SCHD[idx] ** (-GAMMA2) + 10 ** (-3 / STKN1[idx]))) ** (-1)
+        RB1[idx] = (u_star_law.u_star_law * (SCHD[idx] ** (-2/3) + 10 ** (-3 / STKN2[idx]))) ** (-1)
 
     # We also apply Zhang et al 2001
     GAMMA2 = 0.54
-    ALPHA = 0.6 #50
+    ALPHA_zhang2001 = 50
+    ALPHA_zhang_tuned = 0.6  # 50
 
     # COLLECTION EFFICIENCY FROM BROWNIAN DIFFUSION
     EB=SCHD**(-GAMMA2)
     # COLLECTION EFIFICIENCY FROM IMPACTION
-    EIM = (STKN1 / (ALPHA + STKN1)) ** 2
+    EIM_zhang2001 = (STKN2 / (ALPHA_zhang2001 + STKN2)) ** 2
+    EIM_zhang_tuned = (STKN1 / (ALPHA_zhang_tuned + STKN1)) ** 2
     # COLLECTION EFFICIENCY BY INTERCEPTION
-    EIN = 0  # in Bare surface there is no interception
+    #EIN = 0  # in Bare surface there is no interception
+    # COLLECTION EFFICIENCY BY INTERCEPTION
+    #EIN=pd.DataFrame(((mean_log_diam* pow(10, -6) / R) ** 2) / 2).T
+    #EIN=EIN.append([EIN] * (len(EIM)-1), ignore_index=True)
+    #EIN.index=EIM.index
+    EIN_zhang_tuned=pd.DataFrame()
+    for idx, i in enumerate(mean_log_diam):
+        EIN_zhang_tuned[idx] = AIN*u_star_law.u_star_law * (10**(-STKN1[idx]))*2*i* pow(10, -6)/R
+    EIN_zhang2001=0
 
     # STEP 3: F_c= F_diffusive_mass + deposition_flux_mass
     F_c_mass = F_diffusive_mass + deposition_flux_mass
     F_c_nb = F_diffusive_nb + deposition_flux_nb
 
     if method==2: #Using resistance analogy
-        VDDP1=pd.DataFrame()
+        VDDP1_sylv=pd.DataFrame()
+        VDDP2_zhang2001=pd.DataFrame()
+        VDDP2_zhang_tuned = pd.DataFrame()
         VRb=pd.DataFrame()
         VRaRb=pd.DataFrame()
         for idx, i in enumerate(mean_log_diam):
-            #dry deposition velocity
-            VDDP1[idx] = terminal_vel_avg15min[idx] + (1 / (RA1[idx] + RB1[idx] + RA1[idx] * RB1[idx] * terminal_vel_avg15min[idx]))
+            #Using Zhang 2001 formulation
+            VDDP2_zhang2001[idx] = terminal_vel_avg15min[idx]+1 / (RA1_zhang2001 + (1 / (3 * u_star_law.u_star_law * (EB[idx] + EIM_zhang2001[idx]))))
+            #Using Zhang 2001 formulation
+            VDDP2_zhang_tuned[idx] = terminal_vel_avg15min[idx]+1 / (RA1_zhang_tuned + (1 / (3 * u_star_law.u_star_law * (EB[idx] + EIM_zhang_tuned[idx]+ EIN_zhang_tuned[idx]))))
+            #Using Sylvain formulation
+            VDDP1_sylv[idx] = terminal_vel_avg15min[idx] + (1 / (RA1_sylv + RB1[idx] + RA1_sylv * RB1[idx] * terminal_vel_avg15min[idx]))
             VRb[idx]=1/RB1[idx]
-            VRaRb[idx] = (1 / (RA1[idx] + RB1[idx] + RA1[idx] * RB1[idx] * terminal_vel_avg15min[idx]))
+            VRaRb[idx] = (1 / (RA1_sylv + RB1[idx] + RA1_sylv * RB1[idx] * terminal_vel_avg15min[idx]))
 
-        deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP1.iloc[:, :]
-        deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP1.iloc[:, :]
+        #deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP2_zhang2001.iloc[:, :]
+        #deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP2_zhang2001.iloc[:, :]
+        #deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP1_sylv.iloc[:, :]
+        #deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP1_sylv.iloc[:, :]
+        deposition_flux_mass_dry_dep = -psd_intermediate_mass.iloc[:, :] * VDDP2_zhang_tuned.iloc[:, :]
+        deposition_flux_nb_dry_dep = -psd_intermediate.iloc[:, :] * VDDP2_zhang_tuned.iloc[:, :]
+        #deposition_flux_mass_dry_dep = -psd_dataframe_lower_mass.iloc[:, :] * VDDP2_zhang_tuned.iloc[:, :]
+        #deposition_flux_nb_dry_dep = -psd_dataframe_lower.iloc[:, :] * VDDP2_zhang_tuned.iloc[:, :]
 
         # We remove the psd values in which we do not have a value of diffusive flux
 
@@ -775,19 +904,6 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
         # We first calculate the term b=((7*z)/(z0))**(-w_t / k*u_star))
         # b=t**y=t**(-terminal_vel_avg15min/x)
 
-        # We estimate first dust concentration using Fidas_upper data but we need first to transform into micrograms/m³
-        psd_dataframe_upper['Cn'] = psd_dataframe_upper.iloc[:, 0:(psd_dataframe_upper.shape[1])].sum(axis=1)
-        psd_dataframe_upper_mass = PSD_in_mass(psd_dataframe_upper, diameters, 'log_mean')
-        psd_dataframe_upper_mass.drop(['Cn_mass'], axis=1, inplace=True)
-        psd_dataframe_upper.drop(['Cn'], axis=1, inplace=True)
-
-        psd_dataframe_lower['Cn'] = psd_dataframe_lower.iloc[:, 0:(psd_dataframe_lower.shape[1])].sum(axis=1)
-        psd_dataframe_lower_mass = PSD_in_mass(psd_dataframe_lower, diameters, 'log_mean')
-        psd_dataframe_lower_mass.drop(['Cn_mass'], axis=1, inplace=True)
-        psd_dataframe_lower.drop(['Cn'], axis=1, inplace=True)
-
-        psd_dataframe_upper = psd_dataframe_upper * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
-        psd_dataframe_lower = psd_dataframe_lower * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
 
         # we filter friction velocities below 0.2m/s
         #u_star_law = u_star_law.mask(u_star_law < 0.2)
@@ -889,11 +1005,17 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
         C_r_upper.drop(['Cn_mass'], axis=1, inplace=True)
         C_r_nb_upper.drop(['Cn'], axis=1, inplace=True)
 
-
-        VDDP2=pd.DataFrame()
+        VDDP1_sylv=pd.DataFrame()
+        VDDP2_zhang2001=pd.DataFrame()
+        VDDP2_zhang_tuned = pd.DataFrame()
         for idx, i in enumerate(mean_log_diam):
-            #Using Zhang formulation
-            VDDP2[idx] = terminal_vel_avg15min[idx]+1 / (RA1[idx] + (1 / (3 * u_star_law.u_star_law * (EB[idx] + EIM[idx]))))
+            #Using Zhang 2001 formulation
+            VDDP2_zhang2001[idx] = terminal_vel_avg15min[idx]+1 / (RA1_zhang2001 + (1 / (3 * u_star_law.u_star_law * (EB[idx] + EIM_zhang2001[idx]))))
+            #Using Zhang 2001 formulation
+            VDDP2_zhang_tuned[idx] = terminal_vel_avg15min[idx]+1 / (RA1_zhang_tuned + (1 / (3 * u_star_law.u_star_law * (EB[idx] + EIM_zhang_tuned[idx]+ EIN_zhang_tuned[idx]))))
+            #Using Sylvain formulation
+            VDDP1_sylv[idx] = terminal_vel_avg15min[idx] + (1 / (RA1_sylv + RB1[idx] + RA1_sylv * RB1[idx] * terminal_vel_avg15min[idx]))
+
             #Using Sylvain formulation
             #VDDP2[idx] = terminal_vel_avg15min[idx] + (1 / (RA1 + RB1[idx] + RA1 * RB1[idx] * terminal_vel_avg15min[idx]))
             #dry deposition velocity only taking into account Rb
@@ -909,8 +1031,20 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
         #surf_deposition_flux_mass_upper= F_diffusive_mass+(C_r_upper * VDDP2)+deposition_flux_mass
         #surf_deposition_flux_nb_upper = F_diffusive_nb+(C_r_nb_upper * VDDP2)+deposition_flux_nb
         #We test Fdiff+vdrydep*cint-vset*cint=Fdiff+vset*cint+ cint/Rb-vset*cint=Fdiff+ cint*(1/Rb) where Ra=0
-        surf_deposition_flux_mass_upper= F_diffusive_mass+(psd_intermediate_mass * VDDP2)+deposition_flux_mass
-        surf_deposition_flux_nb_upper = F_diffusive_nb+(psd_intermediate* VDDP2)+deposition_flux_nb
+
+        # Emitted flux calculated using the dry deposition velocity from tuned Zhang
+        #surf_deposition_flux_mass_upper= F_diffusive_mass+(psd_dataframe_lower_mass * VDDP2_zhang_tuned)+deposition_flux_mass
+        #surf_deposition_flux_nb_upper = F_diffusive_nb+(psd_dataframe_lower* VDDP2_zhang_tuned)+deposition_flux_nb
+        surf_deposition_flux_mass_upper= F_diffusive_mass+(psd_intermediate_mass * VDDP2_zhang_tuned)+deposition_flux_mass
+        surf_deposition_flux_nb_upper = F_diffusive_nb+(psd_intermediate* VDDP2_zhang_tuned)+deposition_flux_nb
+
+        #Emitted flux calculated using the dry deposition velocity from Zhang 2001
+        #surf_deposition_flux_mass_upper= F_diffusive_mass+(psd_intermediate_mass * VDDP2_zhang2001)+deposition_flux_mass
+        #surf_deposition_flux_nb_upper = F_diffusive_nb+(psd_intermediate* VDDP2_zhang2001)+deposition_flux_nb
+
+        #Emitted flux calculated using the dry deposition velocity from Sylvain
+        #surf_deposition_flux_mass_upper= F_diffusive_mass+(psd_intermediate_mass * VDDP1_sylv)+deposition_flux_mass
+        #surf_deposition_flux_nb_upper = F_diffusive_nb+(psd_intermediate* VDDP1_sylv)+deposition_flux_nb
 
 
         # STEP 5: ESTIMATE SURFACE DUST FLUX
@@ -955,8 +1089,8 @@ def calculations_dust_fluxes(u_star_law_test,correction_fidasU,local,method_diam
     # dust_flux_nb.iloc[(np.where(dust_flux_nb.Cn < 0))[0]]=np.nan
 
     if method==2:
-        return dif_percent_conc_nb_pos,dif_percent_conc_nb_neg,correction_heavy_1m,cte_uncert,Z0S1,psd_intermediate,psd_intermediate_mass,terminal_vel_avg15min,VDDP1, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb, dust_flux_mass, diameters
+        return dif_percent_conc_nb_pos,dif_percent_conc_nb_neg,correction_heavy_1m,cte_uncert,Z0S1,psd_intermediate,psd_intermediate_mass,terminal_vel_avg15min,VDDP1_sylv, F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, F_c_nb, F_c_mass, deposition_flux_nb_dry_dep,deposition_flux_mass_dry_dep, dust_flux_nb, dust_flux_mass, diameters
     else:
-        return correction_heavy_1m,cte_uncert,Z0S1,VDDP2,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper, b_upper, c_upper, C_r_nb_upper,C_r_upper, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper, surf_deposition_flux_mass_upper, dust_flux_nb, dust_flux_mass, diameters
+        return correction_heavy_1m,cte_uncert,Z0S1,VDDP2_zhang2001,VDDP2_zhang_tuned,F_diffusive_nb, F_diffusive_mass, F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, deposition_flux_nb, deposition_flux_mass, a_upper, b_upper, c_upper, C_r_nb_upper,C_r_upper, F_c_nb, F_c_mass, surf_deposition_flux_nb_upper, surf_deposition_flux_mass_upper, dust_flux_nb, dust_flux_mass, diameters
 
 

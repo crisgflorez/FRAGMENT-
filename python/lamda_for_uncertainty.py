@@ -157,15 +157,15 @@ def lamda_and_random_dev_calc(local,limit_lambda,aggreg_int):
     #plt.figure()
     #plt.xticks(fontsize=22)
     #plt.yticks(fontsize=22)
-    #plt.plot(diameters_int.diam_mean, lambdas_new_mass,
-    #         label='lambda=F2_lower_mass/F1_upper_mass. Transf. orig. size dist. to mass and then integrat.',color='red',linewidth=2)
-    #plt.plot(diameters_int.diam_mean, lambdas_new_mass2,
-    #         label='lambda=F2_lower_mass/F1_upper_mass. Transf. integ. nb size dist. directly to mass',color='cyan',linewidth=2)
-    #plt.plot(diameters_int.diam_mean, lambdas_new_nb, label='lambda=F2_lower_nb/F1_upper_nb',color='darkgreen',linewidth=2)
-    #plt.legend(fontsize=22)
-    #plt.grid()
-    #plt.ylabel('Lambda',fontsize=24)
-    #plt.xlabel('Mean diameter',fontsize=24)
+    # plt.plot(diameters_int.diam_mean, lambdas_new_mass,
+    #          label='lambda=F2_lower_mass/F1_upper_mass. Transf. orig. size dist. to mass and then integrat.',color='red',linewidth=2)
+    # plt.plot(diameters_int.diam_mean, lambdas_new_mass2,
+    #          label='lambda=F2_lower_mass/F1_upper_mass. Transf. integ. nb size dist. directly to mass',color='cyan',linewidth=2)
+    # plt.plot(diameters_int.diam_mean, lambdas_new_nb, label='lambda=F2_lower_nb/F1_upper_nb',color='darkgreen',linewidth=2)
+    # plt.legend(fontsize=22)
+    # plt.grid()
+    # plt.ylabel('Lambda',fontsize=24)
+    # plt.xlabel('Mean diameter',fontsize=24)
 
     #fig, (ax2, ax1) = plt.subplots(1, 2)
     #ax1.plot(diameters_int.diam_mean[1:], correlations_nb[1:], '.-', color='green',label='Nb.')
