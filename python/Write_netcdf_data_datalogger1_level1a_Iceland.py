@@ -16,8 +16,9 @@ from datetime import timedelta
 from calendar import monthrange
 import math
 
-
 #We create a netcdf file for the whole campaign
+# Original data with consistent timestamp in UTC
+
 
 class datalogger1_level1a(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -120,18 +121,6 @@ class datalogger1_level1a(object):
         self.smch2 = None
         self.perh2 = None
 
-        self.height_rad = None
-        self.height_tripod = None
-        self.height_wspd004 = None
-        self.height_wspd008 = None
-        self.height_wspd02 = None
-        self.height_wspd05 = None
-        self.height_wspd10 = None
-        self.height_t01 = None
-        self.height_t02 = None
-        self.height_t04 = None
-        self.height_t08 = None
-
         self.time = None
         self.station_name = 'Paradise'
         self.station = 1 #because there is only one station
@@ -160,7 +149,6 @@ class datalogger1_level1a(object):
             'strlen': 80,
         }
 
-
     # Here we define all the variables of datalogger1 for which there will be a netcdf file
     def _nc_vars(self):
         return {
@@ -170,9 +158,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': '0.5 m',
+                    'height_above_ground_level': '0.5m except from 24/08/2021 17:00:00UTC until 25/08/2021 14:45:00UTC when it was 0.22m',
                     'instrument': 'HC2S3 Temperature and Relative Humidity Probe (Campbell Scientific)',
                     'long_name': "Air temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021. The height of this instrument from that day around 17:00:00UTC until 25/08/2021 at 14:45:00UTC (when it was dismounted) was different due to the accumulation of ~28cm of sediments. On 27/08/2021 the instrument was reinstalled at 0.5m height.",
                 },
                 'val': self.t005,
             },
@@ -182,9 +172,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': '%',
-                    'height_above_ground_level': '0.5 m',
+                    'height_above_ground_level': '0.5m except from 24/08/2021 17:00:00UTC until 25/08/2021 14:45:00UTC when it was 0.22m',
                     'instrument': 'HC2S3 Temperature and Relative Humidity Probe (Campbell Scientific)',
                     'long_name': "Relative humidity",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021. The height of this instrument from that day around 17:00:00UTC until 25/08/2021 at 14:45:00UTC (when it was dismounted) was different due to the accumulation of ~28cm of sediments. On 27/08/2021 the instrument was reinstalled at 0.5m height.",
                 },
                 'val': self.rh005,
             },
@@ -194,9 +186,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground_level': self.height_rad,
+                    'height_above_ground_level': '1.57m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.35m',
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming shortwave radiation",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "The change in height was due to a flood on 24/08/2021 that caused the accumulation of 25-30cm of sediments",
+
                 },
                 'val': self.rswin,
             },
@@ -206,9 +201,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground_level': self.height_rad,
+                    'height_above_ground_level':  '1.57m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.35m',
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing shortwave radiation",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "The change in height was due to a flood on 24/08/2021 that caused the accumulation of 25-30cm of sediments",
                 },
                 'val': self.rswout,
             },
@@ -218,9 +215,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'K',
-                    'height_above_ground_level': self.height_rad,
+                    'height_above_ground_level': '1.57m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.35m',
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "The change in height was due to a flood on 24/08/2021 that caused the accumulation of 25-30cm of sediments",
                 },
                 'val': self.trad,
             },
@@ -230,9 +229,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground_level': self.height_rad,
+                    'height_above_ground_level': '1.57m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.35m',
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Incoming longwave radiation",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "The change in height was due to a flood on 24/08/2021 that caused the accumulation of 25-30cm of sediments",
                 },
                 'val': self.rlwin,
             },
@@ -242,9 +243,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'Wm-2',
-                    'height_above_ground_level': self.height_rad,
+                    'height_above_ground_level': '1.57m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.35m',
                     'instrument': 'NR01 Four-Component Net Radiation Sensor (Campbell Scientific)',
                     'long_name': "Outgoing longwave radiation",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "The change in height was due to a flood on 24/08/2021 that caused the accumulation of 25-30cm of sediments",
                 },
                 'val': self.radout,
             },
@@ -254,9 +257,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mm',
-                    'height_above_ground_level': '1 m',
+                    'height_above_ground_level': '1m except from 24/08/2021 17:00:00UTC until 25/08/2021 14:45:00UTC when it was 0.72m',
                     'instrument': '52203 Tipping Bucket Raingauge (Campbell Scientific)',
                     'long_name': "Precipitation",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021. The height of this instrument from that day around 17:00:00UTC until 25/08/2021 at 14:45:00UTC (when it was dismounted) was different due to the accumulation of ~28cm of sediments. On 27/08/2021 the instrument was reinstalled at 1m height.",
                 },
                 'val': self.prec,
             },
@@ -266,9 +271,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'mbar',
-                    'height_above_ground_level': self.height_tripod,
+                    'height_above_ground_level': '1.5m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.22m',
                     'instrument': 'CS106 Barometric Pressure Sensor (Campbell Scientific)',
                     'long_name': "Barometric pressure",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. The tripod were the barometer was placed was not unearthed after the flood",
                 },
                 'val': self.p015,
             },
@@ -278,9 +285,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'V',
-                    'height_above_ground_level': self.height_tripod,
+                    'height_above_ground_level': '1.5m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.22m',
                     'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
                     'long_name': "Battery voltage",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. The tripod were the barometer was placed was not unearthed after the flood",
                 },
                 'val': self.battan,
             },
@@ -290,9 +299,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_tripod,
+                    'height_above_ground_level': '1.5m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.22m',
                     'instrument': 'CDM-A116 Analog Input Module (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. The tripod were the barometer was placed was not unearthed after the flood",
                 },
                 'val': self.tan,
             },
@@ -302,9 +313,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'V',
-                    'height_above_ground_level': self.height_tripod,
+                    'height_above_ground_level': '1.5m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.22m',
                     'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
                     'long_name': "Battery voltage",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. The tripod were the barometer was placed was not unearthed after the flood",
                 },
                 'val': self.battlog,
             },
@@ -314,9 +327,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_tripod,
+                    'height_above_ground_level': '1.5m from the beginning of the campaign until 24/08/2021 17:00:00UTC. Thereafter 1.22m',
                     'instrument': 'CR1000X Measurement and Control Datalogger (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. The tripod were the barometer was placed was not unearthed after the flood",
                 },
                 'val': self.tlog,
             },
@@ -326,10 +341,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground_level': self.height_wspd004,
+                    'height_above_ground_level': '0.4m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 0.58m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 24/08 around 16:55h Sylvain Dupont moved it to prevent it from getting flooded and placed it at the same height as the second lowest 2dsonic (originally placed at 0.8m but due to the increase in water and the accumulation of sediments this height was probably around 0.55-0.6m). On 27/08 14:13:00UTC Sylvain Dupont reinstalled the 2 lowest 2dsonics, placing this one exactly at 0.58m ",
                 },
                 'val': self.wspd004,
             },
@@ -339,10 +356,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground_level': self.height_wspd008,
+                    'height_above_ground_level': '0.8m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until 27/08 14:13:00UTC 0.58m. Thereafter until the end of the campaign 1.02m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 24/08 around 16:55h Sylvain Dupont moved the lowest 2dsonic to prevent it from getting flooded and placed it at the same height as this 2dsonic (originally placed at 0.8m but due to the increase in water and the accumulation of sediments this height was probably around 0.55-0.6m). On 27/08 14:13:00UTC Sylvain Dupont reinstalled the 2 lowest 2dsonics, placing this one exactly at 1.02m ",
                 },
                 'val': self.wspd008,
             },
@@ -352,10 +371,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground_level': self.height_wspd02,
+                    'height_above_ground_level': '2m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 1.72m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed ",
                 },
                 'val': self.wspd02,
             },
@@ -365,10 +386,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground_level': self.height_wspd05,
+                    'height_above_ground_level': '5m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 4.72m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed ",
                 },
                 'val': self.wspd05,
             },
@@ -378,10 +401,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'ms-1',
-                    'height_above_ground_level': self.height_wspd10,
+                    'height_above_ground_level': '9.9m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 9.62m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind speed",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed. The original height of this instrument was supposed to be 10m (we used the same height mark in the meteorological tower than in Morocco but in Iceland we realized this mark in reality corresponded to 9.9m)",
                 },
                 'val': self.wspd10,
             },
@@ -391,10 +416,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground_level': self.height_wspd004,
+                    'height_above_ground_level': '0.4m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 0.58m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 24/08 around 16:55h Sylvain Dupont moved it to prevent it from getting flooded and placed it at the same height as the second lowest 2dsonic (originally placed at 0.8m but due to the increase in water and the accumulation of sediments this height was probably around 0.55-0.6m). On 27/08 14:13:00UTC Sylvain Dupont reinstalled the 2 lowest 2dsonics, placing this one exactly at 0.58m ",
                 },
                 'val': self.sdir004,
             },
@@ -404,10 +431,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground_level': self.height_wspd008,
+                    'height_above_ground_level': '0.8m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until 27/08 14:13:00UTC 0.58m. Thereafter until the end of the campaign 1.02m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 24/08 around 16:55h Sylvain Dupont moved the lowest 2dsonic to prevent it from getting flooded and placed it at the same height as this 2dsonic (originally placed at 0.8m but due to the increase in water and the accumulation of sediments this height was probably around 0.55-0.6m). On 27/08 14:13:00UTC Sylvain Dupont reinstalled the 2 lowest 2dsonics, placing this one exactly at 1.02m ",
                 },
                 'val': self.sdir008,
             },
@@ -417,10 +446,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground_level': self.height_wspd02,
+                    'height_above_ground_level': '2m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 1.72m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed ",
                 },
                 'val': self.sdir02,
             },
@@ -430,10 +461,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground_level': self.height_wspd05,
+                    'height_above_ground_level': '5m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 4.72m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed ",
                 },
                 'val': self.sdir05,
             },
@@ -443,10 +476,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees',
-                    'height_above_ground_level': self.height_wspd10,
+                    'height_above_ground_level': '9.9m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 9.62m',
                     'instrument': 'WindSonic4 Two-Dimensional Sonic Anemometer (Campbell Scientific)',
                     'long_name': "Wind direction",
-                    'Additional_note_original_resolution': " 2 seconds instantaneous"
+                    'note_original_resolution': " 2 seconds instantaneous",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed. The original height of this instrument was supposed to be 10m (we used the same height mark in the meteorological tower than in Morocco but in Iceland we realized this mark in reality corresponded to 9.9m)",
                 },
                 'val': self.sdir10,
             },
@@ -456,9 +491,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_t01,
+                    'height_above_ground_level': '1m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 0.72m',
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.t01,
             },
@@ -468,9 +505,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground_level': self.height_t01,
+                    'height_above_ground_level': '1m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 0.72m',
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.tch01,
             },
@@ -480,9 +519,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_t02,
+                    'height_above_ground_level': '2m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 1.72m',
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.t02,
             },
@@ -492,9 +533,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground_level': self.height_t02,
+                    'height_above_ground_level': '2m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 1.72m',
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.tch02,
             },
@@ -504,9 +547,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_t04,
+                    'height_above_ground_level': '4m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 3.72m',
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.t04,
             },
@@ -516,9 +561,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground_level': self.height_t04,
+                    'height_above_ground_level': '4m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 3.72m',
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.tch04,
             },
@@ -528,9 +575,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'degrees_celsius',
-                    'height_above_ground_level': self.height_t08,
+                    'height_above_ground_level': '8m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 7.72m',
                     'instrument': '43347 RTD Temperature Probe (Campbell Scientific)',
                     'long_name': "Temperature",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.t08,
             },
@@ -540,9 +589,11 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'rpm',
-                    'height_above_ground_level': self.height_t08,
+                    'height_above_ground_level': '8m from the beginning of the campaign until 24/08/2021 16:55:00UTC. Thereafter until the end of the campaign 7.72m',
                     'instrument': '43502-L Compact Aspirated Shield (Campbell Scientific)',
                     'long_name': "Tachometer output",
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. This instrument was not moved during the whole campaign. From 24/08/2021 16:55:00UTC due first to the height of water and then to the accumulation of sediments the height of this instrument changed",
                 },
                 'val': self.tch08,
             },
@@ -555,7 +606,9 @@ class datalogger1_level1a(object):
                     'depth': '30 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (vertical position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.smcv,
             },
@@ -568,7 +621,9 @@ class datalogger1_level1a(object):
                     'depth': '30 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (vertical position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.perv,
             },
@@ -578,10 +633,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'fractional',
-                    'depth': '3 cm',
+                    'depth': '2 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.smch1,
             },
@@ -591,10 +648,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'microseconds',
-                    'depth': '3 cm',
+                    'depth': '2 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.perh1,
             },
@@ -604,10 +663,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'fractional',
-                    'depth': '3 cm',
+                    'depth': '5 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Volumetric soil water content (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.smch2,
             },
@@ -617,10 +678,12 @@ class datalogger1_level1a(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'microseconds',
-                    'depth': '3 cm',
+                    'depth': '5 cm',
                     'instrument': 'CS616 Water Content Reflectometer (Campbell Scientific)',
                     'long_name': "Auxiliary variable: period (horizontal position)",
-                    'Additional_note_original_resolution': " 1 minute instantaneous"
+                    'Level of data processing': "1a: Original data with consistent timestamp in UTC",
+                    'note_original_resolution': " 1 minute instantaneous",
+                    'Additional_note': "There was a flood on 24/08/2021 that caused the accumulation of ~28cm of sediments. On 25/08/2021 around 11:00:00UTC we retrieved the humidity sensors that had been trapped under the layer of mud. On 28/08/2021 the soil humidity sensors were reinstalled",
                 },
                 'val': self.perh2,
             },
@@ -738,6 +801,12 @@ class datalogger1_level1a(object):
             print("Creating dimension '%s' with size '%s' ..." % (dim, nc_dims[dim]))
             fout.createDimension(dim, nc_dims[dim])
 
+        global_attributes = {
+            'source': "Measurements conducted during FRAGMENT/HiLDA field campaign in Iceland 2021; Data processed by Cristina González Flórez (crisgf95@yahoo.es)",
+        }
+
+        # Add global attributes to the NetCDF file
+        fout.setncatts(global_attributes)
         #Second, we create the variables of the netcdf file using createVariable method where we have to specify the name of the variable and the datatype
         # example: createVariable("time","f8",("time",))
         #zlib means compression
@@ -1062,7 +1131,7 @@ class datalogger1_level1a(object):
         """ Read html/csv files daily downloaded from AERONET website """
 
         dataframe = self.load_Tabla_1_sec()
-        dataframe=dataframe.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
+        #dataframe=dataframe.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
 
         time_vector=[(dataframe.index[idx+1]-dataframe.index[0]).total_seconds() for idx in range(len(dataframe.index)-1)]
         time_vector.insert(0,0)
@@ -1107,90 +1176,6 @@ class datalogger1_level1a(object):
         perh1 = dataframe[self.perh1_var].to_numpy()
         smch2 = dataframe[self.smch2_var].to_numpy()
         perh2 = dataframe[self.perh2_var].to_numpy()
-
-        #The flooding started during the morning of 24th Aug
-        #At 16:42:57h there was each time more water and we decided to move the two 2dsonics closer to the ground
-        #We consider a change in the height in all the instruments from this point due to the layer of water and then layer of sediments
-
-        height_rad=(pd.Series([1.57])).repeat(len(dataframe))
-        height_rad.index = dataframe.index
-        height_rad.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.35
-        height_rad[np.isnan(dataframe.SR01Up)]=np.nan
-        height_rad=height_rad.to_numpy()
-
-        height_tripod=(pd.Series([1.5])).repeat(len(dataframe))
-        height_tripod.index = dataframe.index
-        height_tripod.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.28
-        height_tripod[np.isnan(dataframe.BP_mbar)]=np.nan
-        height_tripod=height_tripod.to_numpy()
-
-        height_wspd004=(pd.Series([0.4])).repeat(len(dataframe))
-        height_wspd004.index = dataframe.index
-        height_wspd004.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_wspd004.loc['2021-08-27 12:48:01':'2021-09-04 10:58:28']=0.65 #Sylvain relocated the two 2dsonics closer to the ground
-        height_wspd004[np.isnan(dataframe.WS_ms_1)]=np.nan
-        height_wspd004=height_wspd004.to_numpy()
-
-        height_wspd008=(pd.Series([0.8])).repeat(len(dataframe))
-        height_wspd008.index = dataframe.index
-        height_wspd008.loc['2021-08-24 16:42:57':'2021-08-27 12:48:00'] = 0.58 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_wspd008.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']= 1.1 #Sylvain relocated the two 2dsonics closer to the ground
-        height_wspd008[np.isnan(dataframe.WS_ms_2)]=np.nan
-        height_wspd008=height_wspd008.to_numpy()
-
-        height_wspd02=(pd.Series([2])).repeat(len(dataframe))
-        height_wspd02.index = dataframe.index
-        height_wspd02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=1.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_wspd02[np.isnan(dataframe.WS_ms_2)]=np.nan
-        height_wspd02=height_wspd02.to_numpy()
-
-        height_wspd05=(pd.Series([5])).repeat(len(dataframe))
-        height_wspd05.index = dataframe.index
-        height_wspd05.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=4.78 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_wspd05[np.isnan(dataframe.WS_ms_3)]=np.nan
-        height_wspd05=height_wspd05.to_numpy()
-
-        height_wspd10=(pd.Series([9.9])).repeat(len(dataframe))
-        height_wspd10.index = dataframe.index
-        height_wspd10.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28']=9.68 #in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_wspd10[np.isnan(dataframe.WS_ms_3)]=np.nan
-        height_wspd10=height_wspd10.to_numpy()
-
-        height_t01 = (pd.Series([1])).repeat(len(dataframe))
-        height_t01.index = dataframe.index
-        height_t01.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 0.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_t01[np.isnan(dataframe.RTD_C_1)] = np.nan
-        height_t01=height_t01.to_numpy()
-
-        height_t02 = (pd.Series([2])).repeat(len(dataframe))
-        height_t02.index = dataframe.index
-        height_t02.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 1.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_t02[np.isnan(dataframe.RTD_C_2)] = np.nan
-        height_t02 = height_t02.to_numpy()
-
-        height_t04 = (pd.Series([4])).repeat(len(dataframe))
-        height_t04.index = dataframe.index
-        height_t04.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 3.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_t04[np.isnan(dataframe.RTD_C_3)] = np.nan
-        height_t04 = height_t04.to_numpy()
-
-        height_t08 = (pd.Series([8])).repeat(len(dataframe))
-        height_t08.index = dataframe.index
-        height_t08.loc['2021-08-24 16:42:57':'2021-09-04 10:58:28'] = 7.78  # in reality should be the height of the 2d sonic placed at 0.8m but with the 22cm of layer of water we put 0.58m
-        height_t08[np.isnan(dataframe.RTD_C_4)] = np.nan
-        height_t08 = height_t08.to_numpy()
-
-        self.height_rad =np.ma.masked_where(np.isnan(height_rad), height_rad)
-        self.height_tripod = np.ma.masked_where(np.isnan(height_tripod), height_tripod)
-        self.height_wspd004 = np.ma.masked_where(np.isnan(height_wspd004), height_wspd004)
-        self.height_wspd008 = np.ma.masked_where(np.isnan(height_wspd008), height_wspd008)
-        self.height_wspd02 = np.ma.masked_where(np.isnan(height_wspd02), height_wspd02)
-        self.height_wspd05 = np.ma.masked_where(np.isnan(height_wspd05), height_wspd05)
-        self.height_wspd10 = np.ma.masked_where(np.isnan(height_wspd10), height_wspd10)
-        self.height_t01 = np.ma.masked_where(np.isnan(height_t01), height_t01)
-        self.height_t02 = np.ma.masked_where(np.isnan(height_t02), height_t02)
-        self.height_t04 = np.ma.masked_where(np.isnan(height_t04), height_t04)
-        self.height_t08 = np.ma.masked_where(np.isnan(height_t08), height_t08)
 
         print("Setting variables ...")
         #We put a mask to differentiate nan values

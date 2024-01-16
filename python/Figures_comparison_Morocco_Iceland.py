@@ -37,11 +37,23 @@ from matplotlib.lines import Line2D
 from lamda_for_uncertainty import lamda_and_random_dev_calc
 from matplotlib.ticker import FormatStrFormatter
 from glob import glob
+from plots import plot_total_nb_15min
+
 
 fig02=False
-path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/Graphs/'
+path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/new_graphs/'
 # Specify the path of the file that you want to open
 common_path = '/esarchive/scratch/cgonzal6'
+
+flux_welas = pd.read_csv('/home/Earth/cgonzal6/Documents/Cristina/iceland/datos_sylvain_islandia/stage_2023/Wdust_FG_01092021.dat',skiprows=[0,1,2,3,4,5,6,7,8,9],header=None, sep='\s+')
+# Define a dictionary to map old column names to new column names
+# Define a list of column names
+new_column_names = ["time (h)", "wdust_FG_fine_2-3m", "wdust_FG_fine_2-4m", "wdust_FG_fine_3-4m",
+                "wdust_FG_mid_2-3m", "wdust_FG_mid_2-4m", "wdust_FG_mid_3-4m",
+                "wdust_FG_coarse_2-3m", "wdust_FG_coarse_2-4m", "wdust_FG_coarse_3-4m"]
+# Assign the new column names to the DataFrame
+flux_welas.columns = new_column_names
+flux_welas= flux_welas.replace(-99900000, np.nan)
 ###We aggregate by two, three or four the intervals once the PSD has been transformed to mass
 def aggregation_intervals(psd_dataframe_upper, psd_dataframe_lower, F_diffusive_nb,deposition_flux_nb_dry_dep,
                           diameters, nb_group_int, last_col,tot):
@@ -82,15 +94,15 @@ def aggregation_intervals(psd_dataframe_upper, psd_dataframe_lower, F_diffusive_
 
 ################### DATA FROM ICELAND ################################
 #Friction velocity from Iceland
-path_u = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/u_star_law.nc'
+path_u = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/u_star_law_3dsonics.nc'
 u_star_law_iceland = open_friction_vel_netcdf(path_u)
 u_star_law_iceland = u_star_law_iceland.replace(-9999, np.nan)
 #z0 from Iceland
-path_z0 = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/z0_law.nc'
+path_z0 = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/z0_law_3dsonics.nc'
 z0_law_iceland = open_friction_vel_netcdf(path_z0)
 z0_law_iceland = z0_law_iceland.replace(-9999, np.nan)
 #L from Iceland
-path_L_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/L_law.nc'
+path_L_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/L_law_3dsonics.nc'
 L_law_iceland = open_friction_vel_netcdf(path_L_law)
 L_law_iceland = L_law_iceland.replace(-9999, np.nan)
 #Wind speed from Iceland
@@ -156,6 +168,113 @@ F_diffusive_mass_iceland=F_diffusive_mass_without_heavy_correction_ice
 F_diffusive_nb_iceland['Cn'] = F_diffusive_nb_iceland.iloc[:, 0:(F_diffusive_nb_iceland.shape[1])].sum(axis=1, min_count=1)
 F_diffusive_mass_iceland['Cn_mass'] = F_diffusive_mass_iceland.iloc[:, 0:(F_diffusive_mass_iceland.shape[1])].sum(axis=1, min_count=1)
 
+#plot_total_nb_15min(F_diffusive_nb_iceland, F_diffusive_mass_iceland, diameters_fidas_iceland, 'log_mean', '15min_avg',
+#                    'Diffusive flux','Diffusive flux (#m⁻²s⁻¹)','Diffusive flux (μgm⁻²s⁻¹)', 2, False, False, path_folder,
+#                    'time_series_diff_FidasL_FidasU_linear')
+
+flux_welas.index=(F_diffusive_nb_iceland.loc['2021-09-01 00:15:00':'2021-09-02 00:00:00']).index
+def plot_fig01( F_diffusive_nb_iceland,flux_welas, x,name, path_folder):
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    hours, dateFmt, xlocator = type_plot(x)
+    plt.rc('ytick', labelsize=18)
+    plt.rc('xtick', labelsize=18)
+    # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+    gs_top = plt.GridSpec(3, 1, hspace=0.07)
+    fig = plt.figure()
+    ax_top = fig.add_subplot(gs_top[0, :])  # Need to create the first one to share...
+    other_axes_top = [fig.add_subplot(gs_top[i, :], sharex=ax_top) for i in range(1, 3)]
+    top_axes = [ax_top] + other_axes_top
+
+
+    # Hide shared x-tick labels
+    for ax in top_axes[:-1]:
+        plt.setp(ax.get_xticklabels(), visible=False)
+
+    ax7 = top_axes[0]
+    # Subplot air temperature
+    ax7.plot(F_diffusive_nb_iceland.iloc[:,0:13].sum(axis=1),label='(0.39-1)μm')  # color=[0,0.83,1]
+    ax7.plot(flux_welas['wdust_FG_fine_3-4m'], label='Welas 3-4m (0.39-1)μm')  # color=[0,0.83,1]
+
+    # colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    # ax7.set_ylabel('Temperature (º)', fontsize=14)
+
+    # ax2.margins(0)
+    leg = ax7.legend(framealpha=0.8, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=4)
+    leg_lines = leg.get_lines()
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    ax7.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax7.grid(b=True, which='major', color='k', linestyle='-')
+    ax7.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax7.set_xlim(F_diffusive_nb_iceland.index[0], F_diffusive_nb_iceland.index[len(F_diffusive_nb_iceland.index) - 1])
+    ax7.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax7.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax7.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    #for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+    #    ax7.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    ax8 = top_axes[1]
+    ax8.plot(F_diffusive_nb_iceland.iloc[:,17:29].sum(axis=1),label='(1.33-3.16)μm')  # color=[0,0.83,1]
+    ax8.plot(flux_welas['wdust_FG_mid_3-4m'], label='Welas 3-4m(1.33-3.16)μm')  # color=[0,0.83,1]
+
+    ax8.grid(b=True, which='major', color='k', linestyle='-')
+    ax8.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax8.yaxis.set_minor_locator(AutoMinorLocator(2))
+    leg = ax8.legend(framealpha=0.8, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=4)
+    ax8.set_xlim(F_diffusive_nb_iceland.index[0], F_diffusive_nb_iceland.index[len(F_diffusive_nb_iceland.index) - 1])
+    ax8.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax8.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax8.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    #for index_lines in u_star_law[u_star_law.u_star_law > 0.15].index:
+    #    ax8.axvline(x=index_lines, color='grey', alpha=0.2)
+    # fig, (ax5, ax6, ax7, ax8,ax9,ax1,ax3) = plt.subplots(7, sharex=True,gridspec_kw={'height_ratios': [1, 1,1,1,1,0.8,0.8],'hspace': 0.09})
+
+    ax9 = top_axes[2]
+    # Subplot air temperature
+    ax9.plot(F_diffusive_nb_iceland.iloc[:,33:44].sum(axis=1),label='(4.22-9.30)μm')  # color=[0,0.83,1]
+    ax9.plot(flux_welas['wdust_FG_coarse_3-4m'], label='Welas 3-4m(4.22-9.30)μm')  # color=[0,0.83,1]
+
+    # colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    # ax7.set_ylabel('Temperature (º)', fontsize=14)
+    # ax9.set_ylim(bottom=15, top=45)
+    # ax2.margins(0)
+    leg = ax9.legend(framealpha=0.8, frameon=True, borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=4)
+    leg_lines = leg.get_lines()
+    # change the line width for the legend
+    for line in leg.get_lines():
+        line.set_linewidth(4.0)
+    ax9.yaxis.set_minor_locator(AutoMinorLocator(2))
+    ax9.grid(b=True, which='major', color='k', linestyle='-')
+    ax9.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax9.set_xlim(F_diffusive_nb_iceland.index[0], F_diffusive_nb_iceland.index[len(F_diffusive_nb_iceland.index) - 1])
+    ax9.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax9.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax9.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax9.tick_params(axis='x', labelsize=18)
+    for index, label in enumerate(ax9.xaxis.get_ticklabels()):
+        if index % 2 != 0:
+            label.set_visible(False)
+    fig.text(0.085, 0.65, 'Diffusive flux (#m⁻²s⁻¹)', fontsize=14, rotation=90)
+    fig.text(0.080, 0.9, '(a)', fontsize=14)
+    fig.text(0.085, 0.37, 'Diffusive flux (#m⁻²s⁻¹)', fontsize=14, rotation=90)
+    fig.text(0.080, 0.62, '(b)', fontsize=14)
+    fig.text(0.085, 0.1, 'Diffusive flux (#m⁻²s⁻¹)', fontsize=14, rotation=90)
+    fig.text(0.080, 0.35, '(c)', fontsize=14)
+
+    fig.tight_layout()
+    fig.set_size_inches(20, 10)
+    fig.savefig(path_folder + name, bbox_inches='tight', dpi=150)
+
+#plot_fig01( F_diffusive_nb_iceland, 2,'/diff_flux_time_series_some_bins.png', path_folder)
+#plot_fig01( F_diffusive_nb_iceland.loc['2021-08-31 00:00:00':'2021-09-01 00:00:00'], 1,'/diff_flux_time_series_some_bins_31aug.png', path_folder)
+#plot_fig01( F_diffusive_nb_iceland.loc['2021-09-01 00:00:00':'2021-09-02 00:00:00'], 1,'/diff_flux_time_series_some_bins_1sep.png', path_folder)
+#plot_fig01( F_diffusive_nb_iceland.loc['2021-09-03 00:00:00':'2021-09-04 00:00:00'], 1,'/diff_flux_time_series_some_bins_3sep.png', path_folder)
+
 # We transform psd from number to mass in micrograms/m³
 psd_dataframe_upper_15avg_iceland_mass = PSD_in_mass(psd_dataframe_upper_15avg_iceland, diameters_fidas_iceland, 'log_mean')
 psd_dataframe_upper_15avg_iceland = psd_dataframe_upper_15avg_iceland * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
@@ -168,6 +287,7 @@ psd_dataframe_lower_15avg_iceland = psd_dataframe_lower_15avg_iceland * pow(10, 
 interval_of_study_start = '2021-08-11 17:30:00'
 interval_of_study_end = '2021-09-04 11:00:00'
 u_star_law_iceland = u_star_law_iceland.loc[interval_of_study_start:interval_of_study_end]
+z0_law_iceland = z0_law_iceland.loc[interval_of_study_start:interval_of_study_end]
 psd_dataframe_upper_15avg_iceland= psd_dataframe_upper_15avg_iceland.loc[interval_of_study_start:interval_of_study_end]
 psd_dataframe_upper_15avg_iceland_mass = psd_dataframe_upper_15avg_iceland_mass.loc[interval_of_study_start:interval_of_study_end]
 psd_dataframe_lower_15avg_iceland = psd_dataframe_lower_15avg_iceland.loc[interval_of_study_start:interval_of_study_end]
@@ -242,6 +362,137 @@ psd_dataframe_upper_aggregate_iceland, psd_dataframe_lower_aggregate_iceland, F_
 psd_dataframe_upper_mass_aggregate_iceland, psd_dataframe_lower_mass_aggregate_iceland, F_diffusive_mass_aggregate_iceland,deposition_flux_mass_dry_dep_aggregate_iceland, diameters_aggreg_iceland = aggregation_intervals(
     psd_dataframe_upper_15avg_iceland_mass,
     psd_dataframe_lower_15avg_iceland_mass, F_diffusive_mass_iceland, deposition_flux_mass_dry_dep_ice,diameters_fidas_iceland, nb_group_int=4, last_col=True,tot='Cn_mass')
+
+plot_total_nb_15min(F_diffusive_nb_aggregate_iceland, F_diffusive_mass_aggregate_iceland, diameters_aggreg_iceland, 'log_mean', '15min_avg',
+                    'Diffusive flux','Diffusive flux (#m⁻²s⁻¹)','Diffusive flux (μgm⁻²s⁻¹)', 2, False, False, path_folder,
+                    'time_series_diff_FidasL_FidasU_aggregated')
+
+#We are interested now only in the PSDs containing only positive values from the second integrated bin until the penultime
+F_diffusive_nb_pos = copy.deepcopy(F_diffusive_nb_aggregate_iceland)
+F_diffusive_mass_pos = copy.deepcopy(F_diffusive_mass_aggregate_iceland)
+F_diffusive_nb_pos.loc[
+    F_diffusive_mass_pos[(F_diffusive_mass_pos.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+F_diffusive_mass_pos.loc[
+    F_diffusive_nb_pos[(F_diffusive_nb_pos.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+# we filter the rest of the negative values
+F_diffusive_nb_pos.loc[
+    F_diffusive_nb_pos[(F_diffusive_nb_pos.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+F_diffusive_mass_pos.loc[
+    F_diffusive_mass_pos[(F_diffusive_mass_pos.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+F_diffusive_nb_pos['Cn']=F_diffusive_nb_pos.iloc[:, 2:14].sum(axis=1, min_count=1)
+F_diffusive_mass_pos['Cn_mass']=F_diffusive_mass_pos.iloc[:, 2:14].sum(axis=1, min_count=1)
+
+u_st=copy.deepcopy(u_star_law_iceland)
+z0=copy.deepcopy(z0_law_iceland)
+u_st.iloc[F_diffusive_nb_pos.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+z0.iloc[F_diffusive_nb_pos.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+
+a = np.linspace(0, 360, 9)
+colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+b = []
+for i in colors_new_cmap:
+    b.append(mpl.colors.to_hex(i))
+cmap = mpl.colors.LinearSegmentedColormap.from_list(
+    'Custom cmap', b, len(a) - 1)
+norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+fig, ax1 = plt.subplots()
+fig2, ax2 = plt.subplots()
+sc = ax1.scatter(u_star_law_iceland.u_star_law,F_diffusive_nb_pos.Cn, c=sdir_avg15min_iceland.sdir02, cmap=cmap, norm=norm, s=26,
+                 edgecolors='none')
+sc2 = ax2.scatter(u_st.u_star_law,z0.z0_law, c=sdir_avg15min_iceland.sdir02, cmap=cmap, norm=norm, s=26,
+                 edgecolors='none')
+ax1.set_yscale('log')
+# ax1.set_xscale('log')
+ax1.set_xlim(0.1, 0.8)
+# ax1.set_ylim(10 ** -7, 10 ** -2)
+ax1.set_ylim(10 ** 4, 10 ** 8)
+ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+ax1.minorticks_on()
+ax1.set_axisbelow(True)
+# Adding the colorbar
+cbaxes = fig.add_axes([0.14, 0.93, 0.75, 0.01])
+axcb = fig.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+axcb.ax.tick_params(labelsize=15)
+axcb.solids.set(alpha=1)
+# axcb.mappable.set_clim(-6,2)
+axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-49)
+ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+ax1.set_ylabel('Diffusive flux (#m⁻²s⁻¹)', fontsize=17)
+ax2.set_yscale('log')
+ax2.set_xlim(0.1, 0.8)
+ax2.set_ylim(10**(-8), 10**(-1))
+ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+ax2.set_ylabel('z$_{0}$ (m)', fontsize=17)
+ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
+ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
+ax2.minorticks_on()
+ax2.set_axisbelow(True)
+cbaxes = fig2.add_axes([0.14, 0.93, 0.75, 0.01])
+axcb = fig2.colorbar(sc2, cax=cbaxes, ticks=a, orientation='horizontal')
+axcb.ax.tick_params(labelsize=15)
+axcb.solids.set(alpha=1)
+# axcb.mappable.set_clim(-6,2)
+axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-49)
+
+
+fig, ax1 = plt.subplots()
+fig2, ax2 = plt.subplots()
+u_st=copy.deepcopy(u_star_law_iceland)
+z0=copy.deepcopy(z0_law_iceland)
+unique_dates = F_diffusive_nb_pos.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+for date_str in unique_dates:
+    day, month = map(int, date_str.split('-'))
+    # Filter data for the current day
+    # Filter data for the current day and month
+    current_day_data = F_diffusive_nb_pos.loc[
+        (F_diffusive_nb_pos.index.day == day) & (F_diffusive_nb_pos.index.month == month)
+    ]
+    u_st_day_data = u_st.loc[
+        (F_diffusive_nb_pos.index.day == day) & (F_diffusive_nb_pos.index.month == month)
+    ]
+    z0_day_data = z0.loc[
+        (F_diffusive_nb_pos.index.day == day) & (F_diffusive_nb_pos.index.month == month)
+    ]
+    # Check if there is valid data for the current day
+    if not current_day_data['Cn'].isna().all():
+        # Filter u_star_law data for the current day based on the common timestamps
+        u_st_day_data.iloc[current_day_data.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        z0_day_data.iloc[current_day_data.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        # Plot scatter only if there is non-NaN data for the day
+        sc = ax1.scatter(u_st_day_data, current_day_data['Cn'], label=str(day)+'/'+str(month))
+        sc = ax2.scatter(u_st_day_data, z0_day_data.z0_law, label=str(day) + '/' + str(month))
+ax1.set_yscale('log')
+# ax1.set_xscale('log')
+ax1.set_xlim(0.1, 0.8)
+# ax1.set_ylim(10 ** -7, 10 ** -2)
+ax1.set_ylim(10 ** 4, 10 ** 8)
+ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+ax1.minorticks_on()
+ax1.set_axisbelow(True)
+ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+ax1.set_ylabel('Diffusive flux (#m⁻²s⁻¹)', fontsize=17)
+ax1.legend()
+ax2.set_yscale('log')
+ax2.set_xlim(0.1, 0.8)
+ax2.set_ylim(10**(-8), 10**(-1))
+ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+ax2.set_ylabel('z$_{0}$ (m)', fontsize=17)
+ax2.legend()
+ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
+ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
+ax2.minorticks_on()
+ax2.set_axisbelow(True)
+
 
 dlogd_iceland = [(math.log(diameters_fidas_iceland.diam_max.iloc[idx] * pow(10, -6)) - math.log(
     diameters_fidas_iceland.diam_min.iloc[idx] * pow(10, -6)))
@@ -659,7 +910,7 @@ def mean_fidas_iceland(u_star_law, psd_dataframe_lowe, psd_dataframe_lower_mas, 
     else:
         indexes_timestamps = timestamps_friction_vel_intervals(u_star_la,rang)
     # Lower fidas per wind direction whole distribution without cutting anything below or upper
-    # whole campaign except haboobs
+
     psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd, psd_dataframe_lower_wd_dlogd_norm, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd, psd_dataframe_lower_mass_wd_dlogd_norm = psd_classified_per_wd(
         psd_dataframe_lower, psd_dataframe_lower_mass, sdir_avg15min, limits_sectors, dlogd, '', '',
         only_normalization=True, last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
@@ -2517,7 +2768,7 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
 
     if type_val_flux == 'only_positive':
         # Diffusive flux per wind direction
-        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns (mean_diam)
         # from 0.42170 microns (first interval) not grouping
         # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
         # as mass is porpotional to radius³

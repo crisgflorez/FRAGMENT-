@@ -430,7 +430,7 @@ class fidas1_up_level2(object):
         #There are extra columns in diameter dataframe, we remove them
         diameters_fidas1_hdf5 = diameters_fidas1_hdf5.iloc[0:65, :]
 
-        #Data from the campaign having both fidas at the same height goes from
+        #Data from the campaign having both fidas at different heights goes from
         #11/08/2021 17:16h until 04/09/2021 10:58:28h
         psd_fidas1_hdf5=psd_fidas1_hdf5.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']
         meteo_values_fidas1_hdf5=meteo_values_fidas1_hdf5.loc['2021-08-11 17:16:00':'2021-09-04 10:58:28']

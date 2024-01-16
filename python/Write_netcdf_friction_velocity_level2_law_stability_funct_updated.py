@@ -39,9 +39,7 @@ from sklearn.linear_model import LinearRegression
 from Open_netcdf_files import open_datalogger_netcdf
 from wind_direction_mean_functions import wind_components, mean_sdir
 
-#We create 2 different netcdf files to have the same timestamp for fidas1_up and fidas2_dowm
-#We changed the height of fidas2_down on 7th September to avoid floodings
-#First file contains data until 7th October and the second one from that time
+#This is the script used to calculate friction velocity in González-Flórez et al. 2023, after the revision we realised there was a small mistake in the stability function formula
 
 class friction_velocity_level2_15min_law(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -185,7 +183,6 @@ class friction_velocity_level2_15min_law(object):
                 'dtype': 'f',
                 'attrs': {
                     'units': "seconds since '%s' UTC",
-                    'long_name': "end of time interval",
                 },
                 'val': self.time,
             },
@@ -226,7 +223,7 @@ class friction_velocity_level2_15min_law(object):
                 % (self.initial_datetime.strftime('%Y-%m-%d %H:%M:%S'))  #This is for 1 file for each subperiod
 
         # output file name
-        fname = os.path.join(outdir, "%s_updating_stab_funct.nc" % (ncvar))
+        fname = os.path.join(outdir, "%s.nc" % (ncvar))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -391,7 +388,9 @@ class friction_velocity_level2_15min_law(object):
         # where psi_m and psi_h are different similarity functions related to phi_m (similarity function for momentum flux) and phi_h (for sensible heat flux) as:
         # psi_m(zeta)=integral[1-phi_m(zeta)]dzeta/zeta  limits of integral upper=z/L lower=zo/L
         # psi_h(zeta)=integral[1-phi_h(zeta)]dzeta/zeta  limits of integral upper=z/L lower=zo/L
-        # For smooth and moderately rough surfaces zo/L is quite small and the lower limit of integration can essentially be replaced by zero
+        # For smooth and moderately rough surfaces zo/L is quite small and the lower limit of integration can essentially be replaced by zero (Arya, 2001 pg 166
+        #
+        # )
 
         # <U> = (u * / k) * [ln(z / z0) - psi_m(z/L)]
         # <U> = (u*/k)*[ln(z)-psi_m(z/L)]-(u*/k)*lnz0=A*[ln(z)-psi_m(z/L)]+B

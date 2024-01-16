@@ -173,7 +173,6 @@ class fidas1_upper_level2_avg15(object):
                 'dtype': 'f',
                 'attrs': {
                     'units': "seconds since '%s' UTC",
-                    'long_name': "end of time interval",
                 },
                 'val': self.time,
             },

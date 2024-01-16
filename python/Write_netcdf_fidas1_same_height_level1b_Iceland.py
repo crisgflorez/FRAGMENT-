@@ -28,10 +28,11 @@ import math
 from datetime import datetime
 
 
-#We create a unique netcdf file from hdf5 fidas files
-#The period starts on 11th Aug at 17:16h (before that we performed an intercomparison of two fidas at the same height) until 4th Sept at 11h  (after that we performed an intercomparison between two fidas)
-#Our data have a time frequency of 1s.
-
+#We create three netcdf file from hdf5 fidas files corresponded to the intercomparison periods:
+#'2021-08-09 17:31:00':'2021-08-11 17:16:00' Both fidas had the same inlet sigma2 and were placed at the same height (2m)
+#'2021-09-04 11:00:00':'2021-09-05 09:00:00' Both fidas had the same inlet sigma2 and were placed at the same height (1.7m. In this case we removed one pallet to have more or less the same height as the lowest welas)
+#'2021-09-05 09:15:01':'2021-09-05 22:32:59' Both fidas were placed at the same height. Fidas 1 had the directional inlet and Fidas 2 the sigma2. (1.7m. In this case we removed one pallet to have more or less the same height as the lowest welas)
+#In this level 1b time resolution is 1second and I applied some filters to remove invalid data based on the status variable of the instrument
 class fidas1_up_same_height_level1b(object):
     """ Class to format data from the campaigns in FRAGMENT """
 
@@ -101,9 +102,10 @@ class fidas1_up_same_height_level1b(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'cm-3',
-                    'height_above_ground_level': '2 m',
+                    'height_above_ground_level': self.height,
                     'instrument': self.instrument,
                     'long_name': "1-second particle size distribution of number concentration",
+                    'Level of data processing': "1b: Application of filters to original data with consistent timestamp in UTC",
                 },
                 'val': self.psd_fidas1,
             },
@@ -474,6 +476,25 @@ class fidas1_up_same_height_level1b(object):
         psd_fidas1_hdf5[status_and_op_values_FIDAS1['st_modus'] == 1]=np.nan
         status_and_op_values_FIDAS1[status_and_op_values_FIDAS1['st_modus'] == 1]=np.nan
 
+        # When values are not refreshed for ten consecutive seconds in all the bins I delete those values
+        #repeated_threshold = 10
+        # Group and count rows by all columns
+        #counts = psd_fidas1_hdf5.groupby(psd_fidas1_hdf5.columns.tolist()).size().reset_index(name='count')
+        # Identify rows with counts exceeding the threshold
+        #repeated_rows = counts[counts['count'] > repeated_threshold]
+        # Filter the original DataFrame to remove the repeated rows
+        #filtered_df = psd_fidas1_hdf5[~psd_fidas1_hdf5.isin(repeated_rows.to_dict('list')).all(1)]
+
+        #psd_fidas1_hdf5 = psd_fidas1_hdf5[~psd_fidas1_hdf5.Cn.isin(psd_fidas1_hdf5.Cn.value_counts().loc[lambda x: x > 10].index)]
+
+        psd_fidas1_hdf5 = psd_fidas1_hdf5.reindex(
+            pd.date_range(start=psd_fidas1_hdf5.index[0], end=psd_fidas1_hdf5.index[-1],
+                          freq='1s'))  # Filling the gaps with NaN
+        meteo_values_fidas1_hdf5[status_and_op_values_FIDAS1.st_TCP == 1] = np.nan
+        psd_fidas1_hdf5[status_and_op_values_FIDAS1.st_TCP == 1] = np.nan
+        status_and_op_values_FIDAS1[status_and_op_values_FIDAS1.st_TCP == 1] = np.nan
+
+
         #Last columns of psd_fidas are empty
         psd_fidas1_hdf5=psd_fidas1_hdf5.iloc[:, 0:65]
 
@@ -511,6 +532,7 @@ class fidas1_up_same_height_level1b(object):
                 meteo_values_fidas1_hdf5=meteo_values_fidas1_hdf5.loc['2021-08-09 17:31:00':'2021-08-11 17:16:00']
                 status_and_op_values_FIDAS1=status_and_op_values_FIDAS1.loc['2021-08-09 17:31:00':'2021-08-11 17:16:00']
                 self.instrument='fine dust measurement device Fidas® 200 S with a Sigma-2 inlet'
+                self.height = '2m'
             elif i==1:
                 status_and_op_values_FIDAS1, meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5 =self.load_all_fidas1(
                 mes_study_s=9, mes_study_e=9, day_study_s=4, end_day=5)
@@ -519,6 +541,7 @@ class fidas1_up_same_height_level1b(object):
                 meteo_values_fidas1_hdf5=meteo_values_fidas1_hdf5.loc['2021-09-04 11:00:00':'2021-09-05 09:00:00']
                 status_and_op_values_FIDAS1=status_and_op_values_FIDAS1.loc['2021-09-04 11:00:00':'2021-09-05 09:00:00']
                 self.instrument='fine dust measurement device Fidas® 200 S with a Sigma-2 inlet'
+                self.height = '1.7m'
             elif i==2:
                 status_and_op_values_FIDAS1, meteo_values_fidas1_hdf5, psd_fidas1_hdf5, PM_values_fidas1_hdf5, diameters_fidas1_hdf5 =self.load_all_fidas1(
                 mes_study_s=9, mes_study_e=9, day_study_s=5, end_day=5)
@@ -527,7 +550,7 @@ class fidas1_up_same_height_level1b(object):
                 meteo_values_fidas1_hdf5=meteo_values_fidas1_hdf5.loc['2021-09-05 09:15:01':'2021-09-05 22:32:59']
                 status_and_op_values_FIDAS1=status_and_op_values_FIDAS1.loc['2021-09-05 09:15:01':'2021-09-05 22:32:59']
                 self.instrument='fine dust measurement device Fidas® 200 S with a homemade directional inlet'
-
+                self.height = '1.7m'
             psd_fidas1_hdf5,meteo_values_fidas1_hdf5,status_and_op_values_FIDAS1,diameters_fidas1_hdf5=self.data_filtering(diameters_fidas1_hdf5, psd_fidas1_hdf5, meteo_values_fidas1_hdf5,
                            status_and_op_values_FIDAS1)
 

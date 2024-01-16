@@ -97,7 +97,7 @@ class fidas2_lower_level2_avg15(object):
                 'attrs': {
                     'missing_value': self.fillval,
                     'units': 'm-3',
-                    'height_above_ground_level':  self.height,
+                    'height_above_ground_level':  '1.69 m until 07/09/2019 10:15:00UTC and 1.83 m from then on until the end of the campaign ',
                     'instrument': 'fine dust measurement device Fidas® 200 S',
                     'long_name': "15-minute weighted average particle size distribution of number concentration in integrated size bin resolution. Fidas is considered efficient from the second integrated bin. ",
                 },
@@ -173,7 +173,6 @@ class fidas2_lower_level2_avg15(object):
                 'dtype': 'f',
                 'attrs': {
                     'units': "seconds since '%s' UTC",
-                    'long_name': "end of time interval",
                 },
                 'val': self.time,
             },

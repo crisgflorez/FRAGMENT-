@@ -191,7 +191,12 @@ class air_density_level2(object):
         for dim in nc_dims:
             print("Creating dimension '%s' with size '%s' ..." % (dim, nc_dims[dim]))
             fout.createDimension(dim, nc_dims[dim])
+        global_attributes = {
+            'source': "Measurements conducted during FRAGMENT/HiLDA field campaign in Iceland 2021; Data processed by Cristina González Flórez (crisgf95@yahoo.es)",
+        }
 
+        # Add global attributes to the NetCDF file
+        fout.setncatts(global_attributes)
         #Second, we create the variables of the netcdf file using createVariable method where we have to specify the name of the variable and the datatype
         # example: createVariable("time","f8",("time",))
         #zlib means compression

@@ -19,6 +19,7 @@ import matplotlib.ticker as mticker
 from matplotlib.ticker import AutoMinorLocator
 from lamda_for_uncertainty import lamda_and_random_dev_calc
 import copy
+from plots import plot_total_nb_15min
 ########################################################################################
 ########################################################################################
 
@@ -196,7 +197,13 @@ def calculations_dust_fluxes_iceland(correction_fidasU,method_diam,dust_shape,re
     # We transfor the concentrations to micrograms/m³ because original files are in particles/cm³
     dif_conc_nb['Cn'] = dif_conc_nb.iloc[:, 0:(dif_conc_nb.shape[1])].sum(axis=1)
     dif_conc_mass = PSD_in_mass(dif_conc_nb, diameters, 'log_mean')
-
+    # we transform Particles/cm³ to Particles/m³
+    dif_conc_nb = dif_conc_nb * pow(10,6)
+    #In case I want to plot the dif_conc_nb and mass time series
+    #path_folder='/home/Earth/cgonzal6/Documents/Cristina/iceland/new_graphs/'
+    #plot_total_nb_15min(dif_conc_nb, dif_conc_mass, diameters, 'log_mean', '15min_avg',
+    #                    'FidasL-FidasU','FidasL-FidasU (#m⁻³)','FidasL-FidasU (μgm⁻³)', 2, False, False, path_folder,
+    #                    'time_series_diff_FidasL_FidasU_linear')
 
     # We select only the periods where we have fidas data
     u_star_law = u_star_law.loc[psd_dataframe_lower.index[0]:psd_dataframe_lower.index[-1]]
@@ -217,11 +224,19 @@ def calculations_dust_fluxes_iceland(correction_fidasU,method_diam,dust_shape,re
 
         if zeta > 0:  # stable conditions(L > 0)
             if sim_type == 'Businger':
-                psi_m = -4.7 * zeta  # Following Businger (1971)
-                psi_h = 0.26 * np.log(z / z0) - 4.7 * zeta
+                #first version of paper González-Flórez et al. 2023
+                #psi_m = -4.7 * zeta  # Following Businger (1971)
+                #psi_h = 0.26 * np.log(z / z0) - 4.7 * zeta
+                #updating stability functions
+                psi_m = -4.7 * (zeta - zeta0)  # Following Businger (1971)
+                psi_h = 0.26 * np.log(z / z0) - 4.7 * (zeta - zeta0)
             if sim_type == 'Högstrom':
-                psi_m = -6 * zeta  # Following Businger+Högström(1988)
-                psi_h = 0.05 * np.log(z / z0) - 7.8 * zeta
+                # first version of paper González-Flórez et al. 2023
+                #psi_m = -6 * zeta  # Following Businger+Högström(1988)
+                #psi_h = 0.05 * np.log(z / z0) - 7.8 * zeta
+                # updating stability functions
+                psi_m = -6 * (zeta - zeta0)  # Following Businger+Högström(1988)
+                psi_h = 0.05 * np.log(z / z0) - 7.8 * (zeta - zeta0)
 
         else:  # neutral (L -> infinity) and unstable (L < 0)  u=u*/k* [ln(z/z0)-psi_m] We apply Benoit(1977) expressions
             if sim_type == 'Businger':
@@ -282,8 +297,7 @@ def calculations_dust_fluxes_iceland(correction_fidasU,method_diam,dust_shape,re
         F_diffusive_mass_without_heavy_correction[idx] = (u_star_law.u_star_law * kappa * dif_conc_mass.iloc[:,
                                                                                           idx]) / (
                                                                      log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
-        F_diffusive_nb_without_heavy_correction[idx] = (u_star_law.u_star_law * kappa * 1 * pow(10,
-                                                                                                6) * dif_conc_nb.iloc[:,
+        F_diffusive_nb_without_heavy_correction[idx] = (u_star_law.u_star_law * kappa * dif_conc_nb.iloc[:,
                                                                                                      idx]) / (
                                                                    log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)
         cte_uncert[idx] = (u_star_law.u_star_law * kappa) / (log_heights.log_heights - psi_m_total.upper + psi_m_total.lower)

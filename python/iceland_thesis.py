@@ -31,7 +31,7 @@ import statsmodels.api as sm
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FormatStrFormatter
 import matplotlib.ticker as mticker
-from Dust_flux_calculations_Iceland import calculations_dust_fluxes
+from Dust_flux_calculations_Iceland import calculations_dust_fluxes_iceland
 from matplotlib import ticker, cm
 from glob import glob
 
@@ -105,23 +105,23 @@ rh005_avg15min = rh005.resample('15min', label='right').mean()  # from 11:00:00 
 sdir_avg15min = mean_sdir(wind_comp)  # We calculate 15min avg wind direction of 2 sonics
 
 ##### FRICTION VELOCITY #######
-path_u = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/u_star_law.nc'
+path_u = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/u_star_law_3dsonics.nc'
 u_star_law = open_friction_vel_netcdf(path_u)
 u_star_law = u_star_law.replace(-9999, np.nan)
 ##### ROUGHNESS LENGTH #######
-path_z0 = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/z0_law.nc'
+path_z0 = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/z0_law_3dsonics.nc'
 z0_law = open_friction_vel_netcdf(path_z0)
 z0_law = z0_law.replace(-9999, np.nan)
 ##### HEAT FLUX #######
-path_hfx = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/hfx_law.nc'
+path_hfx = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/hfx_law_3dsonics.nc'
 hfx_law = open_friction_vel_netcdf(path_hfx)
 hfx_law = hfx_law.replace(-9999, np.nan)
 #### Z/l=ZETA ####
-path_zeta_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/zeta_law.nc'
+path_zeta_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/zeta_law_3dsonics.nc'
 zeta_law = open_friction_vel_netcdf(path_zeta_law)
 zeta_law = zeta_law.replace(-9999, np.nan)
 #### L ####
-path_L_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/L_law.nc'
+path_L_law = common_path + '/FRAGMENT_ICELAND/data_organized/lev2/friction_vel/L_law_3dsonics.nc'
 L_law = open_friction_vel_netcdf(path_L_law)
 L_law = L_law.replace(-9999, np.nan)
 
@@ -169,11 +169,11 @@ diameters_fidas_iceland['diam_mean']=np.sqrt(diameters_fidas_iceland.diam_min*di
 
 method='original_diameters' #can be also 'Yue' or 'Jeronimo' or 'original_diameters
 #dust_shape can be 'sphere' or shape='ellipsoid'
-dust_shape='ellipsoid'
+dust_shape='sphere'
 ref_ind=3
 correction_fidasU=False #We correct fidas upper according to lambdas
 # We load diffusive fluxes
-VDDP1,cte_uncert,F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, diameters,deposition_flux_mass_dry_dep,deposition_flux_nb_dry_dep=calculations_dust_fluxes(correction_fidasU,method,dust_shape,ref_ind,diameters_fidas_iceland,psd_dataframe_upper_15avg_iceland,psd_dataframe_lower_15avg_iceland,u_star_law,L_law,z0_law)
+VDDP1,cte_uncert,F_diffusive_nb_without_heavy_correction, F_diffusive_mass_without_heavy_correction, diameters,deposition_flux_mass_dry_dep,deposition_flux_nb_dry_dep=calculations_dust_fluxes_iceland(correction_fidasU,method,dust_shape,ref_ind,diameters_fidas_iceland,psd_dataframe_upper_15avg_iceland,psd_dataframe_lower_15avg_iceland,u_star_law,L_law,z0_law)
 
 #We do not correct the heavy particle
 F_diffusive_nb=F_diffusive_nb_without_heavy_correction
@@ -1340,6 +1340,144 @@ def plot_fig03(u_star_law, zeta_law, Q_avg15min, dataframe_15mi, dataframe_15min
 plot_fig03(u_star_law, zeta_law, Q_avg15min, F_diffusive_nb_aggregate,
                F_diffusive_mass_aggregate, sandblasting_eff, diameters_aggreg, 'log_mean',
                '15min_avg', 2, True, False, path_folder)
+
+def plot_fig03_modified(u_star_law, zeta_law, z0_law, hfx_law, sdir_avg15min, x, path_folder):
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    # diameters is a dataframe containing 3 columns called "diam_min", "diam_mean" and "diam_max"
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    # If we choose mean this means we use the intermediate value between the two ends of each size interval
+    # if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
+    # yaxis_log == True or ==False
+    # rel_conc == True or ==False
+    # type_mean_diam=='mean' or type_mean_diam=='log_mean'
+    # daily plot x==1; monthly plot x==2; hourly plot x==3
+    hours, dateFmt, xlocator = type_plot(x)
+    plt.rc('ytick', labelsize=18)
+    plt.rc('xtick', labelsize=18)
+    # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
+    # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
+
+    gs_top = plt.GridSpec(5, 1, hspace=0.07)
+    gs_base = plt.GridSpec(5, 1, top=0.87, hspace=0.2)
+    fig = plt.figure()
+    ax_top = fig.add_subplot(gs_top[0, :])  # Need to create the first one to share...
+    other_axes_top = [fig.add_subplot(gs_top[i, :], sharex=ax_top) for i in range(1, 5)]
+    top_axes = [ax_top] + other_axes_top
+
+    # Hide shared x-tick labels
+    for ax in top_axes[:-1]:
+        plt.setp(ax.get_xticklabels(), visible=False)
+
+    # Subplot friction velocity
+    ax7 = top_axes[0]
+    ax7.plot(u_star_law.index, u_star_law['u_star_law'], color="black")
+    ax7.scatter(u_star_law.index, u_star_law['u_star_law'], s=2, color='black')
+    # ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
+    ax7.set_ylim(bottom=0, top=1)
+    ax7.yaxis.set_minor_locator(AutoMinorLocator())
+    ax7.grid(b=True, which='major', color='k', linestyle='-')
+    ax7.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax7.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+    ax7.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax7.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax7.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax7.tick_params(axis='x', labelsize=18)
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.2].index:
+        ax7.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    # Subplot zeta
+    ax8 = top_axes[1]
+    ax8.plot(zeta_law.index, zeta_law['zeta_law'], color="black")
+    ax8.scatter(zeta_law.index, zeta_law['zeta_law'], s=2, color='black')
+    # ax8.set_ylabel('z/L', fontsize=18)
+    ax8.set_ylim(bottom=-1.5, top=2.1)
+    ax8.yaxis.set_minor_locator(AutoMinorLocator())
+    ax8.grid(b=True, which='major', color='k', linestyle='-')
+    ax8.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax8.set_xlim(u_star_law.index[0], u_star_law.index[len(u_star_law.index) - 1])
+    ax8.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax8.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax8.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax8.tick_params(axis='x', labelsize=18)
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.2].index:
+        ax8.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    # Subplot z0
+    ax9 = top_axes[2]
+    ax9.plot(z0_law.index, z0_law['z0_law'], color="black")
+    ax9.scatter(z0_law.index, z0_law['z0_law'], s=2, color='black')
+    # ax9.set_ylabel('z/L', fontsize=18)
+    # ax9.set_ylim(bottom=-3, top=2)
+    ax9.set_yscale('log')
+    ax9.yaxis.set_minor_locator(AutoMinorLocator())
+    ax9.grid(b=True, which='major', color='k', linestyle='-')
+    ax9.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax9.set_xlim(z0_law.index[0], z0_law.index[len(z0_law.index) - 1])
+    ax9.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax9.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax9.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax9.tick_params(axis='x', labelsize=18)
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.2].index:
+        ax9.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    # Subplot hfx
+    ax1 = top_axes[3]
+    ax1.plot(hfx_law.index, hfx_law['hfx_law'], color="black")
+    ax1.scatter(hfx_law.index, hfx_law['hfx_law'], s=2, color='black')
+    # 9x81set_ylabel('z/L', fontsize=18)
+    # ax1.set_ylim(bottom=-3, top=2)
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.set_xlim(hfx_law.index[0], hfx_law.index[len(hfx_law.index) - 1])
+    ax1.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax1.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax1.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax1.tick_params(axis='x', labelsize=18)
+    for index_lines in u_star_law[u_star_law.u_star_law > 0.2].index:
+        ax1.axvline(x=index_lines, color='grey', alpha=0.2)
+
+    # Subplot wind direction
+    ax6 = top_axes[4]
+    for index_lines in sdir_avg15min.sdir02[u_star_law.u_star_law > 0.2]:
+        ax6.axhline(y=index_lines, color='grey', alpha=0.05)
+    ax6.plot(sdir_avg15min.index, sdir_avg15min['sdir02'], color="black")
+    ax6.scatter(sdir_avg15min.index, sdir_avg15min['sdir02'], label='Wind dir. 2m', color='black', s=0.5)
+    # ax6.set_ylabel('Wind Dir. (º)', fontsize=18)
+    ax6.set_ylim(bottom=0, top=360)
+    ax6.yaxis.set_major_locator(mticker.FixedLocator([0, 90, 180, 270, 360]))
+    ax6.yaxis.set_minor_locator(AutoMinorLocator(2))
+    # ax6.yaxis.set_minor_locator(mticker.FixedLocator([45,135,225,315]))
+    # ax6.legend(bbox_to_anchor=(0.984, 0.236),handletextpad=0.04,framealpha=0.5, frameon=False, fontsize=12, markerscale=7, loc='best', ncol=1)
+    ax6.grid(b=True, which='major', color='k', linestyle='-')
+    ax6.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax6.set_xlim(wspd_avg15min.index[0], wspd_avg15min.index[len(wspd_avg15min.index) - 1])
+    ax6.xaxis.set_major_formatter(dateFmt)  # Set the formatter of the major ticker
+    ax6.xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    ax6.xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    ax6.tick_params(axis='x', labelsize=18)
+    for index, label in enumerate(ax6.xaxis.get_ticklabels()):
+        if index % 2 != 0:
+            label.set_visible(False)
+    ax6.tick_params(axis='x', labelsize=18)
+
+    fig.text(0.07, 0.79, 'u$_{*}$ (ms⁻¹)', fontsize=18, rotation=90)
+    fig.text(0.065, 0.88, '(a)', fontsize=18)
+    fig.text(0.065, 0.72, '(b)', fontsize=18)
+    fig.text(0.07, 0.643, 'z/L', fontsize=18, rotation=90)
+    fig.text(0.065, 0.57, '(c)', fontsize=18)
+    fig.text(0.07, 0.47, 'z$_{0}$ (m)', fontsize=18, rotation=90)
+    fig.text(0.065, 0.40, '(d)', fontsize=18)
+    fig.text(0.07, 0.295, 'Heat flux (W m⁻²)', fontsize=18, rotation=90)
+    fig.text(0.065, 0.24, '(e)', fontsize=18)
+    fig.text(0.07, 0.13, 'Wind direction (º)', fontsize=18, rotation=90)
+    fig.tight_layout()
+    fig.set_size_inches(21, 23)  # 29.7
+    name = '/fig03_modified.png'
+    fig.savefig(path_folder + name, bbox_inches='tight', dpi=300)
+
+
+plot_fig03_modified(u_star_law, zeta_law, z0_law, hfx_law, sdir_avg15min, 2, path_folder)
 
 
 def plot_fig05(u_star_la, z0_la, Q_avg15min, sdir_avg15min):

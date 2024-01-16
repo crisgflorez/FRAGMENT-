@@ -86,15 +86,17 @@ def lamda_and_random_dev_calc(local,limit_lambda,aggreg_int):
 
         psd_fidas1_avg15_mass, psd_fidas2_avg15_mass, diameters_int=aggregation_intervals(psd_fidas1_avg15_mass, psd_fidas2_avg15_mass,
                                   diameters, nb_group_int=4, last_col=True)
+        # We calculate Cn and Cn_mass
+        psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1, min_count=1)
+        psd_fidas1_avg15_mass['Cn_mass'] = psd_fidas1_avg15_mass.iloc[:, 0:(psd_fidas1_avg15_mass.shape[1])].sum(axis=1,
+                                                                                                                 min_count=1)
+
+        psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1, min_count=1)
+        psd_fidas2_avg15_mass['Cn_mass'] = psd_fidas2_avg15_mass.iloc[:, 0:(psd_fidas2_avg15_mass.shape[1])].sum(axis=1,
+                                                                                                                 min_count=1)
     else:
         diameters_int=diameters
 
-    #We calculate Cn and Cn_mass
-    psd_fidas1_avg15['Cn'] = psd_fidas1_avg15.iloc[:, 0:(psd_fidas1_avg15.shape[1])].sum(axis=1, min_count=1)
-    psd_fidas1_avg15_mass['Cn_mass'] = psd_fidas1_avg15_mass.iloc[:, 0:(psd_fidas1_avg15_mass.shape[1])].sum(axis=1, min_count=1)
-
-    psd_fidas2_avg15['Cn'] = psd_fidas2_avg15.iloc[:, 0:(psd_fidas2_avg15.shape[1])].sum(axis=1, min_count=1)
-    psd_fidas2_avg15_mass['Cn_mass'] = psd_fidas2_avg15_mass.iloc[:, 0:(psd_fidas2_avg15_mass.shape[1])].sum(axis=1, min_count=1)
 
     #Alternative option. We transform to mass once we have the integrated size distr. in number
     #psd_fidas1_avg15_mass2 = PSD_in_mass(psd_fidas1_avg15/pow(10, 6), diameters_int,'log_mean')

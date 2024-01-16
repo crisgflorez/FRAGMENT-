@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python leg
 #program updated on 7th sept 2022
 import pandas as pd
 import numpy as np
@@ -50,14 +50,14 @@ fig02=False
 #fig03: Time series dynamical parameters+fluxes+F/Q. F in integrated resolution of bins.
 fig03=False
 #fig05: u* vs z0 taking into account wind direction
-fig05=False
+fig05=True
 #fig04: F vs u*, Q vs u*, F/Q vs u*, F/Q vs Q taking into account wind direction. Integrated resolution of bins
 fig04=False #Also include the appendix figs for wind sectors 45-90 and 225-270º.
 #fig06 and fig07: PSD of lower fidas
 fig06=False #in number. Original resolution of bins. #Also include the appendix figs for upper fidas
 fig07=False#in mass. Integrated resolution of bins. #Also include the appendix figs for upper fidas
 #fig08 and fig09: PSD of diff flux
-fig0809=True#number and mass.  Integrated resolution of bins
+fig0809=False#number and mass.  Integrated resolution of bins
 fig_Fdiff_nb_mass_fraction=False #Fdiff nb and mass fraction (fig asked by Kok)
 fig_u_star_eddy_law=False
 fig_correction_heavy=False
@@ -74,7 +74,7 @@ fig_ratio_dry_dep_diff=False
 #fig 11: Comparison PSD fluxes, fidas and Kok
 fig11=False #comparison with kok.Integrated resolution of bins.
 fig12=False #comparison with Meng. Integrated resolution of bins.
-fig1314=False #Emission flux nb and mass. Integrated resolution of bins.
+fig1314=True #Emission flux nb and mass. Integrated resolution of bins.
 
 fig_Femitted_nb_mass_fraction=False #Femitted nb and mass fraction (fig asked by Kok)
 if fig_Femitted_nb_mass_fraction==True:
@@ -97,7 +97,9 @@ dry_dep_vel=False #dry deposition velocity
 fig_windrose=False #Windrose whole campaign in terms of u*
 fig_threshold_u_star=False #Saltation flux versus wind shear stress to calculate threshold friction velocity
 
-corrected_val=False #We use or not the intercomparison period of fidas to correct the data
+corrected_val=False #We use or not the intercomparison period of fidas to correct the data.
+#In the paper I use the original psd data from lower and upper fidas in original resolution
+#when calculating the flux I apply the correction to the FidasU according to the intercomparison period
 limit_int=True #we remove part of the intervals in the PSD
 
 if fig12==True:
@@ -106,8 +108,8 @@ else:
     method='original_diameters' #can be also 'Yue' or 'Jeronimo' or 'original_diameters
 
 #dust_shape can be 'sphere' or shape='ellipsoid'
-#dust_shape='ellipsoid'
-#ref_ind=3
+dust_shape='ellipsoid'
+ref_ind=3
 local=False #if local=True I work at home, if local=False paths from BSC
 correction_fidasU=True #We correct fidas upper according to lambdas
 sigma_by_mass=True #The uncertainty of the flux varies according the concentration
@@ -993,6 +995,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 ax.plot(np.sqrt(diameters_fluxes.diam_min * diameters_fluxes.diam_max),
                         vd_zhang_tuned_median_per_u_star.iloc[i, :],
                         color=colors_lab[i], label='Data', zorder=5)
+
             labels_u_star_intervals = np.sort(u_star_la.intervals.unique())
             labels_u_star_intervals = labels_u_star_intervals[0:-1]
             ax.set_yscale('log')
@@ -1004,20 +1007,20 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             ax.set_title(
                 '$\mathregular{d_{c}}$=' + R_collectors + ' m, $\mathregular{R_{a}}$· ' + Ra_mult + ', $\mathregular{A_{in}}$=' + AIN_mult,
                 fontsize=19)
-            ax.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=14)
-            ax.set_ylabel('$\mathregular{v_{dep} (ms⁻¹)}$', fontsize=14)
+            ax.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=24)
+            ax.set_ylabel('$\mathregular{v_{dep} (ms⁻¹)}$', fontsize=24)
             ax.set_ylim(1 * 10 ** -5, 10 ** 0)
             ax.set_xlim(10 ** -2, 10 ** 2)
             legend1 = ax.legend(labels_u_star_intervals, title='Friction velocity (ms⁻¹)', loc=2)
-            ax.tick_params(labelsize=13)
+            ax.tick_params(labelsize=20)
             # plt.title('R='+R_collectors+', Ra*'+Ra_mult+', alpha=0.6, EIN*'+EIN_mult)
             ax.minorticks_on()
             ax.set_axisbelow(True)
             legend_elements = [Line2D([0], [0], linestyle='None', marker='*', color='black', label='This study',
-                                      markerfacecolor='white', markersize=12),
-                               Line2D([0], [0], linestyle='-', linewidth=1, color='black', label='Tuned model'
+                                      markerfacecolor='white', markersize=18),
+                               Line2D([0], [0], linestyle='-', linewidth=2, color='black', label='Tuned model'
                                       )]
-            ax.legend(handles=legend_elements, loc=4)
+            ax.legend(handles=legend_elements, loc=4,framealpha=1)
             ax.add_artist(legend1)
 
             fig.set_size_inches(7, 5)
@@ -1072,13 +1075,13 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
                 axes[j].yaxis.grid(which='major', color='black', linestyle='dashed')
                 axes[j].xaxis.grid(which='major', color='black', linestyle='dashed')
                 axes[j].set_title(titles_subplots[j], fontsize=19)
-                axes[j].set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=14)
-                axes[j].set_ylabel('$\mathregular{v_{dep} (ms⁻¹)}$', fontsize=14)
+                axes[j].set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=20)
+                axes[j].set_ylabel('$\mathregular{v_{dep} (ms⁻¹)}$', fontsize=20)
                 axes[j].set_ylim(1 * 10 ** -5, 10 ** 0)
                 #axes[j].set_xlim(10 ** -2, 10 ** 2)
                 axes[j].set_xlim(10 ** -1, 30)
                 legend1 = axes[j].legend(labels_u_star_intervals, title='Friction velocity (ms⁻¹)', loc=4) #loc=2
-                axes[j].tick_params(labelsize=13)
+                axes[j].tick_params(labelsize=18)
                 # plt.title('R='+R_collectors+', Ra*'+Ra_mult+', alpha=0.6, EIN*'+EIN_mult)
                 axes[j].minorticks_on()
                 axes[j].set_axisbelow(True)
@@ -1406,8 +1409,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         # type_mean_diam=='mean' or type_mean_diam=='log_mean'
         # daily plot x==1; monthly plot x==2; hourly plot x==3
         hours, dateFmt, xlocator = type_plot(x)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
+        plt.rc('ytick', labelsize=25)
+        plt.rc('xtick', labelsize=25)
         # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
         # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
         mean_log_diam=np.sqrt(diameters.diam_min*diameters.diam_max)
@@ -1442,9 +1445,10 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
 
         #ax7.set_ylabel('Temperature (º)', fontsize=14)
+        ax7.yaxis.set_ticks(np.arange(20,50, 10))
         ax7.set_ylim(bottom=15, top=45)
         #ax2.margins(0)
-        leg = ax7.legend(framealpha=0.8, frameon=True, borderpad=0.07,fontsize=18, markerscale=10, loc='best', ncol=4)
+        leg = ax7.legend(framealpha=0.8, frameon=True, borderpad=0.07,fontsize=24, markerscale=10, loc='best', ncol=4)
         leg_lines = leg.get_lines()
         # change the line width for the legend
         for line in leg.get_lines():
@@ -1462,7 +1466,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax8=top_axes[1]
         #Subplot temp and relative humidity at 0.5m
         ax9 = ax8.twinx()
-        ax9.set_ylabel('RH (%)',fontsize=18)
+        ax9.set_ylabel('RH (%)',fontsize=25)
         ax9.set_yticks(np.linspace(5,85,5))
         ax9.set_ylim(5, 85)
         ax9.yaxis.set_minor_locator(AutoMinorLocator(2))
@@ -1470,7 +1474,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         lns1=ax8.plot(t005_avg15min.index, t005_avg15min['t005'], label='Temp. 0.5m', color='#8B0000')
         lns=lns1+lns2
         labs=[l.get_label() for l in lns]
-        leg=ax8.legend(lns,labs,loc='upper right',borderpad=0.07,fontsize=18, markerscale=10, ncol=2) #Legend
+        leg=ax8.legend(lns,labs,loc='upper right',borderpad=0.07,fontsize=24, markerscale=10, ncol=2) #Legend
         # change the line width for the legend
         for line in leg.get_lines():
             line.set_linewidth(4.0)
@@ -1493,11 +1497,11 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #Subplot air temperature
         ax9.plot(p_avg15min.index, p_avg15min['p015'], label='1.5m', color='#8B0000') #color=[0,0.83,1]
         #colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
-
+        ax9.set_yticks(np.linspace(950,960,3))
         #ax7.set_ylabel('Temperature (º)', fontsize=14)
         #ax9.set_ylim(bottom=15, top=45)
         #ax2.margins(0)
-        leg = ax9.legend(framealpha=0.8, frameon=True, borderpad=0.07,fontsize=18, markerscale=10, loc='best', ncol=4)
+        leg = ax9.legend(framealpha=0.8, frameon=True, borderpad=0.07,fontsize=24, markerscale=10, loc='best', ncol=4)
         leg_lines = leg.get_lines()
         # change the line width for the legend
         for line in leg.get_lines():
@@ -1525,8 +1529,9 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #ax5.set_ylabel('Wind (m/s)', fontsize=18)
         ax5.set_ylim(bottom=0, top = 15)
         #ax2.margins(0)
-        leg = ax5.legend(framealpha=0.5, frameon=True,borderpad=0.07, fontsize=18, markerscale=10, loc='best', ncol=5)
+        leg = ax5.legend(framealpha=0.5, frameon=True,borderpad=0.07, fontsize=24, markerscale=10, loc='best', ncol=5)
         leg_lines = leg.get_lines()
+        ax5.set_yticks(np.linspace(0,15,4))
         # change the line width for the legend
         for line in leg.get_lines():
             line.set_linewidth(4.0)
@@ -1567,7 +1572,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax6.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
         ax6.xaxis.set_major_locator(hours) #Set the locator of the major ticker
         ax6.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax6.tick_params(axis='x', labelsize=18)
+        ax6.tick_params(axis='x', labelsize=25)
 
         # Subplot total number particles
         ax1=bottom_axes[0]
@@ -1578,7 +1583,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         # ax1.set_ylabel(' Number conc. 0.20-17.78µm (# m⁻³)',fontsize=18)
         ax1.set_yscale('log')
         # ax1.set_ylim(bottom=0, top = 1200)
-        ax1.tick_params(axis='both', labelsize=18)
+        ax1.tick_params(axis='both', labelsize=25)
         plt.rc('ytick', labelsize=18)
         plt.rc('xtick', labelsize=18)
         ax1.grid(b=True, which='major', color='k', linestyle='-')
@@ -1599,18 +1604,20 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         if yaxis_log == True:
             ax2.set_yscale('log')
         p2 = ax2.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0], 0.3147, p2[2] - p2[0], 0.006])
+        ax_cbar1 = fig.add_axes([p2[0], 0.3147, p2[2] - p2[0], 0.008])
         cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
         ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=14)
+        ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=16)
         cbar.solids.set(alpha=0.8)
         if rel_conc == True:
-            cbar.set_label('% Nb. concent. per bin between 0.25-19.11µm (%)', fontsize=12, labelpad=-11, y=0.8)
+            cbar.set_label('% Nb. concent. per bin between 0.25-19.11µm (%)', fontsize=18, labelpad=-15, y=0.8)
         else:
-            cbar.set_label('Nb. concent. per bin between 0.25-19.11µm (# m⁻³)', fontsize=12, labelpad=-11, y=0.8)
-        ax2.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=18)
+            cbar.set_label('Nb. concent. per bin between 0.25-19.11µm (# m⁻³)', fontsize=18, labelpad=-15, y=0.8)
+        ax2.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=25)
+        ax2.tick_params(axis='both',length=8, labelsize=25)
+        ax2.tick_params(axis='both',which='minor', length=5, labelsize=25)
         ax2.set_ylim(0.26417,diameters.diam_mean.max())
-        leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+        leg1 = ax1.legend(frameon=False, fontsize=24, markerscale=2, loc='best')
         leg1.set_zorder(20)
         ax1.set_zorder(ax2.get_zorder() + 1)
         ax1.patch.set_visible(False)
@@ -1629,7 +1636,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #ax3.set_ylabel(' Mass conc.(μgm⁻³)', fontsize=18)
         ax3.set_yscale('log')
         # ax1.set_ylim(bottom=0, top = 1200)
-        ax3.tick_params(axis='both', labelsize=18)
+        ax3.tick_params(axis='both', labelsize=25)
         ax3.grid(b=True, which='major', color='k', linestyle='-')
         ax3.grid(b=True, which='minor', color='grey', linestyle='--')
         # ax1.yaxis.set_minor_locator(AutoMinorLocator())
@@ -1649,18 +1656,20 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         if yaxis_log == True:
             ax4.set_yscale('log')
         p2 = ax4.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0], 0.201, p2[2] - p2[0], 0.006])
+        ax_cbar1 = fig.add_axes([p2[0], 0.201, p2[2] - p2[0], 0.008])
         cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
         ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=14)
+        ax_cbar1.tick_params(direction='out', length=1, pad=-0.02, labelsize=16)
         cbar.solids.set(alpha=0.8)
         if rel_conc == True:
-            cbar.set_label('% Mass concent. per bin between 0.25-19.11µm (%)', fontsize=12, labelpad=-11, y=0.8)
+            cbar.set_label('% Mass concent. per bin between 0.25-19.11µm (%)', fontsize=18, labelpad=-15, y=0.8)
         else:
-            cbar.set_label('Mass concent. per bin between 0.25-19.11µm (μgm⁻³)', fontsize=12, labelpad=-11, y=0.8)
-        ax4.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=17)
+            cbar.set_label('Mass concent. per bin between 0.25-19.11µm (μgm⁻³)', fontsize=18, labelpad=-15, y=0.8)
+        ax4.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=25)
         ax4.set_ylim(0.26417,diameters.diam_mean.max())
-        leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+        ax4.tick_params(axis='both',length=8, labelsize=25)
+        ax4.tick_params(axis='both',which='minor', length=5, labelsize=25)
+        leg1 = ax3.legend(frameon=False, fontsize=24, markerscale=2, loc='best')
         leg1.set_zorder(20)
         ax3.set_zorder(ax4.get_zorder() + 1)
         ax3.patch.set_visible(False)
@@ -1672,23 +1681,24 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             if index %2 != 0:
                 label.set_visible(False)
 
-        fig.text(0.086,0.788,'Temperature (°C)', fontsize=17, rotation=90)
-        fig.text(0.07,0.88,'(a)', fontsize=17)
-        fig.text(0.086,0.676,'Temperature (°C)', fontsize=17, rotation=90)
-        fig.text(0.07,0.769,'(b)', fontsize=17)
-        fig.text(0.086,0.573,'Pressure (hPa)', fontsize=17, rotation=90)
-        fig.text(0.07,0.658,'(c)', fontsize=17)
-        fig.text(0.086,0.469,'Wind (ms⁻¹)', fontsize=17, rotation=90)
-        fig.text(0.07,0.547,'(d)', fontsize=17)
-        fig.text(0.086,0.350,'Wind Dir. (°)', fontsize=17,rotation=90)
-        fig.text(0.07,0.438,'(e)', fontsize=17)
-        fig.text(0.086,0.245,' C$_{l}^n$ (# m⁻³)', fontsize=17,rotation=90)
-        fig.text(0.07,0.32,'(f)', fontsize=17)
-        fig.text(0.086,0.13,' C$_{l}^m$ (μgm⁻³)', fontsize=17,rotation=90)
-        fig.text(0.07,0.20,'(g)', fontsize=17)
+        fig.text(0.081,0.783,'Temperature (°C)', fontsize=25, rotation=90)
+        fig.text(0.07,0.88,'(a)', fontsize=25)
+        fig.text(0.081,0.672,'Temperature (°C)', fontsize=25, rotation=90)
+        fig.text(0.07,0.769,'(b)', fontsize=25)
+        fig.text(0.081,0.573,'Pressure (hPa)', fontsize=25, rotation=90)
+        fig.text(0.07,0.658,'(c)', fontsize=25)
+        fig.text(0.081,0.469,'Wind (ms⁻¹)', fontsize=25, rotation=90)
+        fig.text(0.07,0.547,'(d)', fontsize=25)
+        fig.text(0.081,0.350,'Wind Dir. (°)', fontsize=25,rotation=90)
+        fig.text(0.07,0.438,'(e)', fontsize=25)
+        fig.text(0.081,0.245,' C$_{l}^n$ (# m⁻³)', fontsize=25,rotation=90)
+        fig.text(0.07,0.32,'(f)', fontsize=25)
+        fig.text(0.081,0.13,' C$_{l}^m$ (μgm⁻³)', fontsize=25,rotation=90)
+        fig.text(0.07,0.20,'(g)', fontsize=25)
         fig.tight_layout()
-        fig.set_size_inches(21,23)
-        name ='/fig02.png'
+        #fig.set_size_inches(21,23)
+        fig.set_size_inches(24, 31)
+        name ='/fig02_thesis.png'
         fig.savefig(path_folder+name,bbox_inches='tight',dpi=150)
 
 
@@ -1894,8 +1904,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         # type_mean_diam=='mean' or type_mean_diam=='log_mean'
         # daily plot x==1; monthly plot x==2; hourly plot x==3
         hours, dateFmt, xlocator = type_plot(x)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
+        plt.rc('ytick', labelsize=25)
+        plt.rc('xtick', labelsize=25)
         # yaxis_log= True means we use a logarithmic scale for y axis if yaxis_log= False we use a lineal scale for y axis
         # rel_conc= True this plot will represent the PSD in terms of relative concentrations for each timestamp and we need to use the respective dataframes
         mean_log_diam=np.sqrt(diameters.diam_min*diameters.diam_max)
@@ -1927,6 +1937,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax7.scatter(u_star_law.index, u_star_law['u_star_law'],s=2, color='black')
         #ax7.set_ylabel('u* (ms⁻¹)', fontsize=18)
         ax7.set_ylim(bottom=0, top = 0.65)
+        ax7.set_yticks(np.linspace(0,0.6,4))
         ax7.yaxis.set_minor_locator(AutoMinorLocator())
         ax7.grid(b=True, which='major', color='k', linestyle='-')
         ax7.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -1934,7 +1945,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax7.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
         ax7.xaxis.set_major_locator(hours) #Set the locator of the major ticker
         ax7.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax7.tick_params(axis='x', labelsize=18)
+        ax7.tick_params(axis='x', labelsize=25)
         for index_lines in u_star_law[u_star_law.u_star_law>0.16].index:
             ax7.axvline(x=index_lines, color='grey',alpha=0.2)
 
@@ -1944,6 +1955,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax8.scatter(zeta_law.index, zeta_law['zeta_law'],s=2, color='black')
         #ax8.set_ylabel('z/L', fontsize=18)
         ax8.set_ylim(bottom=-6, top = 2)
+        ax8.set_yticks(np.linspace(-6,2,5))
         ax8.yaxis.set_minor_locator(AutoMinorLocator())
         ax8.grid(b=True, which='major', color='k', linestyle='-')
         ax8.grid(b=True, which='minor', color='grey', linestyle='--')
@@ -1951,7 +1963,7 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax8.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
         ax8.xaxis.set_major_locator(hours) #Set the locator of the major ticker
         ax8.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax8.tick_params(axis='x', labelsize=18)
+        ax8.tick_params(axis='x', labelsize=25)
         for index_lines in u_star_law[u_star_law.u_star_law>0.16].index:
             ax8.axvline(x=index_lines, color='grey',alpha=0.2)
 
@@ -1970,13 +1982,13 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         ax9.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
         ax9.xaxis.set_major_locator(hours) #Set the locator of the major ticker
         ax9.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
-        ax9.tick_params(axis='x', labelsize=18)
+        ax9.tick_params(axis='x', labelsize=25)
         ax9.set_yscale('log')
         #ax9.yaxis.set_minor_locator(AutoMinorLocator())
         ax9.tick_params(axis='y', which='minor')
         for index_lines in u_star_law[u_star_law.u_star_law>0.16].index:
             ax9.axvline(x=index_lines, color='grey',alpha=0.2)
-        ax9.legend(framealpha=0.5, frameon=True, fontsize=18, markerscale=7, loc='best', ncol=4)
+        ax9.legend(framealpha=0.5, frameon=True, fontsize=24, markerscale=7, loc='best', ncol=4)
 
         # Subplot total number particles of diffusive flux
         dataframe_15min=copy.deepcopy(dataframe_15mi)
@@ -1997,8 +2009,8 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         #ax1.set_yscale('log')
         # ax1.set_ylim(bottom=0, top = 1200)
         ax1.tick_params(axis='both', labelsize=18)
-        plt.rc('ytick', labelsize=18)
-        plt.rc('xtick', labelsize=18)
+        plt.rc('ytick', labelsize=25)
+        plt.rc('xtick', labelsize=25)
         ax1.grid(b=True, which='major', color='k', linestyle='-')
         ax1.grid(b=True, which='minor', color='grey', linestyle='--')
         ax1.set_yscale('log')
@@ -2021,21 +2033,24 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
             ax2.set_yscale('log')
 
         p2 = ax2.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0]+0.115, 0.402, p2[2] - p2[0]-0.115, 0.006])
+        ax_cbar1 = fig.add_axes([p2[0]+0.115, 0.402, p2[2] - p2[0]-0.115, 0.009])
         cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
         cbar.solids.set(alpha=0.7)
         ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
+        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=18)
         if rel_conc == True:
-            cbar.set_label('% $\mathregular{F_n}$ per bin between 0.27-19.11µm (# m⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% $\mathregular{F_n}$ per bin between 0.27-19.11µm (# m⁻²s⁻¹)', fontsize=18, labelpad=-17, y=0.8)
         else:
-            cbar.set_label('$\mathregular{F_n}$ per bin between 0.27-19.11µm (# m⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
-        ax2.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=18)
+            cbar.set_label('$\mathregular{F_n}$ per bin between 0.27-19.11µm (# m⁻²s⁻¹)', fontsize=18, labelpad=-17, y=0.8)
+        ax2.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=25)
+        ax2.tick_params(axis='both',length=8, labelsize=25)
+        ax2.tick_params(axis='both',which='minor', length=5, labelsize=25)
         ax2.set_ylim(0.31623, diameters.diam_mean.max())
-        leg1 = ax1.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+        leg1 = ax1.legend(frameon=False, fontsize=24, markerscale=2, loc='best')
         leg1.set_zorder(20)
         ax1.set_zorder(ax2.get_zorder() + 1)
         ax1.patch.set_visible(False)
+        ax1.tick_params(axis='y', labelsize=25)
         #ax1.set_yscale('log')
         #ax1.set_ylim(10**(-4),8*10**7)
         # ax2.add_artist(leg1)
@@ -2090,18 +2105,18 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         if yaxis_log == True:
             ax4.set_yscale('log')
         p2 = ax4.get_position().get_points().flatten()
-        ax_cbar1 = fig.add_axes([p2[0]+0.115, 0.245, p2[2] - p2[0]-0.115, 0.006])
+        ax_cbar1 = fig.add_axes([p2[0]+0.115, 0.245, p2[2] - p2[0]-0.115, 0.009])
         cbar = plt.colorbar(CS, cax=ax_cbar1, orientation='horizontal')
         cbar.solids.set(alpha=0.7)
         ax_cbar1.xaxis.set_ticks_position("top")
-        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=14)
+        ax_cbar1.tick_params(direction='out', length=2, pad=0, labelsize=18)
         if rel_conc == True:
-            cbar.set_label('% $\mathregular{F_m}$ per bin between 0.27-19.11µm (μgm⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
+            cbar.set_label('% $\mathregular{F_m}$ per bin between 0.27-19.11µm (μgm⁻²s⁻¹)', fontsize=18, labelpad=-17, y=0.8)
         else:
-            cbar.set_label('$\mathregular{F_m}$ per bin between 0.27-19.11µm (μgm⁻²s⁻¹)', fontsize=13, labelpad=-10, y=0.8)
-        ax4.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=18)
+            cbar.set_label('$\mathregular{F_m}$ per bin between 0.27-19.11µm (μgm⁻²s⁻¹)', fontsize=18, labelpad=-17, y=0.8)
+        ax4.set_ylabel('$\mathregular{D_i}$ (μm)', fontsize=25)
         ax4.set_ylim(0.31623, diameters.diam_mean.max())
-        leg1 = ax3.legend(frameon=False, fontsize=18, markerscale=2, loc='best')
+        leg1 = ax3.legend(frameon=False, fontsize=24, markerscale=2, loc='best')
         leg1.set_zorder(20)
         ax3.set_zorder(ax4.get_zorder() + 1)
         ax3.patch.set_visible(False)
@@ -2114,22 +2129,25 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         for index, label in enumerate(ax3.xaxis.get_ticklabels()):
             if index %2 != 0:
                 label.set_visible(False)
-        ax3.tick_params(axis='x', labelsize=18)
+        ax3.tick_params(axis='x', labelsize=25)
+        ax3.tick_params(axis='y', labelsize=25)
+        ax4.tick_params(axis='both',length=8, labelsize=25)
+        ax4.tick_params(axis='both',which='minor', length=5, labelsize=25)
 
-
-        fig.text(0.078,0.79,'u$_{*}$ (ms⁻¹)', fontsize=18, rotation=90)
-        fig.text(0.065,0.88,'(a)', fontsize=18)
-        fig.text(0.065,0.72,'(b)', fontsize=18)
-        fig.text(0.078,0.643,'z/L', fontsize=18,rotation=90)
-        fig.text(0.065,0.57,'(c)', fontsize=18)
-        fig.text(0.078,0.47,'Q (gm⁻¹s⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.065,0.40,'(d)', fontsize=18)
-        fig.text(0.078,0.295,'$\mathregular{F_n}$ (# m⁻²s⁻¹)', fontsize=18,rotation=90)
-        fig.text(0.065,0.24,'(e)', fontsize=18)
-        fig.text(0.078,0.13,'$\mathregular{F_m}$ (μgm⁻²s⁻¹)', fontsize=18,rotation=90)
+        fig.text(0.072,0.79,'u$_{*}$ (ms⁻¹)', fontsize=25, rotation=90)
+        fig.text(0.065,0.88,'(a)', fontsize=25)
+        fig.text(0.065,0.72,'(b)', fontsize=25)
+        fig.text(0.072,0.643,'z/L', fontsize=25,rotation=90)
+        fig.text(0.065,0.57,'(c)', fontsize=25)
+        fig.text(0.072,0.47,'Q (gm⁻¹s⁻¹)', fontsize=25,rotation=90)
+        fig.text(0.065,0.40,'(d)', fontsize=25)
+        fig.text(0.072,0.295,'$\mathregular{F_n}$ (# m⁻²s⁻¹)', fontsize=25,rotation=90)
+        fig.text(0.065,0.24,'(e)', fontsize=25)
+        fig.text(0.072,0.13,'$\mathregular{F_m}$ (μgm⁻²s⁻¹)', fontsize=25,rotation=90)
         fig.tight_layout()
-        fig.set_size_inches(21,23) #29.7
-        name ='/fig03.png'
+        #fig.set_size_inches(21,23) #29.7
+        fig.set_size_inches(24,31) #29.7
+        name ='/fig03_thesis.png'
         fig.savefig(path_folder+name,bbox_inches='tight',dpi=300)
 
     if fig03==True:
@@ -4340,7 +4358,6 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     # Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
     # psd_dataframe_upper_wd_u_star_avg_dlogd,psd_dataframe_upper_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_wd_u_star_avg_dlogd,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
     # psd_dataframe_upper_mass_wd_u_star_avg_dlogd,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm,se_psd_dataframe_upper_mass_wd_u_star_avg_dlogd_norm_lim2,nb_samples_psd_dataframe_upper_mass_wd_u_star_avg_dlogd=psd_wd_u_star_or_zeta_avg(psd_dataframe_upper_mass_wd_u_star,dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,limits_sectors,indexes_timestamps,upper_limit_PSD=True)
-
 
     def mean_diff_flux(correction_heavy_1,correction_fidasU,dlogd,lower_limit_PSD_bin,flux_uncer,flux_uncert_mas,F_diffusive_n,F_diffusive_mas,limits_sectors, u_star_law,type_val,norm_as_fidas):
 

@@ -25,7 +25,51 @@ from metpy.units import units
 import metpy.calc
 import time
 import glob
+from datetime import timedelta
 
+# We create a function to read the netcdf files of the Icelandic campaign from Sylvain and convert it into a dataframe
+# In the files of Sylvain the 15min  averages the time is represented as the mean value . This means, for the interval 00-00:15h it is assigned the value 7.5min.
+# To be consistant with my netcdf files (where for the interval 00-00:15h I assigned the time 00:15h (the end of the interval)) I make some adjustments (I add 7.5min more)
+def open_netcdf_sylv(path):
+    # Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    # First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].units, f.variables[ncvar_name].shape)
+
+    # Saving the metadata of time
+    time_metadata = f.variables['time']
+    time_start = datetime.strptime(time_metadata.getncattr('units')[8:34], '%d/%m/%Y %H:%M:%S')
+
+    # Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['time'][:])
+    formatted_times = [datetime.strptime(time.strftime('%d/%m/%Y %H:%M:%S', time.localtime(time_start.timestamp() + i)),
+                                         '%d/%m/%Y %H:%M:%S') for i in time_var]
+    date_time = np.array(formatted_times, dtype='datetime64[ns]')
+
+    # We construct a dataframe with datetime and main variables of the netcdf file
+    dataframes = {}
+    for idx, ncvar_name in enumerate(list(f.variables)):
+        if idx==1 or idx>2:
+            dataframe_name = str(ncvar_name)
+            ncvar_val = f.variables[ncvar_name][:]
+            # Removing the mask
+            ncvar_val = ma.getdata(ncvar_val)
+            if len(ncvar_val.shape)==2:
+                dataframes[dataframe_name] = pd.DataFrame(ncvar_val.T)
+            else:
+                dataframes[dataframe_name] = pd.DataFrame(ncvar_val)
+            if ncvar_name !='diameter':
+                dataframes[dataframe_name].index = pd.to_datetime(date_time)+ timedelta(seconds=7.5*60)  # setting 'date' as index
+
+    # Close the netcdf file
+    f.close()
+
+    return dataframes
 
 #We create a function to read the psd_ .nc netcdf file and convert it into a dataframe
 def open_psd_netcdf(path):
@@ -48,6 +92,7 @@ def open_psd_netcdf(path):
     #Accessing data from time, latitude, longitude and altitude
     time_var = ma.getdata(f.variables['time'][:])
     time_end = datetime.strptime(time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time_start.timestamp()+time_var[-1])),'%Y-%m-%d %H:%M:%S')
+
     date_time = pd.date_range(time_start,time_end,  periods= time_var.shape[0], tz='UTC')
     latitude = ma.getdata(f.variables['latitude'][:])
     longitude = ma.getdata(f.variables['longitude'][:])
@@ -56,11 +101,12 @@ def open_psd_netcdf(path):
     #We construct a dataframe with datetime and main variables of the netcdf file
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diam_min = ma.getdata(f.variables['diam_min'][:])
-    diam_mean = ma.getdata(f.variables['diam_mean'][:])
     diam_max = ma.getdata(f.variables['diam_max'][:])
+    #diam_mean = ma.getdata(f.variables['diam_mean'][:])
+    diam_mean =  np.sqrt(diam_min * diam_max)
     diameters= pd.DataFrame({'diam_min':diam_min,'diam_mean':diam_mean,'diam_max':diam_max})
     for idx, ncvar_name in enumerate(list(f.variables)):
-        if ncvar_name=='psd_upper' or ncvar_name == 'psd_lower' or ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg':
+        if ncvar_name=='psd_upper' or ncvar_name == 'psd_lower' or ncvar_name == 'psd_fidas1'or ncvar_name == 'psd_fidas2'or ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg':
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
             ncvar_val = ma.getdata(ncvar_val)
@@ -107,7 +153,7 @@ def open_psd_level2_netcdf(path):
     #Variables: psd_up, diam_min, diam_mean and diam_max
     diameters= pd.DataFrame()
     for idx, ncvar_name in enumerate(list(f.variables)[var_i:]):
-        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1' or ncvar_name =='psd_welas_15avg'or ncvar_name =='diff_flux_nb_15avg':
+        if ncvar_name=='psd_upper_15avg' or ncvar_name == 'psd_lower_15avg' or ncvar_name == 'psd_fidas2_15avg' or ncvar_name == 'psd_fidas1_15avg' or ncvar_name == 'psd_fidas2_30avg' or ncvar_name == 'psd_fidas1_30avg' or ncvar_name == 'psd_fidas2' or ncvar_name == 'psd_fidas1' or ncvar_name =='psd_welas_15avg'or ncvar_name =='diff_flux_nb_15avg' :
             ncvar_val = f.variables[ncvar_name][:]
             # Removing the mask
             ncvar_val = ma.getdata(ncvar_val)
