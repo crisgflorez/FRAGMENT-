@@ -680,10 +680,15 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
     hfx_law = hfx_law.loc[interval_of_study_start:interval_of_study_end]
     zeta_law = zeta_law.loc[interval_of_study_start:interval_of_study_end]
     Q_avg15min = Q_avg15min.loc[interval_of_study_start:interval_of_study_end]
+    dmean_15min = dmean_15min.loc[interval_of_study_start:interval_of_study_end]
     #We have less values of Q because data finish on 29sept at 23:45h so we add nans until 1oct 8h
     Q_avg15min = Q_avg15min.reindex(
         pd.date_range(start=u_star_law.index[0], end=u_star_law.index[-1],
                       freq='900s'))  # Filling the gaps with NaN
+    dmean_15min = dmean_15min.reindex(
+        pd.date_range(start=u_star_law.index[0], end=u_star_law.index[-1],
+                      freq='900s'))  # Filling the gaps with NaN
+
     psd_dataframe_upper_mass = psd_dataframe_upper_mass.loc[interval_of_study_start:interval_of_study_end]
     psd_dataframe_lower_mass = psd_dataframe_lower_mass.loc[interval_of_study_start:interval_of_study_end]
     F_diffusive_nb = F_diffusive_nb.loc[interval_of_study_start:interval_of_study_end]

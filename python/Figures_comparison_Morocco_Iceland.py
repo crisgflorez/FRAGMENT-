@@ -838,7 +838,7 @@ def mean_fidas_iceland(u_star_law, psd_dataframe_lowe, psd_dataframe_lower_mas, 
     #F_diffusive_nb = copy.deepcopy(F_diffusive_n)
     #F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
 
-    def timestamps_friction_vel_intervals(u_star_law,range):
+    def timestamps_friction_vel_intervals(u_star_law,rang):
         #range can be "morocco" or "iceland"
         if rang=='iceland':
             index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.0, 0.1]')[0], 0].index

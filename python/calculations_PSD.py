@@ -84,8 +84,9 @@ def vol_weighted_diameter(psd_dataframe_vol,diameters,type_mean_diam):
     #type_mean_diam=='mean' or type_mean_diam=='log_mean'
     #If we choose mean this means we use the intermediate value between the two ends of each size interval
     #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
-    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+    #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    mean_log_diam = np.sqrt(diameters.diam_min * diameters.diam_max)
 
     #We cut our dataframe to remove Cn(last column of size_dist_values_FIDAS1)
     last_col=psd_dataframe_vol.shape[1]-1
@@ -109,8 +110,9 @@ def nb_weighted_diameter(psd_dataframe,diameters,type_mean_diam):
     #type_mean_diam=='mean' or type_mean_diam=='log_mean'
     #If we choose mean this means we use the intermediate value between the two ends of each size interval
     #if we choose log_mean we calculate the logarithmic mean between the two ends of each size interval
-    mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
-                np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    #mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+    #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    mean_log_diam = np.sqrt(diameters.diam_min * diameters.diam_max)
 
     #We cut our dataframe to remove Cn(last column of size_dist_values_FIDAS1)
     last_col=psd_dataframe.shape[1]-1
@@ -964,6 +966,10 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
         else:
             i=dust_fluxes_above_threshold.shape[1]
         dust_fluxes_above_threshold = dust_fluxes_above_threshold.iloc[:, 0:i]
+        # We use the dust_fluxes_above_threshold to make the normalization specifying the lower and upper limits and be sure we cut the
+        # bins we don't want to use for the normalization
+        # but we then extend the normalization for the whole size range
+        dust_fluxes_above_threshold_complete = dust_fluxes_above_threshold.copy()
         if lower_limit_PSD == True:
             # Sometimes we want to calculate the PSD normalized without taking into account the finner mode
             dust_fluxes_above_threshold.iloc[:, 0:lower_limit_PSD_bin] = np.nan
@@ -977,6 +983,10 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
         else:
             i=dust_fluxes_above_threshold.shape[0]
         dust_fluxes_above_threshold = dust_fluxes_above_threshold.iloc[0:i]
+        # We use the dust_fluxes_above_threshold to make the normalization specifying the lower and upper limits and be sure we cut the
+        # bins we don't want to use for the normalization
+        # but we then extend the normalization for the whole size range
+        dust_fluxes_above_threshold_complete = dust_fluxes_above_threshold.copy()
         if lower_limit_PSD == True:
             # Sometimes we want to calculate the PSD mormalized without taking into account the finner mode
             # We consider finner mode until bin7 included diam_min=0.33 and diam_max=0.36 microns
@@ -989,17 +999,17 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
         #Before doing the mean of all timesteps we normalize each timestep
         tot_sum = dust_fluxes_above_threshold.sum(axis=1)
         dust_fluxes_above_threshold_norm_each_timestep=pd.DataFrame()
-        for i in dust_fluxes_above_threshold.columns:
-            dust_fluxes_above_threshold_norm_each_timestep[i] = (dust_fluxes_above_threshold[i] / tot_sum)
-        dust_fluxes_above_threshold_avg = dust_fluxes_above_threshold.mean(axis=0)
+        for j in dust_fluxes_above_threshold.columns:
+            dust_fluxes_above_threshold_norm_each_timestep[j] = (dust_fluxes_above_threshold_complete[j] / tot_sum)
+        dust_fluxes_above_threshold_avg = dust_fluxes_above_threshold_complete.mean(axis=0)
         dust_fluxes_above_threshold_avg_norm = dust_fluxes_above_threshold_norm_each_timestep.mean(axis=0)
         s=round(dust_fluxes_above_threshold.shape[1] / 2) #this is to select a column in which count the number of non nan values
-        estandar_error = (dust_fluxes_above_threshold.std(axis=0))/math.sqrt((dust_fluxes_above_threshold.iloc[:,s]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
+        estandar_error = (dust_fluxes_above_threshold_complete.std(axis=0))/math.sqrt((dust_fluxes_above_threshold_complete.iloc[:,s]).count()) #std is dividing by N-1 by default take care because if you use np.std is divided N by default
         estandar_error_norm = (dust_fluxes_above_threshold_norm_each_timestep.std(axis=0)) / math.sqrt((
             dust_fluxes_above_threshold_norm_each_timestep.iloc[:,
             s]).count()) # std is dividing by N-1 by default take care because if you use np.std is divided N by default
         #I chose 20 arbitrary because is in the middle of the PSD and will not be affected by cuts in the normalization
-        nb_samples_used=(dust_fluxes_above_threshold.iloc[:,s]).count()
+        nb_samples_used=(dust_fluxes_above_threshold_complete.iloc[:,s]).count()
 
         dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold_avg / dlogd
         estandar_error_dlogd = estandar_error/ dlogd
@@ -1007,17 +1017,18 @@ def PSD_mean(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_
         dust_fluxes_above_threshold_avg_dlogd_norm = dust_fluxes_above_threshold_avg_norm / dlogd
     else:
         #We only want to normalize not doing the mean
-        dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold / dlogd
+        dust_fluxes_above_threshold_avg_dlogd = dust_fluxes_above_threshold_complete / dlogd
         estandar_error_dlogd=np.nan
         estandar_error_dlogd_norm=np.nan
         nb_samples_used=np.nan
-        if dust_fluxes_above_threshold.shape[0]==i:
-            dust_fluxes_above_threshold_avg_dlogd_norm = (dust_fluxes_above_threshold/dust_fluxes_above_threshold.sum())/dlogd
-        else:
+        if dust_fluxes_above_threshold.shape[0]==i: #Only one PSD
+            dust_fluxes_above_threshold_avg_dlogd_norm = (dust_fluxes_above_threshold_complete/dust_fluxes_above_threshold.sum())/dlogd
+        else: #there are different PSDs
             dust_fluxes_above_threshold_avg_dlogd_norm = pd.DataFrame()
             avg_sum = dust_fluxes_above_threshold.sum(axis=1)
-            for i in dust_fluxes_above_threshold_avg_dlogd.columns:
-                dust_fluxes_above_threshold_avg_dlogd_norm[i] = (dust_fluxes_above_threshold[i]/avg_sum)/dlogd[i]
+            for j in dust_fluxes_above_threshold_avg_dlogd.columns:
+                dust_fluxes_above_threshold_avg_dlogd_norm[j] = (dust_fluxes_above_threshold_complete[j]/avg_sum)/dlogd[j]
+
     return dust_fluxes_above_threshold_avg_dlogd, dust_fluxes_above_threshold_avg_dlogd_norm,estandar_error_dlogd,estandar_error_dlogd_norm,nb_samples_used
 
 def PSD_mean_sylv(dust_fluxes_above_threshold, dlogd,lower_limit_PSD_bin,upper_limit_PSD_bin,only_normalization,last_col,lower_limit_PSD,upper_limit_PSD):

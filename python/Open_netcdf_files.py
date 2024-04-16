@@ -2,8 +2,6 @@
 # psd_upper_ .nc-->contains particle size distribution data
 # op_par_upper_.nc -->contains the operating parameters data of the fidas
 
-#!/usr/bin/env python
-
 #Libraries to import
 import pandas as pd
 import numpy as np
@@ -26,6 +24,88 @@ import metpy.calc
 import time
 import glob
 from datetime import timedelta
+
+#We create a function to read the netcdf files of the Icelandic campaign of SANTRI PSDs created by Martina
+
+def open_netcdf_psd_soil(path):
+    # Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    # First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].shape)
+
+    #We construct a dataframe with datetime and main variables of the netcdf file
+    #Variables: psd_up, diam_min, diam_mean and diam_max
+    diam_min = ma.getdata(f.variables['diam_min'][:])
+    diam_max = ma.getdata(f.variables['diam_max'][:])
+    diam_mean = ma.getdata(f.variables['diam_mean'][:])
+
+    diameters= pd.DataFrame({'diam_min':diam_min,'diam_mean':diam_mean,'diam_max':diam_max})
+    # Create an empty dictionary to store DataFrames
+    psd_dataframes = {}
+    for idx, ncvar_name in enumerate(list(f.variables)[6:]):
+        ncvar_val = f.variables[ncvar_name][:]
+        # Removing the mask
+        ncvar_val = ma.getdata(ncvar_val)
+        # Create a DataFrame and store it in the dictionary with the variable name as the key
+        psd_dataframes[ncvar_name] = pd.DataFrame(ncvar_val)
+
+    #Close the netcdf file
+    f.close()
+
+    return psd_dataframes, diameters
+
+
+def open_netcdf_psd_santris(path, instrument,sensor):
+    # Open netcdf file
+    f = nc(path, "r", format="NETCDF4")
+
+    # First examination of the netcdf file
+    f.variables
+
+    for ncvar_name in f.variables:
+        # List of name, units and shape of the variables in the netcdf file
+        print(ncvar_name, f.variables[ncvar_name].shape)
+
+    # Saving the metadata of time
+    time_metadata = f.variables['thour']
+    time_start = datetime.strptime(time_metadata.getncattr('long_name')[11:30], '%Y-%m-%d %H:%M:%S')
+
+    # Accessing data from time, latitude, longitude and altitude
+    time_var = ma.getdata(f.variables['thour'][:])
+    formatted_times = pd.date_range(start=time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time_start.timestamp())),
+                                    periods=len(time_var), freq='H')
+    date_time = np.array(formatted_times, dtype='datetime64[ns]')
+
+    dbins = ma.getdata(f.variables['dbins'][:])
+    diam_max = ma.getdata(f.variables['bins'][:])
+    #we create the diam_min array
+    diam_min=diam_max
+    diam_min = np.insert(diam_min, 0, diam_max[0]-dbins[0])
+    diam_min = diam_min[:-1]
+    diam_mean = ma.getdata(f.variables['cbins'][:])
+    diameters= pd.DataFrame({'diam_min':diam_min,'diam_mean':diam_mean,'diam_max':diam_max})
+
+    npdf = ma.getdata(f.variables['npdf'][:])
+    # We construct a dataframe with datetime and main variables of the netcdf file
+    dataframes = {}
+    for idx, ncvar_name in enumerate(list(f.variables)):
+        if idx>=5 and idx<9:
+            dataframe_name = str(ncvar_name)
+            ncvar_val = f.variables[ncvar_name][:]
+            # Removing the mask
+            ncvar_val = ma.getdata(ncvar_val)
+            dataframes[dataframe_name] = pd.DataFrame(ncvar_val[instrument,sensor,:,:])
+            dataframes[dataframe_name] = dataframes[dataframe_name].replace(-9.99, np.nan)  # This is to replace all the -9999 by nans
+            dataframes[dataframe_name].index=date_time
+    # Close the netcdf file
+    f.close()
+
+    return dataframes
 
 # We create a function to read the netcdf files of the Icelandic campaign from Sylvain and convert it into a dataframe
 # In the files of Sylvain the 15min  averages the time is represented as the mean value . This means, for the interval 00-00:15h it is assigned the value 7.5min.

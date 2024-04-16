@@ -199,6 +199,7 @@ def plot_twovariables(dataframe1,dataframe2,name_var1,name_var2,units_var,x,path
     ax3.xaxis.set_major_formatter(dateFmt) #Set the formatter of the major ticker
     ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
+
     #plt.tight_layout()
     fig.set_size_inches(16, 10)
     fig.savefig(path_folder + name_plot)
@@ -226,7 +227,11 @@ def plot_twovariables_series(series1,series2,name_var1,name_var2,label_axisy,x,p
     ax3.xaxis.set_major_locator(hours) #Set the locator of the major ticker
     ax3.xaxis.set_minor_locator(xlocator) #Set the locator of the minor ticker
     #plt.tight_layout()
-    #fig.set_size_inches(16, 10)
+    fig.set_size_inches(16, 10)
+    ax3.set_ylim(0.25*10**-6,7*10**-6)
+    for index, label in enumerate(ax3.xaxis.get_ticklabels()):
+        if index % 2 != 0:
+            label.set_visible(False)
     fig.savefig(path_folder + name_plot)
 
 def plot_two_general_variables(dataframe1,name_var1,name_var2,name_var3, gen_var,path_folder,bot,top,name_plot):

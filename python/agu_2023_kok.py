@@ -41,6 +41,10 @@ from plots import plot_total_nb_15min
 
 path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/new_graphs/'
 
+plot_temp_rh_soil_humidity=False
+plot_figfluxes_vs_u_star=False
+plot_figfluxes_per_day=False
+
 ###We aggregate by two or three the intervals once the PSD has been transformed to mass
 ##this code is adapted to be used both for Morocco and Iceland
 def aggregation_intervals(psd_dataframe_upper, psd_dataframe_lower, F_diffusive_nb, deposition_flux_nb_dry_dep,
@@ -254,8 +258,12 @@ F_diffusive_nb_iceland = F_diffusive_nb_iceland.loc[interval_of_study_start:inte
 F_diffusive_mass_iceland = F_diffusive_mass_iceland.loc[interval_of_study_start:interval_of_study_end]
 
 Q_avg15min = Q_avg15min.loc[interval_of_study_start:interval_of_study_end]
+dmean_15min=dmean_15min.loc[interval_of_study_start:interval_of_study_end]
 # We have less values of Q because data finish on 29sept at 23:45h so we add nans until 1oct 8h
 Q_avg15min = Q_avg15min.reindex(
+    pd.date_range(start=u_star_law_iceland.index[0], end=u_star_law_iceland.index[-1],
+                  freq='900s'))  # Filling the gaps with NaN
+dmean_15min = dmean_15min.reindex(
     pd.date_range(start=u_star_law_iceland.index[0], end=u_star_law_iceland.index[-1],
                   freq='900s'))  # Filling the gaps with NaN
 
@@ -277,6 +285,9 @@ psd_dataframe_upper_mass_aggregate_iceland, psd_dataframe_lower_mass_aggregate_i
     psd_dataframe_upper_15avg_iceland_mass,
     psd_dataframe_lower_15avg_iceland_mass, F_diffusive_mass_iceland, deposition_flux_mass_dry_dep_ice,diameters_fidas_iceland, nb_group_int=4, last_col=True,tot='Cn_mass',campaign='Iceland')
 
+dlogd_iceland_integ = [(math.log(diameters_aggreg_iceland.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_aggreg_iceland.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_aggreg_iceland))]
 
 def temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min, x,
                           path_folder):
@@ -368,21 +379,31 @@ def temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15
     fig.savefig(path_folder + name)
 
 
+if plot_temp_rh_soil_humidity==True:
+    temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min,
+                          2,
+                          path_folder)
 
-temp_rh_soil_humidity(t_avg15min, t005_avg15min, rh005_avg15min, smch1_avg15min, smch2_avg15min, smcv_avg15min,
-                      2,
-                      path_folder)
 
-
-def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15mi, sandblasting_ef,
-               common_vals, select_wind_dir, dir_w, name, path_folder):
+def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_n,F_diffusive_mass_ori, F_diffusive_mas, Q_avg15mi,dmean_15mi,
+               common_vals, common_size_with_morocco, dir_w, name,name2, path_folder):
     # This figure has to be done with the integrated resolution of the bins (4 by 4)
     # select_wind_dir==True means we want to make the plot considering only one wind direction
     # dir_w=='mhamid'means we consider only wind direction coming from M'hamid'
     # common_vals==True means we consider exactly the same values of F and Q
+    #F_diffusive_nb_ori and F_diffusive_mass_ori in original size bin resolution
+    #F_diffusive_n and F_diffusive_mas in integrated size bin resolution
+    #I use the integration of bins 4 by 4 but then in order to select the same size range as in Morocco
+    #I recalculate the total amount of particles using the original size bin because in Morocco the last integrated bin had 3 bins instead of 4
+    #if common_size_with_morocco==True this means we use the total amount of particles from 0.86 microns to 19.11microns
+    #if common_size_with_morocco==False this means we use the total amount of particles from 0.86 microns to 27.38microns
 
+
+    F_diffusive_mass_orig = copy.deepcopy(F_diffusive_mass_ori)
+    F_diffusive_nb_orig = copy.deepcopy(F_diffusive_nb_ori)
     F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
     F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+    dmean_15min = copy.deepcopy(dmean_15mi)
     # We remove the diffusive_flux values in which total net diffusive flux in mass and number is negative
     F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
     F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
@@ -391,8 +412,7 @@ def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15m
     sdir_avg15min = copy.deepcopy(sdir_avg15mi)
     Q_avg15min = copy.deepcopy(Q_avg15mi)
     u_star_law = copy.deepcopy(u_star_la)
-    sandblasting_eff = copy.deepcopy(sandblasting_ef)
-    sandblasting_eff.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+
     # We also select only the timesteps in which all the bins above the anthropogenic mode are positive
     F_diffusive_nb.loc[
         F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
@@ -405,29 +425,25 @@ def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15m
         F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
 
     # We recalculate the total nb and mass of particles removing the first 2 bins in integrated size bin
-    # So cn and cn_mass are the total amount of particles from 0.36microns to 19.11 microns
+    # So cn and cn_mass are the total amount of particles from 0.86microns to 27.38 microns
     F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, 2:14].sum(axis=1, min_count=1)
     F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, 2:14].sum(axis=1, min_count=1)
+    F_diffusive_nb_orig.Cn = F_diffusive_nb_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
+    F_diffusive_mass_orig.Cn_mass = F_diffusive_mass_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
 
     if common_vals == True:
         # We remove the diffusive_flux values in which saltation flux is nan
         F_diffusive_mass.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
         Q_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
-        sandblasting_eff.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        dmean_15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        F_diffusive_nb_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        F_diffusive_mass_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
 
-    if select_wind_dir == True:
-        if dir_w == 'mhamid':
-            F_diffusive_mass.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
-            u_star_law.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
-            Q_avg15min.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
-            sandblasting_eff.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
-            sdir_avg15min.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
-        else:
-            F_diffusive_mass.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
-            u_star_law.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
-            Q_avg15min.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
-            sandblasting_eff.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
-            sdir_avg15min.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+    if common_size_with_morocco == True:
+        F_diffusive_nb.Cn=F_diffusive_nb_orig.Cn
+        F_diffusive_mass.Cn_mass=F_diffusive_mass_orig.Cn_mass
+
+    sandblasting_eff = pd.DataFrame((F_diffusive_mass.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
 
     fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,
                                                   gridspec_kw={'hspace': 0.19})
@@ -740,11 +756,1426 @@ def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15m
     fig2.set_size_inches(18, 12)
     fig2.savefig(path_folder + '/' + name, bbox_inches='tight', dpi=600)
 
-
-if fig04 == True:
+    fig3, ax1 = plt.subplots(nrows=1, ncols=1, sharex=False, sharey=False,
+                                                  gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
     plt.rc('ytick', labelsize=15)
     plt.rc('xtick', labelsize=15)
-    plot_fig04(u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_aggregate_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, sandblasting_eff,
-            True, False, '',
-               'fig04.png',
+
+    a = np.linspace(0, 360, 9)
+    colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+    b = []
+    for i in colors_new_cmap:
+        b.append(mpl.colors.to_hex(i))
+
+    cmap = mpl.colors.LinearSegmentedColormap.from_list(
+        'Custom cmap', b, len(a) - 1)
+
+    norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+    #                 s=21, norm=norm, alpha=1, edgecolors='none')
+    sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
+                     marker="*",
+                     s=46, alpha=1, edgecolors='none', zorder=33)
+
+    ax1.set_xscale('log')
+    #ax1.set_yscale('log')
+    ax1.set_ylabel('Mean diam saltation flux (μm)', fontsize=17)
+    ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    #ax1.set_ylim(2 * 10 ** (0), 2 * 10 ** 4)
+    # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+    ax1.set_xlim(0.1, 0.7)
+    ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax1.set_axisbelow(True)
+    ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    # Adding the colorbar
+    cbaxes = fig3.add_axes([0.13, 0.92, 0.765, 0.01])
+    axcb = fig3.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+    axcb.ax.tick_params(labelsize=12)
+    axcb.solids.set(alpha=1)
+    # axcb.mappable.set_clim(-6,2)
+    axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+    fig3.tight_layout()
+    fig3.set_size_inches(18, 12)
+    fig3.savefig(path_folder + '/' + name2, bbox_inches='tight', dpi=600)
+
+
+if plot_figfluxes_vs_u_star == True:
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    figfluxes_vs_u_star(u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+               F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
+               True, True, '',
+               'figfluxes_against_u_star086to19.png', 'dmean_against_u_star.png',
                path_folder)
+
+
+
+def figfluxes_per_day(dlogd_iceland_integ,diameters_aggreg_iceland,u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_n,F_diffusive_mass_ori, F_diffusive_mas, Q_avg15mi,dmean_15mi,
+               common_vals, common_size_with_morocco, dir_w, name,name2, path_folder):
+    # This figure has to be done with the integrated resolution of the bins (4 by 4)
+    # select_wind_dir==True means we want to make the plot considering only one wind direction
+    # dir_w=='mhamid'means we consider only wind direction coming from M'hamid'
+    # common_vals==True means we consider exactly the same values of F and Q
+    #F_diffusive_nb_ori and F_diffusive_mass_ori in original size bin resolution
+    #F_diffusive_n and F_diffusive_mas in integrated size bin resolution
+    #I use the integration of bins 4 by 4 but then in order to select the same size range as in Morocco
+    #I recalculate the total amount of particles using the original size bin because in Morocco the last integrated bin had 3 bins instead of 4
+    #if common_size_with_morocco==True this means we use the total amount of particles from 0.86 microns to 19.11microns
+    #if common_size_with_morocco==False this means we use the total amount of particles from 0.86 microns to 27.38microns
+
+
+    F_diffusive_mass_orig = copy.deepcopy(F_diffusive_mass_ori)
+    F_diffusive_nb_orig = copy.deepcopy(F_diffusive_nb_ori)
+    F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+    F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+    dmean_15min = copy.deepcopy(dmean_15mi)
+    # We remove the diffusive_flux values in which total net diffusive flux in mass and number is negative
+    F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    sdir_avg15min = copy.deepcopy(sdir_avg15mi)
+    Q_avg15min = copy.deepcopy(Q_avg15mi)
+    u_star_law = copy.deepcopy(u_star_la)
+
+    # We also select only the timesteps in which all the bins above the anthropogenic mode are positive
+    F_diffusive_nb.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    # we filter the rest of the negative values
+    F_diffusive_nb.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+
+    # We recalculate the total nb and mass of particles removing the first 2 bins in integrated size bin
+    # So cn and cn_mass are the total amount of particles from 0.86microns to 27.38 microns
+    F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, 2:14].sum(axis=1, min_count=1)
+    F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, 2:14].sum(axis=1, min_count=1)
+    F_diffusive_nb_orig.Cn = F_diffusive_nb_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
+    F_diffusive_mass_orig.Cn_mass = F_diffusive_mass_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
+
+    if common_vals == True:
+        # We remove the diffusive_flux values in which saltation flux is nan
+        F_diffusive_mass.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        Q_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        dmean_15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_law.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        sdir_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        F_diffusive_nb_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        F_diffusive_mass_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+
+    if common_size_with_morocco == True:
+        F_diffusive_nb.Cn=F_diffusive_nb_orig.Cn
+        F_diffusive_mass.Cn_mass=F_diffusive_mass_orig.Cn_mass
+
+    sandblasting_eff = pd.DataFrame((F_diffusive_mass.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
+
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,
+                                                  gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    unique_dates = F_diffusive_mass.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = F_diffusive_mass.loc[
+            (F_diffusive_mass.index.day == day) & (F_diffusive_mass.index.month == month)
+            ]
+        u_st_day_data = u_star_law.loc[
+            (F_diffusive_mass.index.day == day) & (F_diffusive_mass.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data['Cn_mass'].isna().all():
+            # Plot scatter only if there is non-NaN data for the day
+            sc = ax1.scatter(u_st_day_data, current_day_data['Cn_mass'], label=str(day) + '/' + str(month))
+
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, norm=norm,marker="*",
+    #                 s=21,alpha=1, edgecolors='none',zorder=10)
+    # We delete nan values because if not we can't apply linear regression
+    # We remove the diffusive_flux values in which total net diffusive flux in mass is negative
+    F_diffusive_mass2 = copy.deepcopy(F_diffusive_mass)
+    u_star_law2 = copy.deepcopy(u_star_law)
+    F_diffusive_mass2.iloc[u_star_law2.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law2.iloc[F_diffusive_mass2.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+    F_diffusive_mass2 = F_diffusive_mass2.Cn_mass.dropna()
+    u_star_law2 = u_star_law2.u_star_law.dropna()
+
+    # We focus for u*>0.16
+    u_star_law2[u_star_law2 < 0.16] = np.nan
+    F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+    F_diffusive_mass2 = F_diffusive_mass2.dropna()
+    u_star_law2 = u_star_law2.dropna()
+    fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+    x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+    ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('F vs u* for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law2))
+    res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+    slope = res1.params[0]
+    print(res1.summary())
+    ax1.text(0.011, 0.935,
+             'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'),
+             weight='bold')  # 0.011, 0.88 'F$_{{d}}$=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.1ms⁻¹'
+
+    # We focus for u*>0.2
+    # u_star_law2[u_star_law2 < 0.2] = np.nan
+    # F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+    # F_diffusive_mass2 = F_diffusive_mass2.dropna()
+    # u_star_law2 = u_star_law2.dropna()
+    # fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+    # x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+    # ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('F vs u* for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law2))
+    # res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+    # print(res1.summary())
+    # ax1.text(0.011, 0.88,
+    #          'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, 0.81,
+
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=17)
+    ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax1.set_ylim(2 * 10 ** (0), 2 * 10 ** 4)
+    # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+    ax1.set_xlim(0.1, 0.7)
+    ax1.legend(loc='upper left', bbox_to_anchor=(0.05, 0.8))
+    ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax1.set_axisbelow(True)
+    ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+
+    # We plot saltation flux in g/ms versus u_star_law. Data are in kg but for representation we use g so we multiply by 1000
+    ax2.minorticks_on()
+    unique_dates = Q_avg15min.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax2.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = Q_avg15min.loc[
+            (Q_avg15min.index.day == day) & (Q_avg15min.index.month == month)
+            ]
+        u_st_day_data = u_star_law.loc[
+            (Q_avg15min.index.day == day) & (Q_avg15min.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data['Q_santri4_bf'].isna().all():
+            # Plot scatter only if there is non-NaN data for the day
+            sc = ax2.scatter(u_st_day_data, current_day_data['Q_santri4_bf']*1000, label=str(day) + '/' + str(month))
+
+    Q_avg15min2 = copy.deepcopy(Q_avg15min)
+    u_star_law4 = copy.deepcopy(u_star_law)
+    Q_avg15min2.iloc[u_star_law4.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law4.iloc[Q_avg15min2.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min2 = Q_avg15min2.Q_santri4_bf.dropna()
+    u_star_law4 = u_star_law4.u_star_law.dropna()
+
+    # We focus for u*>0.16
+    u_star_law4[u_star_law4 < 0.16] = np.nan
+    Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+    Q_avg15min2 = Q_avg15min2.dropna()
+    u_star_law4 = u_star_law4.dropna()
+    fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2 * 1000), 1)
+    x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+    ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('Q vs u* for u*>0.16')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law4))
+    res1 = sm.OLS(endog=np.log(Q_avg15min2 * 1000), exog=x_1).fit()
+    print(res1.summary())
+    ax2.text(1.211, 0.935,
+             'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.88
+
+    # # We focus for u*>0.2
+    # u_star_law4[u_star_law4 < 0.2] = np.nan
+    # Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+    # Q_avg15min2 = Q_avg15min2.dropna()
+    # u_star_law4 = u_star_law4.dropna()
+    # fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2*1000), 1)
+    # x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+    # ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('Q vs u* for u*>0.2')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law4))
+    # res1 = sm.OLS(endog=np.log(Q_avg15min2*1000), exog=x_1).fit()
+    # print(res1.summary())
+    # ax2.text(1.211, 0.88,
+    #          'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.81
+    ax2.legend(loc='upper left', bbox_to_anchor=(1, 0.8))
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    ax2.set_ylabel('Saltation flux (gm⁻¹s⁻¹)', fontsize=17)
+    ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax2.set_ylim(1 * 10 ** (-1), 10 ** 3)
+    # ax2.set_ylim(1 * 10 ** (-5), 10 ** 0)
+    ax2.set_xlim(0.1, 0.7)
+    ax2.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax2.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax2.set_axisbelow(True)
+    ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+
+
+    unique_dates = sandblasting_eff.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax3.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = sandblasting_eff.loc[
+            (sandblasting_eff.index.day == day) & (sandblasting_eff.index.month == month)
+            ]
+        u_st_day_data = u_star_law.loc[
+            (sandblasting_eff.index.day == day) & (sandblasting_eff.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data[0].isna().all():
+            # Plot scatter only if there is non-NaN data for the day
+            sc = ax3.scatter(u_st_day_data, current_day_data, label=str(day) + '/' + str(month))
+
+    sandblasting_eff2 = copy.deepcopy(sandblasting_eff)
+    u_star_law5 = copy.deepcopy(u_star_law)
+    sandblasting_eff2.iloc[u_star_law5.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law5.iloc[sandblasting_eff2[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff2 = sandblasting_eff2[0].dropna()
+    u_star_law5 = u_star_law5.u_star_law.dropna()
+
+    # We focus for u*>0.16
+    u_star_law5[u_star_law5 < 0.16] = np.nan
+    sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+    sandblasting_eff2 = sandblasting_eff2.dropna()
+    u_star_law5 = u_star_law5.dropna()
+    fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+    x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+    ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('F/Q vs u* for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law5))
+    res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+    print(res1.summary())
+    ax3.text(0.011, -0.25,
+             'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.307
+
+    # # We focus for u*>0.2
+    # u_star_law5[u_star_law5 < 0.2] = np.nan
+    # sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+    # sandblasting_eff2 = sandblasting_eff2.dropna()
+    # u_star_law5 = u_star_law5.dropna()
+    # fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+    # x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+    # ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('F/Q vs u* for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law5))
+    # res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+    # print(res1.summary())
+    # ax3.text(0.011, -0.307,
+    #          'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.377
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    ax3.set_ylim(10 ** (-6), 5 * 10 ** (-3))
+    ax3.set_xlim(0.1, 0.7)
+    ax3.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax3.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax3.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+    ax3.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax3.set_axisbelow(True)
+    ax3.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax3.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax3.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax3.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax3.minorticks_on()
+
+    unique_dates = sandblasting_eff.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax4.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = sandblasting_eff.loc[
+            (sandblasting_eff.index.day == day) & (sandblasting_eff.index.month == month)
+            ]
+        Q_day_data = Q_avg15min.loc[
+            (sandblasting_eff.index.day == day) & (sandblasting_eff.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data[0].isna().all():
+            # Plot scatter only if there is non-NaN data for the day
+            sc = ax4.scatter(Q_day_data.Q_santri4_bf * 1000, current_day_data, label=str(day) + '/' + str(month))
+
+    sandblasting_eff3 = copy.deepcopy(sandblasting_eff)
+    Q_avg15min3 = copy.deepcopy(Q_avg15min)
+    sandblasting_eff3.iloc[Q_avg15min3.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min3.iloc[sandblasting_eff3[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff3 = sandblasting_eff3[0].dropna()
+    Q_avg15min3 = Q_avg15min3.Q_santri4_bf.dropna()
+
+    # We focus for u*>0.16
+    sandblasting_eff4 = copy.deepcopy(sandblasting_eff)
+    Q_avg15min4 = copy.deepcopy(Q_avg15min)
+    sandblasting_eff4.iloc[Q_avg15min4.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min4.iloc[sandblasting_eff4[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff4[u_star_law.u_star_law < 0.16] = np.nan
+    Q_avg15min4[u_star_law.u_star_law < 0.16] = np.nan
+
+    sandblasting_eff4 = sandblasting_eff4[0].dropna()
+    Q_avg15min4 = Q_avg15min4.Q_santri4_bf.dropna()
+
+    fit = np.polyfit(np.log(Q_avg15min4 * 1000), np.log(sandblasting_eff4), 1)
+    print('F/Q vs Q for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(Q_avg15min4 * 1000))
+    res1 = sm.OLS(endog=np.log(sandblasting_eff4), exog=x_1).fit()
+    print(res1.summary())
+    x = np.linspace(Q_avg15min4.min() * 1000, Q_avg15min4.max() * 1000, 1000000)
+    ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    # regression equations
+    ax4.text(1.211, -0.256,
+             'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.310
+
+    # # We focus for u*>0.2
+    # sandblasting_eff5 = copy.deepcopy(sandblasting_eff)
+    # Q_avg15min5 = copy.deepcopy(Q_avg15min)
+    # sandblasting_eff5.iloc[Q_avg15min5.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    # Q_avg15min5.iloc[sandblasting_eff5[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    # sandblasting_eff5[u_star_law.u_star_law < 0.2] = np.nan
+    # Q_avg15min5[u_star_law.u_star_law < 0.2] = np.nan
+    #
+    # sandblasting_eff5 = sandblasting_eff5[0].dropna()
+    # Q_avg15min5 = Q_avg15min5.Q_santri4_bf.dropna()
+    #
+    # fit = np.polyfit(np.log(Q_avg15min5*1000), np.log(sandblasting_eff5), 1)
+    # print('F/Q vs Q for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(Q_avg15min5*1000))
+    # res1 = sm.OLS(endog=np.log(sandblasting_eff5), exog=x_1).fit()
+    # print(res1.summary())
+    # x = np.linspace(Q_avg15min5.min()*1000, Q_avg15min5.max()*1000, 1000000)
+    # ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # # regression equations
+    # ax4.text(1.211, -0.310,
+    #          'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.380
+
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+    ax4.set_ylim(10 ** (-6), 5 * 10 ** (-3))
+    # ax4.set_xlim(10 ** (-7), 10 ** (0))
+    ax4.set_xlim(10 ** (-1), 10 ** (3))
+    ax4.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+    ax4.set_xlabel('Q (gm⁻¹s⁻¹)', fontsize=17)
+    ax4.set_axisbelow(True)
+    ax4.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax4.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax4.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax4.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax4.minorticks_on()
+    ax4.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+    fig2.text(0.07, 0.865, '(a)', fontsize=18)
+    fig2.text(0.49, 0.865, '(b)', fontsize=18)
+    fig2.text(0.07, 0.465, '(c)', fontsize=18)
+    fig2.text(0.49, 0.465, '(d)', fontsize=18)
+    fig2.tight_layout()
+    fig2.set_size_inches(18, 12)
+    fig2.savefig(path_folder + '/' + name, bbox_inches='tight', dpi=600)
+
+    fig3, ax1 = plt.subplots(nrows=1, ncols=1, sharex=False, sharey=False,
+                                                  gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+    #                 s=21, norm=norm, alpha=1, edgecolors='none')
+
+    unique_dates = dmean_15min.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax1.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = dmean_15min.loc[
+            (dmean_15min.index.day == day) & (dmean_15min.index.month == month)
+            ]
+        u_st_day_data = u_star_law.loc[
+            (dmean_15min.index.day == day) & (dmean_15min.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data['dmean_Q_santri4'].isna().all():
+            # Plot scatter only if there is non-NaN data for the day
+            sc = ax1.scatter(u_st_day_data, current_day_data.dmean_Q_santri4, label=str(day) + '/' + str(month))
+    ax1.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+    ax1.set_xscale('log')
+    #ax1.set_yscale('log')
+    ax1.set_ylabel('Mean diam saltation flux (μm)', fontsize=17)
+    ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    #ax1.set_ylim(2 * 10 ** (0), 2 * 10 ** 4)
+    # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+    ax1.set_xlim(0.1, 0.7)
+    ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax1.set_axisbelow(True)
+    ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    fig3.tight_layout()
+    fig3.set_size_inches(18, 12)
+    fig3.savefig(path_folder + '/' + name2, bbox_inches='tight', dpi=600)
+
+    fig4, ax1 = plt.subplots(nrows=1, ncols=1, sharex=False, sharey=False,
+                                                  gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+    #                 s=21, norm=norm, alpha=1, edgecolors='none')
+
+    unique_dates = F_diffusive_nb.index.to_series().apply(lambda x: f"{x.day:02d}-{x.month:02d}").unique()
+    ax1.set_axisbelow(True)
+    for date_str in unique_dates:
+        day, month = map(int, date_str.split('-'))
+        # Filter data for the current day
+        # Filter data for the current day and month
+        current_day_data = F_diffusive_nb.loc[
+            (F_diffusive_nb.index.day == day) & (F_diffusive_nb.index.month == month)
+            ]
+        u_st_day_data = u_star_law.loc[
+            (F_diffusive_nb.index.day == day) & (F_diffusive_nb.index.month == month)
+            ]
+        # Check if there is valid data for the current day
+        if not current_day_data['Cn'].isna().all():
+            plt.figure()
+            for i in range(len(current_day_data)):
+            # Plot scatter only if there is non-NaN data for the day
+                plt.plot(diameters_aggreg_iceland.diam_mean, current_day_data.iloc[i,0:-1]/dlogd_iceland_integ, label=str(day) + '/' + str(month))
+            plt.suptitle(str(day) + '/' + str(month))
+            plt.ylim(10, 2 * 10 ** 8)
+            plt.xlim(0.18, 43)
+            plt.rc('ytick', labelsize=20)
+            plt.rc('xtick', labelsize=20)
+            plt.grid(b=True, which='major', color='k', linestyle='-')
+            plt.grid(b=True, which='minor', color='grey', linestyle='--')
+            plt.gca().yaxis.set_minor_locator(AutoMinorLocator())
+            plt.xscale('log')
+            plt.yscale('log')
+            plt.ylabel('d$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)', fontsize=20)
+            plt.xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=20)
+
+if plot_figfluxes_per_day == True:
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    figfluxes_per_day(dlogd_iceland_integ,diameters_aggreg_iceland,u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+               F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
+               True, True, '',
+               'figfluxes_against_u_star086to19_per_event.png', 'dmean_against_u_star_per_event.png',
+               path_folder)
+
+
+
+def plot_fig05(u_star_la, sdir_avg15mi, F_diffusive_n,F_diffusive_mas, Q_avg15mi,diameters_aggreg_iceland,
+               common_vals, name, path_folder):
+    # This figure has to be done with the integrated resolution of the bins (4 by 4)
+    # select_wind_dir==True means we want to make the plot considering only one wind direction
+    # common_vals==True means we consider exactly the same values of F and Q
+    #F_diffusive_nb_ori and F_diffusive_mass_ori in original size bin resolution
+    #F_diffusive_n and F_diffusive_mas in integrated size bin resolution
+    #I use the integration of bins 4 by 4 but then in order to select the same size range as in Morocco
+    #I recalculate the total amount of particles using the original size bin because in Morocco the last integrated bin had 3 bins instead of 4
+    #if common_size_with_morocco==True this means we use the total amount of particles from 0.86 microns to 19.11microns
+    #if common_size_with_morocco==False this means we use the total amount of particles from 0.86 microns to 27.38microns
+
+    F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+    F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+    # We remove the diffusive_flux values in which total net diffusive flux in mass and number is negative
+    F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    sdir_avg15min = copy.deepcopy(sdir_avg15mi)
+    Q_avg15min = copy.deepcopy(Q_avg15mi)
+    u_star_law = copy.deepcopy(u_star_la)
+
+    # We also select only the timesteps in which all the bins above the anthropogenic mode are positive
+    F_diffusive_nb.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    # we filter the rest of the negative values
+    F_diffusive_nb.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+
+    for bin in range(2,14):
+        # We recalculate the total nb and mass of particles removing the first 2 bins in integrated size bin
+        # So cn and cn_mass are the total amount of particles from 0.86microns to 27.38 microns
+        F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, bin:(bin+1)].sum(axis=1, min_count=1)
+        F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, bin:(bin+1)].sum(axis=1, min_count=1)
+
+        if common_vals == True:
+            # We remove the diffusive_flux values in which saltation flux is nan
+            F_diffusive_mass.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+            Q_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+
+
+        sandblasting_eff = pd.DataFrame((F_diffusive_mass.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
+
+        fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,
+                                                      gridspec_kw={'hspace': 0.19})
+        # We plot diffusive flux in microg/m²s versus u_star_law
+        plt.rc('ytick', labelsize=15)
+        plt.rc('xtick', labelsize=15)
+        fig2.suptitle('Mean diameter='+str(diameters_aggreg_iceland.diam_mean[bin]), fontsize=16)
+        a = np.linspace(0, 360, 9)
+        colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+
+        b = []
+        for i in colors_new_cmap:
+            b.append(mpl.colors.to_hex(i))
+
+        cmap = mpl.colors.LinearSegmentedColormap.from_list(
+            'Custom cmap', b, len(a) - 1)
+
+        norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+
+        ax1.minorticks_on()
+        ax1.set_axisbelow(True)
+        # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+        #                 s=21, norm=norm, alpha=1, edgecolors='none')
+        sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=46, alpha=1, edgecolors='none', zorder=33)
+
+
+        # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, norm=norm,marker="*",
+        #                 s=21,alpha=1, edgecolors='none',zorder=10)
+        # We delete nan values because if not we can't apply linear regression
+        # We remove the diffusive_flux values in which total net diffusive flux in mass is negative
+        F_diffusive_mass2 = copy.deepcopy(F_diffusive_mass)
+        u_star_law2 = copy.deepcopy(u_star_law)
+        F_diffusive_mass2.iloc[u_star_law2.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_law2.iloc[F_diffusive_mass2.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        F_diffusive_mass2 = F_diffusive_mass2.Cn_mass.dropna()
+        u_star_law2 = u_star_law2.u_star_law.dropna()
+
+        # We focus for u*>0.16
+        u_star_law2[u_star_law2 < 0.16] = np.nan
+        F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+        F_diffusive_mass2 = F_diffusive_mass2.dropna()
+        u_star_law2 = u_star_law2.dropna()
+        fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+        x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+        ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+        print('F vs u* for u*>0.16m/s')
+        print(fit)
+        x_1 = sm.add_constant(np.log(u_star_law2))
+        res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+        slope = res1.params[0]
+        print(res1.summary())
+        ax1.text(0.011, 0.935,
+                 'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+                 transform=ax1.transAxes,
+                 color='black',
+                 size=17, bbox=dict(facecolor='white', edgecolor='none'),
+                 weight='bold')  # 0.011, 0.88 'F$_{{d}}$=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.1ms⁻¹'
+
+        # We focus for u*>0.2
+        # u_star_law2[u_star_law2 < 0.2] = np.nan
+        # F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+        # F_diffusive_mass2 = F_diffusive_mass2.dropna()
+        # u_star_law2 = u_star_law2.dropna()
+        # fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+        # x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+        # ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+        # print('F vs u* for u*>0.2m/s')
+        # print(fit)
+        # x_1 = sm.add_constant(np.log(u_star_law2))
+        # res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+        # print(res1.summary())
+        # ax1.text(0.011, 0.88,
+        #          'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+        #          transform=ax1.transAxes,
+        #          color='#EE9A00',
+        #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, 0.81,
+
+        ax1.set_xscale('log')
+        ax1.set_yscale('log')
+        ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=17)
+        ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+        ax1.set_ylim(1 * 10 ** (-4), 2 * 10 ** 4)
+        # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+        ax1.set_xlim(0.1, 0.7)
+        ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+        ax1.set_axisbelow(True)
+        ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+        ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+        ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+
+        # We plot saltation flux in g/ms versus u_star_law. Data are in kg but for representation we use g so we multiply by 1000
+        ax2.minorticks_on()
+        sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=sdir_avg15min.sdir02, cmap=cmap,
+                         marker="*",
+                         s=46, norm=norm, alpha=1, edgecolors='none')
+
+        Q_avg15min2 = copy.deepcopy(Q_avg15min)
+        u_star_law4 = copy.deepcopy(u_star_law)
+        Q_avg15min2.iloc[u_star_law4.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_law4.iloc[Q_avg15min2.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        Q_avg15min2 = Q_avg15min2.Q_santri4_bf.dropna()
+        u_star_law4 = u_star_law4.u_star_law.dropna()
+
+        # We focus for u*>0.16
+        u_star_law4[u_star_law4 < 0.16] = np.nan
+        Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+        Q_avg15min2 = Q_avg15min2.dropna()
+        u_star_law4 = u_star_law4.dropna()
+        fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2 * 1000), 1)
+        x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+        ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+        print('Q vs u* for u*>0.16')
+        print(fit)
+        x_1 = sm.add_constant(np.log(u_star_law4))
+        res1 = sm.OLS(endog=np.log(Q_avg15min2 * 1000), exog=x_1).fit()
+        print(res1.summary())
+        ax2.text(1.211, 0.935,
+                 'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+                 transform=ax1.transAxes,
+                 color='black',
+                 size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.88
+
+        # # We focus for u*>0.2
+        # u_star_law4[u_star_law4 < 0.2] = np.nan
+        # Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+        # Q_avg15min2 = Q_avg15min2.dropna()
+        # u_star_law4 = u_star_law4.dropna()
+        # fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2*1000), 1)
+        # x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+        # ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+        # print('Q vs u* for u*>0.2')
+        # print(fit)
+        # x_1 = sm.add_constant(np.log(u_star_law4))
+        # res1 = sm.OLS(endog=np.log(Q_avg15min2*1000), exog=x_1).fit()
+        # print(res1.summary())
+        # ax2.text(1.211, 0.88,
+        #          'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+        #          transform=ax1.transAxes,
+        #          color='#EE9A00',
+        #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.81
+
+        ax2.set_xscale('log')
+        ax2.set_yscale('log')
+        ax2.set_ylabel('Saltation flux (gm⁻¹s⁻¹)', fontsize=17)
+        ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+        ax2.set_ylim(1 * 10 ** (-1), 10 ** 3)
+        # ax2.set_ylim(1 * 10 ** (-5), 10 ** 0)
+        ax2.set_xlim(0.1, 0.7)
+        ax2.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax2.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+        ax2.set_axisbelow(True)
+        ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
+        ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
+        ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+
+        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*", s=46,
+                         norm=norm, alpha=1, edgecolors='none')
+        sandblasting_eff2 = copy.deepcopy(sandblasting_eff)
+        u_star_law5 = copy.deepcopy(u_star_law)
+        sandblasting_eff2.iloc[u_star_law5.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_law5.iloc[sandblasting_eff2[0].isna().to_numpy().nonzero()[0], :] = np.nan
+        sandblasting_eff2 = sandblasting_eff2[0].dropna()
+        u_star_law5 = u_star_law5.u_star_law.dropna()
+
+        # We focus for u*>0.16
+        u_star_law5[u_star_law5 < 0.16] = np.nan
+        sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+        sandblasting_eff2 = sandblasting_eff2.dropna()
+        u_star_law5 = u_star_law5.dropna()
+        fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+        x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+        ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+        print('F/Q vs u* for u*>0.16m/s')
+        print(fit)
+        x_1 = sm.add_constant(np.log(u_star_law5))
+        res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+        print(res1.summary())
+        ax3.text(0.011, -0.25,
+                 'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+                 transform=ax1.transAxes,
+                 color='black',
+                 size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.307
+
+        # # We focus for u*>0.2
+        # u_star_law5[u_star_law5 < 0.2] = np.nan
+        # sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+        # sandblasting_eff2 = sandblasting_eff2.dropna()
+        # u_star_law5 = u_star_law5.dropna()
+        # fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+        # x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+        # ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+        # print('F/Q vs u* for u*>0.2m/s')
+        # print(fit)
+        # x_1 = sm.add_constant(np.log(u_star_law5))
+        # res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+        # print(res1.summary())
+        # ax3.text(0.011, -0.307,
+        #          'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+        #          transform=ax1.transAxes,
+        #          color='#EE9A00',
+        #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.377
+        ax3.set_xscale('log')
+        ax3.set_yscale('log')
+        ax3.set_ylim(10 ** (-10), 5 * 10 ** (-3))
+        ax3.set_xlim(0.1, 0.7)
+        ax3.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        ax3.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+        ax3.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+        ax3.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+        ax3.set_axisbelow(True)
+        ax3.yaxis.grid(which='major', color='black', linestyle='dashed')
+        ax3.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax3.xaxis.grid(which='major', color='black', linestyle='dashed')
+        ax3.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax3.minorticks_on()
+
+        sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*",
+                         s=46,
+                         norm=norm, alpha=1, edgecolors='none')  # s=18 and alpha=0.2 //alpha=0.3 and marker='o'
+        sandblasting_eff3 = copy.deepcopy(sandblasting_eff)
+        Q_avg15min3 = copy.deepcopy(Q_avg15min)
+        sandblasting_eff3.iloc[Q_avg15min3.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        Q_avg15min3.iloc[sandblasting_eff3[0].isna().to_numpy().nonzero()[0], :] = np.nan
+        sandblasting_eff3 = sandblasting_eff3[0].dropna()
+        Q_avg15min3 = Q_avg15min3.Q_santri4_bf.dropna()
+
+        # We focus for u*>0.16
+        sandblasting_eff4 = copy.deepcopy(sandblasting_eff)
+        Q_avg15min4 = copy.deepcopy(Q_avg15min)
+        sandblasting_eff4.iloc[Q_avg15min4.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        Q_avg15min4.iloc[sandblasting_eff4[0].isna().to_numpy().nonzero()[0], :] = np.nan
+        sandblasting_eff4[u_star_law.u_star_law < 0.16] = np.nan
+        Q_avg15min4[u_star_law.u_star_law < 0.16] = np.nan
+
+        sandblasting_eff4 = sandblasting_eff4[0].dropna()
+        Q_avg15min4 = Q_avg15min4.Q_santri4_bf.dropna()
+
+        fit = np.polyfit(np.log(Q_avg15min4 * 1000), np.log(sandblasting_eff4), 1)
+        print('F/Q vs Q for u*>0.16m/s')
+        print(fit)
+        x_1 = sm.add_constant(np.log(Q_avg15min4 * 1000))
+        res1 = sm.OLS(endog=np.log(sandblasting_eff4), exog=x_1).fit()
+        print(res1.summary())
+        x = np.linspace(Q_avg15min4.min() * 1000, Q_avg15min4.max() * 1000, 1000000)
+        ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+        # regression equations
+        ax4.text(1.211, -0.256,
+                 'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+                 transform=ax1.transAxes,
+                 color='black',
+                 size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.310
+
+        # # We focus for u*>0.2
+        # sandblasting_eff5 = copy.deepcopy(sandblasting_eff)
+        # Q_avg15min5 = copy.deepcopy(Q_avg15min)
+        # sandblasting_eff5.iloc[Q_avg15min5.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        # Q_avg15min5.iloc[sandblasting_eff5[0].isna().to_numpy().nonzero()[0], :] = np.nan
+        # sandblasting_eff5[u_star_law.u_star_law < 0.2] = np.nan
+        # Q_avg15min5[u_star_law.u_star_law < 0.2] = np.nan
+        #
+        # sandblasting_eff5 = sandblasting_eff5[0].dropna()
+        # Q_avg15min5 = Q_avg15min5.Q_santri4_bf.dropna()
+        #
+        # fit = np.polyfit(np.log(Q_avg15min5*1000), np.log(sandblasting_eff5), 1)
+        # print('F/Q vs Q for u*>0.2m/s')
+        # print(fit)
+        # x_1 = sm.add_constant(np.log(Q_avg15min5*1000))
+        # res1 = sm.OLS(endog=np.log(sandblasting_eff5), exog=x_1).fit()
+        # print(res1.summary())
+        # x = np.linspace(Q_avg15min5.min()*1000, Q_avg15min5.max()*1000, 1000000)
+        # ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+        # # regression equations
+        # ax4.text(1.211, -0.310,
+        #          'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+        #          transform=ax1.transAxes,
+        #          color='#EE9A00',
+        #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.380
+
+        ax4.set_xscale('log')
+        ax4.set_yscale('log')
+        ax4.set_ylim(10 ** (-10), 5 * 10 ** (-3))
+        # ax4.set_xlim(10 ** (-7), 10 ** (0))
+        ax4.set_xlim(10 ** (-1), 10 ** (3))
+        ax4.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+        ax4.set_xlabel('Q (gm⁻¹s⁻¹)', fontsize=17)
+        ax4.set_axisbelow(True)
+        ax4.yaxis.grid(which='major', color='black', linestyle='dashed')
+        ax4.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax4.xaxis.grid(which='major', color='black', linestyle='dashed')
+        ax4.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+        ax4.minorticks_on()
+
+        # Adding the colorbar
+        cbaxes = fig2.add_axes([0.13, 0.92, 0.765, 0.01])
+        axcb = fig2.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.solids.set(alpha=1)
+        # axcb.mappable.set_clim(-6,2)
+        axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+        fig2.text(0.07, 0.865, '(a)', fontsize=18)
+        fig2.text(0.49, 0.865, '(b)', fontsize=18)
+        fig2.text(0.07, 0.465, '(c)', fontsize=18)
+        fig2.text(0.49, 0.465, '(d)', fontsize=18)
+        fig2.tight_layout()
+        fig2.set_size_inches(18, 12)
+        fig2.savefig(path_folder + '/' + name+str(diameters_aggreg_iceland.diam_mean[bin])+'.png', bbox_inches='tight', dpi=600)
+
+
+if fig05 == True:
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    plot_fig05(u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_aggregate_iceland,
+               F_diffusive_mass_aggregate_iceland, Q_avg15min,diameters_aggreg_iceland,
+               True,
+               'figfluxes_against_u_starQ_',
+               path_folder)
+
+
+
+
+
+u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+           F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
+           True, True, '',
+           'figfluxes_against_u_star086to19_morocco.png', 'dmean_against_u_star.png',
+           path_folder
+
+
+#morocco
+def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15mi, dmean_15mi,
+               lower_limit_PSD_bin, common_vals, select_wind_dir, dir_w, name, name2, path_folder):
+    # This figure has to be done with the integrated resolution of the bins (4 by 4)
+    # select_wind_dir==True means we want to make the plot considering only one wind direction
+    # dir_w=='mhamid'means we consider only wind direction coming from M'hamid'
+    # common_vals==True means we consider exactly the same values of F and Q
+    F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+    F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+    # We remove the diffusive_flux values in which total net diffusive flux in mass and number is negative
+    F_diffusive_mass.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
+    F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
+    sdir_avg15min = copy.deepcopy(sdir_avg15mi)
+    Q_avg15min = copy.deepcopy(Q_avg15mi)
+    u_star_law = copy.deepcopy(u_star_la)
+    dmean_15min = copy.deepcopy(dmean_15mi)
+    # We also select only the timesteps in which all the bins above the anthropogenic mode are positive
+    F_diffusive_nb.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    # we filter the rest of the negative values
+    F_diffusive_nb.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    # We recalculate the total nb and mass of particles removing the first 2 bins in integrated size bin
+    # So cn and cn_mass are the total amount of particles from 0.36microns to 15.39 microns
+    F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, 5:-1].sum(axis=1, min_count=1)
+    F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, 5:-1].sum(axis=1, min_count=1)
+    if common_vals == True:
+        # We remove the diffusive_flux values in which saltation flux is nan
+        F_diffusive_mass.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+        Q_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        dmean_15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff = pd.DataFrame((F_diffusive_mass.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
+
+    F_diffusive_mass_haboob6 = F_diffusive_mass.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']
+    Q_avg15min_haboob6 = Q_avg15min.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']
+    sandblasting_eff_haboob6 = sandblasting_eff.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']
+    sdir_avg15min_haboob6 = sdir_avg15min.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']
+    F_diffusive_mass_haboob4 = F_diffusive_mass.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00']
+    Q_avg15min_haboob4 = Q_avg15min.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00']
+    sandblasting_eff_haboob4 = sandblasting_eff.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00']
+    sdir_avg15min_haboob4 = sdir_avg15min.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00']
+    u_star_law_haboob6 = u_star_law.loc['2019-09-06 15:45:00+00:00':'2019-09-06 18:15:00+00:00']
+    u_star_law_haboob4 = u_star_law.loc['2019-09-04 19:15:00+00:00':'2019-09-04 22:15:00+00:00']
+    if select_wind_dir == True:
+        if dir_w == 'mhamid':
+            F_diffusive_mass.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
+            u_star_law.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
+            Q_avg15min.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
+            sandblasting_eff.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
+            sdir_avg15min.loc[(sdir_avg15min.sdir02 < 45) | (sdir_avg15min.sdir02 > 90)] = np.nan
+        else:
+            F_diffusive_mass.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+            u_star_law.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+            Q_avg15min.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+            sandblasting_eff.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+            sdir_avg15min.loc[(sdir_avg15min.sdir02 < 225) | (sdir_avg15min.sdir02 > 270)] = np.nan
+    fig2, ((ax1, ax2), (ax3, ax4)) = plt.subplots(nrows=2, ncols=2, sharex=False, sharey=False,
+                                                  gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    a = np.linspace(0, 360, 9)
+    colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+    b = []
+    for i in colors_new_cmap:
+        b.append(mpl.colors.to_hex(i))
+    cmap = mpl.colors.LinearSegmentedColormap.from_list(
+        'Custom cmap', b, len(a) - 1)
+    norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+    #                 s=21, norm=norm, alpha=1, edgecolors='none')
+    sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
+                     marker="*",
+                     s=46, alpha=1, edgecolors='none', zorder=33)
+    sc = ax1.scatter(u_star_law_haboob4.u_star_law, F_diffusive_mass_haboob4.Cn_mass,
+                     c=sdir_avg15min_haboob4.sdir02, cmap=cmap, norm=norm, marker='s', s=33,
+                     edgecolors='dimgrey', label='Haboob 04/09')
+    sc = ax1.scatter(u_star_law_haboob6.u_star_law, F_diffusive_mass_haboob6.Cn_mass,
+                     c=sdir_avg15min_haboob6.sdir02, cmap=cmap, norm=norm, marker="^", s=49,
+                     edgecolors='dimgrey', label='Haboob 06/09')
+    legend_elements = [Line2D([0], [0], linestyle='None', marker='s', color='dimgrey', label='Haboob 04/09',
+                              markerfacecolor='white', markersize=8),
+                       Line2D([0], [0], linestyle='None', marker='^', color='dimgrey', label='Haboob 06/09',
+                              markerfacecolor='white', markersize=8)]
+    ax1.legend(handles=legend_elements, loc=4, fontsize=15)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, norm=norm,marker="*",
+    #                 s=21,alpha=1, edgecolors='none',zorder=10)
+    # We delete nan values because if not we can't apply linear regression
+    # We remove the diffusive_flux values in which total net diffusive flux in mass is negative
+    F_diffusive_mass2 = copy.deepcopy(F_diffusive_mass)
+    u_star_law2 = copy.deepcopy(u_star_law)
+    F_diffusive_mass2.iloc[u_star_law2.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law2.iloc[F_diffusive_mass2.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+    F_diffusive_mass2 = F_diffusive_mass2.Cn_mass.dropna()
+    u_star_law2 = u_star_law2.u_star_law.dropna()
+    # We focus for u*>0.16
+    u_star_law2[u_star_law2 < 0.16] = np.nan
+    F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+    F_diffusive_mass2 = F_diffusive_mass2.dropna()
+    u_star_law2 = u_star_law2.dropna()
+    fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+    x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+    ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('F vs u* for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law2))
+    res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+    slope = res1.params[0]
+    print(res1.summary())
+    ax1.text(0.011, 0.935,
+             'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'),
+             weight='bold')  # 0.011, 0.88 'F$_{{d}}$=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.1ms⁻¹'
+    # We focus for u*>0.2
+    # u_star_law2[u_star_law2 < 0.2] = np.nan
+    # F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+    # F_diffusive_mass2 = F_diffusive_mass2.dropna()
+    # u_star_law2 = u_star_law2.dropna()
+    # fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
+    # x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
+    # ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('F vs u* for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law2))
+    # res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
+    # print(res1.summary())
+    # ax1.text(0.011, 0.88,
+    #          'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, 0.81,
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    ax1.set_ylabel('Diffusive flux (μgm⁻²s⁻¹)', fontsize=17)
+    ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax1.set_ylim(2 * 10 ** (0), 2 * 10 ** 4)
+    # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+    ax1.set_xlim(0.1, 0.7)
+    ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax1.set_axisbelow(True)
+    ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    # We plot saltation flux in g/ms versus u_star_law. Data are in kg but for representation we use g so we multiply by 1000
+    ax2.minorticks_on()
+    sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=sdir_avg15min.sdir02, cmap=cmap,
+                     marker="*",
+                     s=46, norm=norm, alpha=1, edgecolors='none')
+    sc = ax2.scatter(u_star_law_haboob4.u_star_law, Q_avg15min_haboob4.Q_santri4_bf * 1000,
+                     c=sdir_avg15min_haboob4.sdir02,
+                     cmap=cmap, norm=norm, marker='s', s=33,
+                     edgecolors='dimgrey', label='Haboob 04/09')
+    sc = ax2.scatter(u_star_law_haboob6.u_star_law, Q_avg15min_haboob6.Q_santri4_bf * 1000,
+                     c=sdir_avg15min_haboob6.sdir02,
+                     cmap=cmap, norm=norm, marker="^", s=49,
+                     edgecolors='dimgrey', label='Haboob 06/09')
+    legend_elements = [Line2D([0], [0], linestyle='None', marker='s', color='dimgrey', label='Haboob 04/09',
+                              markerfacecolor='white', markersize=8),
+                       Line2D([0], [0], linestyle='None', marker='^', color='dimgrey', label='Haboob 06/09',
+                              markerfacecolor='white', markersize=8)]
+    ax2.legend(handles=legend_elements, loc=4, fontsize=15)
+    Q_avg15min2 = copy.deepcopy(Q_avg15min)
+    u_star_law4 = copy.deepcopy(u_star_law)
+    Q_avg15min2.iloc[u_star_law4.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law4.iloc[Q_avg15min2.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min2 = Q_avg15min2.Q_santri4_bf.dropna()
+    u_star_law4 = u_star_law4.u_star_law.dropna()
+    # We focus for u*>0.16
+    u_star_law4[u_star_law4 < 0.16] = np.nan
+    Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+    Q_avg15min2 = Q_avg15min2.dropna()
+    u_star_law4 = u_star_law4.dropna()
+    fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2 * 1000), 1)
+    x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+    ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('Q vs u* for u*>0.16')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law4))
+    res1 = sm.OLS(endog=np.log(Q_avg15min2 * 1000), exog=x_1).fit()
+    print(res1.summary())
+    ax2.text(1.211, 0.935,
+             'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.88
+    # # We focus for u*>0.2
+    # u_star_law4[u_star_law4 < 0.2] = np.nan
+    # Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+    # Q_avg15min2 = Q_avg15min2.dropna()
+    # u_star_law4 = u_star_law4.dropna()
+    # fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2*1000), 1)
+    # x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
+    # ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('Q vs u* for u*>0.2')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law4))
+    # res1 = sm.OLS(endog=np.log(Q_avg15min2*1000), exog=x_1).fit()
+    # print(res1.summary())
+    # ax2.text(1.211, 0.88,
+    #          'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.81
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    ax2.set_ylabel('Saltation flux (gm⁻¹s⁻¹)', fontsize=17)
+    ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax2.set_ylim(1 * 10 ** (-1), 10 ** 3)
+    # ax2.set_ylim(1 * 10 ** (-5), 10 ** 0)
+    ax2.set_xlim(0.1, 0.7)
+    ax2.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax2.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax2.set_axisbelow(True)
+    ax2.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax2.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*", s=46,
+                     norm=norm, alpha=1, edgecolors='none')
+    sc = ax3.scatter(u_star_law_haboob4.u_star_law, sandblasting_eff_haboob4, c=sdir_avg15min_haboob4.sdir02,
+                     cmap=cmap, norm=norm, marker='s', s=33,
+                     edgecolors='dimgrey', label='Haboob 04/09')
+    sc = ax3.scatter(u_star_law_haboob6.u_star_law, sandblasting_eff_haboob6, c=sdir_avg15min_haboob6.sdir02,
+                     cmap=cmap, norm=norm, marker="^", s=49,
+                     edgecolors='dimgrey', label='Haboob 06/09')
+    legend_elements = [Line2D([0], [0], linestyle='None', marker='s', color='dimgrey', label='Haboob 04/09',
+                              markerfacecolor='white', markersize=8),
+                       Line2D([0], [0], linestyle='None', marker='^', color='dimgrey', label='Haboob 06/09',
+                              markerfacecolor='white', markersize=8)]
+    ax3.legend(handles=legend_elements, loc=4, fontsize=15)
+    sandblasting_eff2 = copy.deepcopy(sandblasting_eff)
+    u_star_law5 = copy.deepcopy(u_star_law)
+    sandblasting_eff2.iloc[u_star_law5.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
+    u_star_law5.iloc[sandblasting_eff2[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff2 = sandblasting_eff2[0].dropna()
+    u_star_law5 = u_star_law5.u_star_law.dropna()
+    # We focus for u*>0.16
+    u_star_law5[u_star_law5 < 0.16] = np.nan
+    sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+    sandblasting_eff2 = sandblasting_eff2.dropna()
+    u_star_law5 = u_star_law5.dropna()
+    fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+    x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+    ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    print('F/Q vs u* for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(u_star_law5))
+    res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+    print(res1.summary())
+    ax3.text(0.011, -0.25,
+             'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.307
+    # # We focus for u*>0.2
+    # u_star_law5[u_star_law5 < 0.2] = np.nan
+    # sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+    # sandblasting_eff2 = sandblasting_eff2.dropna()
+    # u_star_law5 = u_star_law5.dropna()
+    # fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
+    # x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
+    # ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # print('F/Q vs u* for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(u_star_law5))
+    # res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
+    # print(res1.summary())
+    # ax3.text(0.011, -0.307,
+    #          'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.377
+    ax3.set_xscale('log')
+    ax3.set_yscale('log')
+    ax3.set_ylim(10 ** (-6), 5 * 10 ** (-3))
+    ax3.set_xlim(0.1, 0.7)
+    ax3.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax3.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax3.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+    ax3.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    ax3.set_axisbelow(True)
+    ax3.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax3.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax3.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax3.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax3.minorticks_on()
+    sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*",
+                     s=46,
+                     norm=norm, alpha=1, edgecolors='none')  # s=18 and alpha=0.2 //alpha=0.3 and marker='o'
+    sc = ax4.scatter(Q_avg15min_haboob4.Q_santri4_bf * 1000, sandblasting_eff_haboob4, c=sdir_avg15min_haboob4.sdir02,
+                     cmap=cmap, norm=norm, marker='s', s=33,
+                     edgecolors='dimgrey', label='Haboob 04/09')
+    sc = ax4.scatter(Q_avg15min_haboob6.Q_santri4_bf * 1000, sandblasting_eff_haboob6, c=sdir_avg15min_haboob6.sdir02,
+                     cmap=cmap, norm=norm, marker="^", s=49,
+                     edgecolors='dimgrey', label='Haboob 06/09')
+    legend_elements = [Line2D([0], [0], linestyle='None', marker='s', color='dimgrey', label='Haboob 04/09',
+                              markerfacecolor='white', markersize=8),
+                       Line2D([0], [0], linestyle='None', marker='^', color='dimgrey', label='Haboob 06/09',
+                              markerfacecolor='white', markersize=8)]
+    ax4.legend(handles=legend_elements, loc=4, fontsize=15)
+    sandblasting_eff3 = copy.deepcopy(sandblasting_eff)
+    Q_avg15min3 = copy.deepcopy(Q_avg15min)
+    sandblasting_eff3.iloc[Q_avg15min3.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min3.iloc[sandblasting_eff3[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff3 = sandblasting_eff3[0].dropna()
+    Q_avg15min3 = Q_avg15min3.Q_santri4_bf.dropna()
+    # We focus for u*>0.16
+    sandblasting_eff4 = copy.deepcopy(sandblasting_eff)
+    Q_avg15min4 = copy.deepcopy(Q_avg15min)
+    sandblasting_eff4.iloc[Q_avg15min4.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    Q_avg15min4.iloc[sandblasting_eff4[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    sandblasting_eff4[u_star_law.u_star_law < 0.16] = np.nan
+    Q_avg15min4[u_star_law.u_star_law < 0.16] = np.nan
+    sandblasting_eff4 = sandblasting_eff4[0].dropna()
+    Q_avg15min4 = Q_avg15min4.Q_santri4_bf.dropna()
+    fit = np.polyfit(np.log(Q_avg15min4 * 1000), np.log(sandblasting_eff4), 1)
+    print('F/Q vs Q for u*>0.16m/s')
+    print(fit)
+    x_1 = sm.add_constant(np.log(Q_avg15min4 * 1000))
+    res1 = sm.OLS(endog=np.log(sandblasting_eff4), exog=x_1).fit()
+    print(res1.summary())
+    x = np.linspace(Q_avg15min4.min() * 1000, Q_avg15min4.max() * 1000, 1000000)
+    ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
+    # regression equations
+    ax4.text(1.211, -0.256,
+             'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             transform=ax1.transAxes,
+             color='black',
+             size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.310
+    # # We focus for u*>0.2
+    # sandblasting_eff5 = copy.deepcopy(sandblasting_eff)
+    # Q_avg15min5 = copy.deepcopy(Q_avg15min)
+    # sandblasting_eff5.iloc[Q_avg15min5.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
+    # Q_avg15min5.iloc[sandblasting_eff5[0].isna().to_numpy().nonzero()[0], :] = np.nan
+    # sandblasting_eff5[u_star_law.u_star_law < 0.2] = np.nan
+    # Q_avg15min5[u_star_law.u_star_law < 0.2] = np.nan
+    #
+    # sandblasting_eff5 = sandblasting_eff5[0].dropna()
+    # Q_avg15min5 = Q_avg15min5.Q_santri4_bf.dropna()
+    #
+    # fit = np.polyfit(np.log(Q_avg15min5*1000), np.log(sandblasting_eff5), 1)
+    # print('F/Q vs Q for u*>0.2m/s')
+    # print(fit)
+    # x_1 = sm.add_constant(np.log(Q_avg15min5*1000))
+    # res1 = sm.OLS(endog=np.log(sandblasting_eff5), exog=x_1).fit()
+    # print(res1.summary())
+    # x = np.linspace(Q_avg15min5.min()*1000, Q_avg15min5.max()*1000, 1000000)
+    # ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='#EE9A00', s=0.6, alpha=0.6, zorder=0)
+    # # regression equations
+    # ax4.text(1.211, -0.310,
+    #          'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>0.2ms⁻¹, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+    #          transform=ax1.transAxes,
+    #          color='#EE9A00',
+    #          size=12, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.380
+    ax4.set_xscale('log')
+    ax4.set_yscale('log')
+    ax4.set_ylim(10 ** (-6), 5 * 10 ** (-3))
+    # ax4.set_xlim(10 ** (-7), 10 ** (0))
+    ax4.set_xlim(10 ** (-1), 10 ** (3))
+    ax4.set_ylabel('F/Q (m⁻¹)', fontsize=17)
+    ax4.set_xlabel('Q (gm⁻¹s⁻¹)', fontsize=17)
+    ax4.set_axisbelow(True)
+    ax4.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax4.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax4.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax4.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax4.minorticks_on()
+    # Adding the colorbar
+    cbaxes = fig2.add_axes([0.13, 0.92, 0.765, 0.01])
+    axcb = fig2.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+    axcb.ax.tick_params(labelsize=12)
+    axcb.solids.set(alpha=1)
+    # axcb.mappable.set_clim(-6,2)
+    axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+    fig2.text(0.07, 0.865, '(a)', fontsize=18)
+    fig2.text(0.49, 0.865, '(b)', fontsize=18)
+    fig2.text(0.07, 0.465, '(c)', fontsize=18)
+    fig2.text(0.49, 0.465, '(d)', fontsize=18)
+    fig2.tight_layout()
+    fig2.set_size_inches(18, 12)
+    fig2.savefig(path_folder + '/' + name, bbox_inches='tight', dpi=600)
+    plt.figure()
+    plt.plot(dmean_15min.dmean_Q_santri4)
+    dateFmt = md.DateFormatter('%d%b')
+    xlocator = md.HourLocator(byhour=[12])
+    hours = md.DayLocator(interval=1)  # mark every day at 00min
+    plt.grid(b=True, which='major', color='k', linestyle='-')
+    plt.grid(b=True, which='minor', color='grey', linestyle='--')
+    plt.gca().set_xlim(dmean_15min.index[0], dmean_15min.index[len(dmean_15min.index) - 1])
+    plt.gca().xaxis.set_major_formatter(dateFmt)
+    plt.gca().xaxis.set_major_locator(hours)  # Set the locator of the major ticker
+    plt.gca().xaxis.set_minor_locator(xlocator)  # Set the locator of the minor ticker
+    plt.ylabel('dmean saltation flux (µm)', fontsize=20)
+    plt.rc('ytick', labelsize=12)
+    plt.rc('xtick', labelsize=12)
+    plt.yticks(fontsize=16)
+    plt.xticks(fontsize=16)
+    for index, label in enumerate(plt.gca().xaxis.get_ticklabels()):
+        if index % 2 != 0:
+            label.set_visible(False)
+    fig3, ax1 = plt.subplots(nrows=1, ncols=1, sharex=False, sharey=False,
+                             gridspec_kw={'hspace': 0.19})
+    # We plot diffusive flux in microg/m²s versus u_star_law
+    plt.rc('ytick', labelsize=15)
+    plt.rc('xtick', labelsize=15)
+    a = np.linspace(0, 360, 9)
+    colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
+    b = []
+    for i in colors_new_cmap:
+        b.append(mpl.colors.to_hex(i))
+    cmap = mpl.colors.LinearSegmentedColormap.from_list(
+        'Custom cmap', b, len(a) - 1)
+    norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
+    ax1.minorticks_on()
+    ax1.set_axisbelow(True)
+    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
+    #                 s=21, norm=norm, alpha=1, edgecolors='none')
+    sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
+                     marker="*",
+                     s=46, alpha=1, edgecolors='none', zorder=33)
+    ax1.set_xscale('log')
+    # ax1.set_yscale('log')
+    ax1.set_ylabel('Mean diam saltation flux (μm)', fontsize=17)
+    ax1.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
+    # ax1.set_ylim(2 * 10 ** (0), 2 * 10 ** 4)
+    # ax1.set_ylim(8 * 10 ** (-4), 1 * 10 ** 4)
+    ax1.set_xlim(0.1, 0.7)
+    ax1.set_ylim(115, 300)
+    ax1.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    ax1.xaxis.set_minor_formatter(FormatStrFormatter('%.1f'))
+    ax1.set_axisbelow(True)
+    ax1.yaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
+    ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    # Adding the colorbar
+    cbaxes = fig3.add_axes([0.13, 0.92, 0.765, 0.01])
+    axcb = fig3.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+    axcb.ax.tick_params(labelsize=12)
+    axcb.solids.set(alpha=1)
+    # axcb.mappable.set_clim(-6,2)
+    axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+    fig3.tight_layout()
+    fig3.set_size_inches(18, 12)
+    fig3.savefig(path_folder + '/' + name2, bbox_inches='tight', dpi=600)
+
+
+plot_fig04(u_star_law, sdir_avg15min, F_diffusive_nb_aggregate_mor, F_diffusive_mass_aggregate_mor, Q_avg15min, dmean_15min,
+           lower_limit_PSD_bin, True, False, '',
+           'fig04.png',
+           path_folder)
+
+plot_fig04(u_star_law, sdir_avg15min, F_diffusive_nb_aggregate_mor, F_diffusive_mass_aggregate_mor, Q_avg15min, dmean_15min,
+           lower_limit_PSD_bin=2,True, True, '',
+           'figfluxes_against_u_star086to19_morocco.png', 'dmean_against_u_star.png',
+           path_folder)
+
+
+
+u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15mi, dmean_15mi,
+               lower_limit_PSD_bin, common_vals, select_wind_dir, dir_w, name, name2, path_folder
+
+
+nb_weighted_diameter_upper = nb_weighted_diameter(psd_dataframe_upper_15avg_iceland/pow(10, 6), diameters_fidas_iceland, type_mean_diam='log_mean')
+nb_weighted_diameter_lower = nb_weighted_diameter(psd_dataframe_lower_15avg_iceland/pow(10, 6), diameters_fidas_iceland, type_mean_diam='log_mean')

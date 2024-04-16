@@ -7,7 +7,7 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 import matplotlib.dates as md
 import matplotlib.ticker as mticker
-from Open_netcdf_files import open_psd_netcdf,open_saltation_netcdf,open_psd_level2_netcdf, open_friction_vel_netcdf, open_datalogger_netcdf, open_any_netcdf
+from Open_netcdf_files import open_netcdf_sylv,open_netcdf_psd_soil,open_psd_netcdf,open_saltation_netcdf,open_psd_level2_netcdf, open_friction_vel_netcdf, open_datalogger_netcdf, open_any_netcdf
 from collections import OrderedDict
 from calculations_PSD import flux_uncert_wd_u_star_avg_with_norm,flux_uncert_wd_u_star_avg_norm,flux_uncert_wd_u_star_avg2,flux_total_uncert_wd_u_star_avg,flux_uncert_syst_wd_u_star_avg,flux_uncert_wd_u_star_avg,variable_classified_per_interval_ustar,dM_dlogd_kok2011,dN_dlogd_kok2011,flux_u_star_or_zeta_avg,psd_classified_per_interval_ustar,psd_u_star_or_zeta_avg,variable_classified_per_wd_per_interval_ustar,flux_wd_u_star_or_zeta_avg,psd_per_wind_direction_per_u_star_or_zeta,psd_wd_u_star_or_zeta_avg,psd_classified_per_wd,PSD_in_mass, PSD_mean,PSD_median,PSD_P10,PSD_P90, PSD_in_volume,vol_weighted_diameter,nb_weighted_diameter,variable_classified_per_wd
 from plots_PSD import plot_PSD_together_upper_lower,plot_PSD_together_dust_fluxes,plot_total_dust_flux_nb_per_bin, plot_total_dust_flux_mass_per_bin, plot_total_dust_flux_nb, plot_total_dust_flux_mass, plot_comparison_total_dust_flux_nb
@@ -40,6 +40,8 @@ from glob import glob
 from plots import plot_total_nb_15min
 
 path_folder = '/home/Earth/cgonzal6/Documents/Cristina/iceland/new_graphs/'
+plot_poster_figs=False
+fig_soil_psds=False
 
 ###We aggregate by two or three the intervals once the PSD has been transformed to mass
 ##this code is adapted to be used both for Morocco and Iceland
@@ -267,7 +269,7 @@ upper_limit_PSD_bin_original_mor = 63 #63 refers we finish the normalization at 
 # In original size bin resolution we do not have the problem of having different number of bins aggrupated in the last integrated bin using the moroccan and icelandic campaigns
 # limits with integrated size bins
 #we want to limit the PSD below or above a certain bin for the normalization
-lower_limit_PSD_bin_integ_mor = 5 #5 refers we start the normalization at 0.86microns (diam min)
+lower_limit_PSD_bin_integ_mor = 4 #5 refers we start the normalization at 0.86microns (diam min) #4 refers to 0.65microns (diam_min)
 upper_limit_PSD_bin_integ_mor = 15 #15 refers we finish the normalization at 15.3992microns (diam max).
 # This is the maximum common diameter integrted between morocco and iceland because in morocco we group the last 3 bins and in iceland the last 2 bins
 
@@ -280,8 +282,6 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
     #originally I created different ranges of u* for iceland and morocco but now they are the same. This can be modified
     #type_val_flux == 'only_positive' we impose all the bins above the anthropogenic mode in integrated size bin resolution must be positive
     #type_val_fidas == 'only_as_flux' if we want to use the same data for fidas concent and diffusive flux
-    plt.rc('ytick', labelsize=13)
-    plt.rc('xtick', labelsize=13)
 
     #For this figure we will select only the regular events
     #We will avoid the timetamps corresponding to haboobs
@@ -316,7 +316,7 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
                                         bins=[0.2, 0.3, 0.35, 0.45, 0.55, 0.6, 0.7, 0.8, 0.9]).astype(str)
     else:
         u_star_la['intervals'] = pd.cut(u_star_la.u_star_law,
-                                        bins=[0.2, 0.3, 0.35, 0.45, 0.55, 0.6, 0.7, 0.8, 0.9]).astype(str)
+                                        bins=[0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]).astype(str)
 
     def timestamps_friction_vel_intervals(u_star_law,range):
         #range can be "morocco" or "iceland"
@@ -330,14 +330,14 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
             index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
             index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.8, 0.9]')[0], 0].index
         else:
-            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.3]')[0], 0].index
-            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
-            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.45]')[0], 0].index
-            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.55]')[0], 0].index
-            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
-            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
-            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
-            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.8, 0.9]')[0], 0].index
+            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.2]')[0], 0].index
+            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.4]')[0], 0].index
+            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.5]')[0], 0].index
+            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.6]')[0], 0].index
+            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
+            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
 
         # We join in a list of list all the timesteps
         indexes_timestamps = []
@@ -355,8 +355,8 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
 
     if type_val_flux == 'only_positive':
         # Diffusive flux per wind direction
-        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns (mean_diam)
-        # from 0.42170 microns (first interval) not grouping
+        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.42 microns (mean_diam) integrated bin
+        # 0.36 microns (min_diam)
         # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
         # as mass is porpotional to radius³
         # for this reason we filter these values:
@@ -390,7 +390,7 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
         upper_limit_PSD=True)
 
     psd_dataframe_lower_mass_u_star_avg_dlogd, psd_dataframe_lower_mass_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_u_star_avg_dlogd, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_u_star = psd_u_star_or_zeta_avg(
-        psd_dataframe_lower_mass_u_star, dlogd_morocco_integ, 5, 15, indexes_timestamps,
+        psd_dataframe_lower_mass_u_star, dlogd_morocco_integ, 4, 15, indexes_timestamps,
         upper_limit_PSD=True)
 
     # UPPER FIDAS
@@ -404,7 +404,7 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
         upper_limit_PSD=True) #By default it limits the lower limit if you introduce a bin number
 
     psd_dataframe_upper_mass_u_star_avg_dlogd, psd_dataframe_upper_mass_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_u_star_avg_dlogd, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_u_star = psd_u_star_or_zeta_avg(
-        psd_dataframe_upper_mass_u_star, dlogd_morocco_integ, 5, 15, indexes_timestamps,
+        psd_dataframe_upper_mass_u_star, dlogd_morocco_integ, 4, 15, indexes_timestamps,
         upper_limit_PSD=True)
 
     # DIFFUSIVE FLUX
@@ -414,11 +414,11 @@ def PSD_morocco_lower_upper_fidas_diff_flux_peru_star(psd_dataframe_lowe, psd_da
 
     # Mean PSD per u_star normalizing first each timestamp
     F_diffusive_nb_u_star_avg_dlogd, F_diffusive_nb_u_star_avg_dlogd_norm, F_diffusive_nb_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_u_star_avg_dlogd, se_F_diffusive_nb_u_star_avg_dlogd_norm, se_F_diffusive_nb_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_u_star_avg_dlogd = psd_u_star_or_zeta_avg(
-        F_diffusive_nb_u_star, dlogd_morocco_integ, 5, 15, indexes_timestamps,
+        F_diffusive_nb_u_star, dlogd_morocco_integ, 4, 15, indexes_timestamps,
         upper_limit_PSD=True)
 
     F_diffusive_mass_u_star_avg_dlogd, F_diffusive_mass_u_star_avg_dlogd_norm, F_diffusive_mass_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_u_star_avg_dlogd, se_F_diffusive_mass_u_star_avg_dlogd_norm, se_F_diffusive_mass_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_u_star_avg_dlogd = psd_u_star_or_zeta_avg(
-        F_diffusive_mass_u_star, dlogd_morocco_integ, 5, 15, indexes_timestamps,
+        F_diffusive_mass_u_star, dlogd_morocco_integ, 4, 15, indexes_timestamps,
         upper_limit_PSD=True)
 
     return psd_dataframe_lower_u_star_avg_dlogd, psd_dataframe_lower_u_star_avg_dlogd_norm, psd_dataframe_lower_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_u_star_avg_dlogd, se_psd_dataframe_lower_u_star_avg_dlogd_norm, se_psd_dataframe_lower_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_u_star,    psd_dataframe_lower_mass_u_star_avg_dlogd, psd_dataframe_lower_mass_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_u_star_avg_dlogd, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_u_star,    psd_dataframe_upper_u_star_avg_dlogd, psd_dataframe_upper_u_star_avg_dlogd_norm, psd_dataframe_upper_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_u_star_avg_dlogd, se_psd_dataframe_upper_u_star_avg_dlogd_norm, se_psd_dataframe_upper_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_u_star,    psd_dataframe_upper_mass_u_star_avg_dlogd, psd_dataframe_upper_mass_u_star_avg_dlogd_norm, psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, se_psd_dataframe_upper_mass_u_star_avg_dlogd, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm, se_psd_dataframe_upper_mass_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_upper_mass_u_star,    F_diffusive_nb_u_star_avg_dlogd, F_diffusive_nb_u_star_avg_dlogd_norm, F_diffusive_nb_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_u_star_avg_dlogd, se_F_diffusive_nb_u_star_avg_dlogd_norm, se_F_diffusive_nb_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_u_star_avg_dlogd,    F_diffusive_mass_u_star_avg_dlogd, F_diffusive_mass_u_star_avg_dlogd_norm, F_diffusive_mass_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_u_star_avg_dlogd, se_F_diffusive_mass_u_star_avg_dlogd_norm, se_F_diffusive_mass_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_u_star_avg_dlogd
@@ -430,9 +430,6 @@ psd_dataframe_lower_u_star_avg_dlogd, psd_dataframe_lower_u_star_avg_dlogd_norm,
      psd_dataframe_upper, psd_dataframe_upper_mass_aggregate_mor, F_diffusive_nb_aggregate_mor,
      F_diffusive_mass_aggregate_mor, u_star_law, dlogd_morocco,dlogd_morocco_integ,
       'only_positive', '',rang='morocco')
-
-
-
 
 
 def plot_u_star_concent_morocco(u_star_law, sdir_avg15min, dataframe_15mi,F_diffusive_nb_aggre,F_diffusive_mass_aggre,
@@ -576,11 +573,9 @@ def plot_u_star_concent_morocco(u_star_law, sdir_avg15min, dataframe_15mi,F_diff
     name = '/fig1_poster_agu23.png'
     fig.savefig(path_folder + name, bbox_inches='tight', dpi=150)
 
-#plot_u_star_concent_morocco(u_star_law, sdir_avg15min, psd_dataframe_lower,
-#           F_diffusive_nb_aggregate_mor,F_diffusive_mass_aggregate_mor, diameters, '15min_avg', 2, True, False, path_folder)
-
-
-
+if plot_poster_figs==True:
+    plot_u_star_concent_morocco(u_star_law, sdir_avg15min, psd_dataframe_lower,
+               F_diffusive_nb_aggregate_mor,F_diffusive_mass_aggregate_mor, diameters, '15min_avg', 2, True, False, path_folder)
 
 
 ################### DATA FROM ICELAND ################################
@@ -654,6 +649,95 @@ smch2 = smch2.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
 path = common_path + '/FRAGMENT_ICELAND/data_organized/lev1b/reflectometers/smcv.nc'  # Path where it is the smcv file
 smcv = open_datalogger_netcdf(path, Freq, dat_nb)
 smcv = smcv.replace(-9999, np.nan)  # This is to replace all the -9999 by nans
+
+#We load the data of the smps
+files_smps=(glob("/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/original_files/smps/2021_*"))
+files_smps=sorted(files_smps) #We just need to open the last file that contains the data from the whole campaign
+data_smps = pd.read_csv(files_smps[-1], sep=",", skiprows=[0, 1, 2, 3, 4, 5, 6, 7],parse_dates=[2])
+data_smps.set_index('Date Time', inplace=True)
+data_smps.index = data_smps.index.tz_localize('UTC')
+
+#We filter the data in which the status is Filling reservoir
+data_smps[data_smps.Status!='No errors']=np.nan
+#data_smps=data_smps.reindex(pd.date_range(start=data_smps.index[0], end=data_smps.index[-1], freq='1min'))  # Filling the gaps with NaN
+data_smps=data_smps.iloc[:,2:15]
+diameters_smps = pd.DataFrame({"diam_mean":[eval(i) for i in data_smps.columns]})
+diameters_smps=diameters_smps/1000 #We transform nanometers to micrometers
+def diam_smps(diameters_smps):
+    diameters_smps=copy.deepcopy(diameters_smps)
+    dmin=10/1000
+    dmax=420/1000
+    channels_dec=8
+    channels=13
+    delta=(dmax/dmin)**(1/((np.log10(dmax/dmin)*channels_dec)))
+
+    diam_min=[]
+    diam_max=[]
+    for i in range(len(diameters_smps)):
+        diam_min.append(dmin)
+        dmax=(dmin*delta)
+        dmin=(dmin*delta)
+        diam_max.append(dmax)
+
+    diameters_smps['diam_min']=diam_min
+    diameters_smps['diam_max']=diam_max
+    return diameters_smps
+diameters_smps=diam_smps(diameters_smps)
+cols=[0,1,2,3,4,5,6,7,8,9,10,11,12]
+data_smps.set_axis(cols, axis=1,inplace=True)
+points=data_smps.resample('15min', label='right').count()>=10
+data_smps_15avg=data_smps.resample('15min', label='right').mean()
+#I only consider the 15min averages in which there are at least 10 samples
+data_smps_15avg=data_smps_15avg[points]
+data_smps_15avg['Cn'] = data_smps_15avg.iloc[:, 0:(data_smps_15avg.shape[1])].sum(axis=1, min_count=1)
+# We transform psd from number to mass in micrograms/m³
+data_smps_mass_15avg = PSD_in_mass(data_smps_15avg, diameters_smps, '')
+data_smps_15avg = data_smps_15avg * pow(10, 6)  # we transform Particles/cm³ to Particles/m³
+dlogd_smps = [(math.log(diameters_smps.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_smps.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_smps))]
+
+#Open file of Sylvain
+#File before the flooding
+path = '/home/Earth/cgonzal6/Documents/Cristina/iceland/datos_sylvain_islandia/stage_2023/ICELAND_20210810-000000_20210824-233000_15min.nc'
+data_sylv_bf = open_netcdf_sylv(path)
+# Iterate through the dictionary and replace -9999 with np.nan in each DataFrame
+for df_name, df in data_sylv_bf.items():
+    data_sylv_bf[df_name] = df.replace(-999, np.nan)
+
+#File after the flooding
+path = '/home/Earth/cgonzal6/Documents/Cristina/iceland/datos_sylvain_islandia/stage_2023/ICELAND_20210825-000000_20210905-233000_15min.nc'
+data_sylv_af = open_netcdf_sylv(path)
+# Iterate through the dictionary and replace -9999 with np.nan in each DataFrame
+for df_name, df in data_sylv_af.items():
+    data_sylv_af[df_name] = df.replace(-999, np.nan)
+
+#We want to compare the differences of concentration between the closest fidas and welas
+data_sylv_bf['dust_2_0m'][data_sylv_bf['dust_2_0m'] < 0] = np.nan
+data_sylv_af['dust_1_7m'][data_sylv_af['dust_1_7m'] < 0] = np.nan
+
+welas1_7=data_sylv_bf['dust_2_0m'].append(data_sylv_af['dust_1_7m'])
+welas1_7=welas1_7.reindex(pd.date_range(start=welas1_7.index[0], end=welas1_7.index[-1],
+                                                        freq='15min'))
+
+welas1_7['Cn'] = welas1_7.iloc[:, 0:(welas1_7.shape[1])].sum(axis=1,min_count=1)
+welas1_7.index=welas1_7.index.tz_localize('UTC')
+common_path = '/esarchive/scratch/cgonzal6'
+path_upper = common_path + '/FRAGMENT_MOROCCO/data_organized/lev2/fidas1_upper/psd_upper_15avg_20190903_111500.nc'
+psd_dataframe_upper_aux, diameters_morocco = open_psd_level2_netcdf(path_upper)
+del psd_dataframe_upper_aux
+diameters_morocco['diam_mean']=np.sqrt(diameters_morocco.diam_min*diameters_morocco.diam_max)
+diameters_welas=diameters_morocco.iloc[9:64,:]
+diameters_welas=diameters_welas.reset_index(drop=True)
+dlogd_welas = [(math.log(diameters_welas.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_welas.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_welas))]
+
+#welas1_7 = welas1_7 / pow(10, 6)  # we transform Particles/m³ to Particles/cm³
+#to use PSD_in_mass we have to introduce the data in particles/cm³ and welas are in particles/m³
+welas1_7_mass = PSD_in_mass(welas1_7/ pow(10, 6), diameters_welas, 'log_mean')
+
+
 
 ################ 15 MIN AVG FOR FILES FROM DATALOGGER 1 #########################
 # We do a 15-min average
@@ -732,8 +816,8 @@ Q_avg15min = Q_avg15min.reindex(
 smch1_avg15min = smch1_avg15min.loc[interval_of_study_start:interval_of_study_end]
 smch2_avg15min = smch2_avg15min.loc[interval_of_study_start:interval_of_study_end]
 smcv_avg15min = smcv_avg15min.loc[interval_of_study_start:interval_of_study_end]
-sandblasting_eff = pd.DataFrame((F_diffusive_mass_iceland.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
-sandblasting_eff.iloc[(np.where(sandblasting_eff < 0))[0]] = np.nan
+#sandblasting_eff = pd.DataFrame((F_diffusive_mass_iceland.Cn_mass / 10 ** (9)) / (Q_avg15min.Q_santri4_bf))
+#sandblasting_eff.iloc[(np.where(sandblasting_eff < 0))[0]] = np.nan
 
 #For Iceland we have 62 efficient bins (0.48-42.16 microns)
 ###We aggregate by four the intervals once the PSD has been transformed to mass
@@ -891,9 +975,9 @@ def plot_u_star_concent_iceland(u_star_law, sdir_avg15min, dataframe_15mi,F_diff
     name = '/fig1b_poster_agu23.png'
     fig.savefig(path_folder + name, bbox_inches='tight', dpi=150)
 
-
-#plot_u_star_concent_iceland(u_star_law_iceland, sdir_avg15min_iceland, psd_dataframe_lower_15avg_iceland,
- #          F_diffusive_nb_aggregate_iceland,F_diffusive_mass_aggregate_iceland, diameters_fidas_iceland, '15min_avg', 2, True, False, path_folder)
+if plot_poster_figs==True:
+    plot_u_star_concent_iceland(u_star_law_iceland, sdir_avg15min_iceland, psd_dataframe_lower_15avg_iceland,
+               F_diffusive_nb_aggregate_iceland,F_diffusive_mass_aggregate_iceland, diameters_fidas_iceland, '15min_avg', 2, True, False, path_folder)
 
 # We create new sectors of wind direction only two directions
 limits_sectors_iceland = [((sdir_avg15min_iceland.sdir02 >= 330) & (sdir_avg15min_iceland.sdir02 <= 360)) |
@@ -914,13 +998,13 @@ dlogd_iceland_integ = [(math.log(diameters_aggreg_iceland.diam_max.iloc[idx] * p
 lower_limit_PSD_bin_original_ice = 10 #10 refers we start the normalization at 1microns (diam_min)
 upper_limit_PSD_bin_original_ice = 51#51 refers we finish the normalization at 19.10microns.
 # limits with integrated size bins
-lower_limit_PSD_bin_integ_ice = 2 #2 refers we start the normalization at 0.86microns (diam min)
+lower_limit_PSD_bin_integ_ice = 1 #2 refers we start the normalization at 0.86microns (diam min) #1 refers to start at 0.65 (diam_min)
 upper_limit_PSD_bin_integ_ice = 12 #12 refers we finish the normalization at 15.3992microns (diam max).
 # This is the maximum common diameter integrted between morocco and iceland because in morocco we group the last 3 bins and in iceland the last 2 bins
 
 
 def mean_diff_flux_iceland(dlogd, sdir_avg15min, F_diffusive_n, F_diffusive_mas, lower_limit_PSD_bin,upper_limit_PSD_bin,upper_limit_PSD,rang,limits_sectors,
-                   u_star_law, norm_as_fidas):
+                   u_star_law):
     #This function allows to calculate the mean PSD of lower and upper fidas and diffusive flux for different intervals of friction velocity
     # AND for two different wind direction sectors
     #originally I created different ranges of u* for iceland and morocco but now they are the same. This can be modified
@@ -934,9 +1018,9 @@ def mean_diff_flux_iceland(dlogd, sdir_avg15min, F_diffusive_n, F_diffusive_mas,
                                         bins=[0.2, 0.3, 0.35, 0.45, 0.55, 0.6, 0.7, 0.8, 0.9]).astype(str)
     else:
         u_star_la['intervals'] = pd.cut(u_star_la.u_star_law,
-                                        bins=[0.2, 0.3, 0.35, 0.45, 0.55, 0.6, 0.7, 0.8, 0.9]).astype(str)
+                                        bins=[0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]).astype(str)
 
-    def timestamps_friction_vel_intervals(u_star_law,range):
+    def timestamps_friction_vel_intervals(u_star_law,rang):
         #range can be "morocco" or "iceland"
         if rang=='iceland':
             index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.3]')[0], 0].index
@@ -948,14 +1032,14 @@ def mean_diff_flux_iceland(dlogd, sdir_avg15min, F_diffusive_n, F_diffusive_mas,
             index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
             index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.8, 0.9]')[0], 0].index
         else:
-            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.3]')[0], 0].index
-            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
-            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.45]')[0], 0].index
-            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.55]')[0], 0].index
-            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
-            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
-            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
-            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.8, 0.9]')[0], 0].index
+            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.2]')[0], 0].index
+            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.4]')[0], 0].index
+            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.5]')[0], 0].index
+            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.6]')[0], 0].index
+            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
+            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
 
         # We join in a list of list all the timesteps
         indexes_timestamps = []
@@ -980,19 +1064,21 @@ def mean_diff_flux_iceland(dlogd, sdir_avg15min, F_diffusive_n, F_diffusive_mas,
         F_diffusive_mass, dlogd, '', '', only_normalization=True, last_col=True,
         lower_limit_PSD=False, upper_limit_PSD=False)
 
-    if norm_as_fidas == True:
-        # Diffusive flux per wind direction
-        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.86 microns
-        # from bin 2: 0.86-1.15 until bin 13: 20.53-27.38
-        F_diffusive_nb.loc[
-            F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
-        F_diffusive_mass.loc[
-            F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
-        # we filter the rest of the negative values
-        F_diffusive_nb.loc[
-            F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
-        F_diffusive_mass.loc[
-            F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+
+    # Diffusive flux per wind direction
+    # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.65 microns
+    # from bin 2: 0.86-1.15 until bin 13: 20.53-27.38 .iloc[:,2:14]
+    # from bin 0: 0.487-0.64940 until bin 15: 36.5174-42.16970 .iloc[:,0:16]
+    # from bin 1: 0.65-0.87 until bin 13: 20.53-27.38 .iloc[:,1:14]
+    F_diffusive_nb.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:,1:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:,1:14] <= 0).any(axis=1)].index] = np.nan
+    # we filter the rest of the negative values
+    F_diffusive_nb.loc[
+        F_diffusive_nb[(F_diffusive_nb.iloc[:,1:14] <= 0).any(axis=1)].index] = np.nan
+    F_diffusive_mass.loc[
+        F_diffusive_mass[(F_diffusive_mass.iloc[:,1:14] <= 0).any(axis=1)].index] = np.nan
 
     # whole campaign
     F_diffusive_nb_wd, F_diffusive_nb_wd_dlogd, F_diffusive_nb_wd_dlogd_norm, F_diffusive_mass_wd, F_diffusive_mass_wd_dlogd, F_diffusive_mass_wd_dlogd_norm = psd_classified_per_wd(
@@ -1006,54 +1092,34 @@ def mean_diff_flux_iceland(dlogd, sdir_avg15min, F_diffusive_n, F_diffusive_mas,
                                                                                                      F_diffusive_mass_wd,
                                                                                                      indexes_timestamps,
                                                                                                      limits_sectors)
-    # F_diffusive_dlogd per wind direction and per u_star
-    # F_diffusive_nb_wd_u_star_dlogd, F_diffusive_mass_wd_u_star_dlogd = psd_per_wind_direction_per_u_star_or_zeta(
-    #    F_diffusive_nb_wd_dlogd, F_diffusive_mass_wd_dlogd, indexes_timestamps, limits_sectors)
 
-    if norm_as_fidas == False:
-        # We calculate the mean PSD of diffusive flux per wd and u_star taking into account all values in each bin
-        F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
-            F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps, type_val,
-            only_normalization=False, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
-        F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
-            F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps, type_val,
-            only_normalization=False, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
-    else:
+    # We first normalize each PSD per timestamp and then we do the mean and calculate the mean normalized PSD
+    # Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
+    # but first we delete all the PSD in which the total amount of particles is negative
 
-        # We first normalize each PSD per timestamp and then we do the mean and calculate the mean normalized PSD
-        # Then we calculate the mean per wind direction and u_star normalizing with the finner mode and without it
-        # but first we delete all the PSD in which the total amount of particles is negative
-        # def filter_neg_val(F_diffusive_nb_wd_u_star):
-        #    for i in range(len(F_diffusive_nb_wd_u_star)):
-        #        for j in range(len(F_diffusive_nb_wd_u_star[i])):
-        #            F_diffusive_nb_wd_u_star[i][j][F_diffusive_nb_wd_u_star[i][j].Cn < 0]=np.nan
-        #    return F_diffusive_nb_wd_u_star
-
-        # F_diffusive_nb_wd_u_star=filter_neg_val(F_diffusive_nb_wd_u_star)
-        # whole campaign
-        F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
-            F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps,
-            upper_limit_PSD=upper_limit_PSD)
-        F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
-            F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps,
-            upper_limit_PSD=upper_limit_PSD)
-        # flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm, nb_samples_unc = flux_uncert_wd_u_star_avg(
-        #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
-        # flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,nb_samples_unc = flux_uncert_wd_u_star_avg2(
-        #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
-        # flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm=flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlogd,flux_random_uncert_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_norm,F_diffusive_mass_wd_u_star_avg_dlogd_norm)
+    # whole campaign
+    F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+        F_diffusive_nb_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps,
+        upper_limit_PSD=upper_limit_PSD)
+    F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+        F_diffusive_mass_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors, indexes_timestamps,
+        upper_limit_PSD=upper_limit_PSD)
+    # flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm, nb_samples_unc = flux_uncert_wd_u_star_avg(
+    #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
+    # flux_random_uncert_nb_wd_u_star_avg_dlogd, flux_random_uncert_mass_wd_u_star_avg_dlogd,nb_samples_unc = flux_uncert_wd_u_star_avg2(
+    #    flux_random_uncert_nb_wd_u_star,flux_random_uncert_mass_wd_u_star, limits_sectors, indexes_timestamps,dlogd)
+    # flux_random_uncert_nb_wd_u_star_avg_dlogd_norm, flux_random_uncert_mass_wd_u_star_avg_dlogd_norm=flux_uncert_wd_u_star_avg_norm(flux_random_uncert_nb_wd_u_star_avg_dlogd,flux_random_uncert_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd,F_diffusive_mass_wd_u_star_avg_dlogd,F_diffusive_nb_wd_u_star_avg_dlogd_norm,F_diffusive_mass_wd_u_star_avg_dlogd_norm)
 
     return u_star_la,F_diffusive_nb_wd_u_star, F_diffusive_mass_wd_u_star, F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_nb_wd_u_star_avg_dlogd, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim,nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, se_F_diffusive_mass_wd_u_star_avg_dlogd, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd
 
-#####Mean diffusive flux in integrated size bin resolution.  Normalization in common with Iceland size range
+#####Mean diffusive flux in integrated size bin resolution.  Normalization in common with Iceland size range from 0.64microns to 15.39 microns
 u_star_la_ice,F_diffusive_nb_wd_u_star_iceland_com, F_diffusive_mass_wd_u_star_iceland_com, F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com, F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com, se_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com, se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com, nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com, F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com, F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com, se_F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com, se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com, nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com = mean_diff_flux_iceland(
-    dlogd_iceland_integ,sdir_avg15min_iceland, F_diffusive_nb_aggregate_iceland, F_diffusive_mass_aggregate_iceland, lower_limit_PSD_bin=2,upper_limit_PSD_bin=12,upper_limit_PSD=True,rang='morocco',limits_sectors=limits_sectors_iceland, u_star_law=u_star_law_iceland,
-    norm_as_fidas=True)
+    dlogd_iceland_integ,sdir_avg15min_iceland, F_diffusive_nb_aggregate_iceland, F_diffusive_mass_aggregate_iceland, lower_limit_PSD_bin=1,upper_limit_PSD_bin=12,upper_limit_PSD=True,rang='morocco',limits_sectors=limits_sectors_iceland, u_star_law=u_star_law_iceland)
 
 ###plot comparison morocco and iceland
 def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
-                                    psd_dataframe_lower_wd_u_star_avg_dlog,
-                                    se_psd_dataframe_lower_wd_u_star_avg_dlog,
+                                    psd_dataframe_lower_wd_u_star_avg_dlogd,
+                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd,
                                     psd_data_smps_wd_u_star_avg_dlogd,
                                     se_psd_data_smps_wd_u_star_avg_dlogd,
                                     psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,
@@ -1071,17 +1137,6 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
     # type_events can be 'haboobs' or 'regular' or 'all'
     plt.rc('ytick', labelsize=21)
     plt.rc('xtick', labelsize=21)
-    psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(psd_dataframe_lower_wd_u_star_avg_dlog)
-    se_psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_dataframe_lower_wd_u_star_avg_dlog)
-    if title=='FidasL concentrations' or title== 'FidasU concentrations':
-        if (psd_dataframe_lower_u_star_avg_dlogd).shape[1]>60:
-            t = 3
-        else:
-            t=2
-        # if lab_var_top == 'dN/dlogd (# m⁻²s⁻¹)' or lab_var_top == 'dM/dlogd (μgm⁻²s⁻¹)':
-        for s in range(len(psd_dataframe_lower_wd_u_star_avg_dlogd)):
-            psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[:, 0:t] = np.nan
-            se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[:, 0:t] = np.nan
 
     labels_u_star_intervals = np.sort(u_star_law.intervals.unique())
     labels_u_star_intervals = labels_u_star_intervals[0:-1]
@@ -1108,7 +1163,7 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
         x_left1 = 0.767
         x_right1 = 0.899
         ymax_top = 2 * 10 ** 7
-        ymin_top = 1*10 ** 2
+        ymin_top = 1*10 ** 1
 
     elif lab_var_top == 'dM/dln$\mathregular{D_i}$ (μgm⁻³)':
         y_top0 = 0.464
@@ -1178,17 +1233,17 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
     # Top subplots
     ax1 = all_axes[0] #left panel Morocco
     for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd.shape[0]):
-        ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :],
+        ax1.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
                  markersize=17, color=colors_lab[j], label='data')
-        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :] +
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :], alpha=0.3,
+        ax1.fill_between(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :] -
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :],
-                         where=((psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :] -
-                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, :]) > 0), alpha=0.3,
+        ax1.fill_between(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         where=((psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] -
+                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:]) > 0), alpha=0.3,
                          facecolor=colors_lab[j])
     handles, labels = ax1.get_legend_handles_labels()
     labs_int = []
@@ -1222,17 +1277,17 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
     ax2 = all_axes[1] #right panel Iceland
     i=1 #This is to only plot the wind sector from western
     for j in range(psd_data_smps_wd_u_star_avg_dlogd[1].shape[0]):
-        ax2.plot(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :],
+        ax2.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
                  markersize=17, color=colors_lab[j], label='data')
-        ax2.fill_between(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :] +
-                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3,
+        ax2.fill_between(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax2.fill_between(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :] -
-                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :],
-                         where=((psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :] -
-                                 se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, :]) > 0), alpha=0.3,
+        ax2.fill_between(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         where=((psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] -
+                                 se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2]) > 0), alpha=0.3,
                          facecolor=colors_lab[j])
     handles2, labels2 = ax2.get_legend_handles_labels()
 
@@ -1269,47 +1324,47 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
 # Bottom subplots
     ax3 = all_axes[2]  #left panel Morocco
     for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.shape[0]):
-        ax3.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
+        ax3.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
                  markersize=17, color=colors_lab[j])
-        ax3.fill_between(diameters.diam_mean,
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :] +
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :], alpha=0.3,
+        ax3.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax3.fill_between(diameters.diam_mean,
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :] -
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :], where=((
+        ax3.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], where=((
                                                                                                                    psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
                                                                                                                    j,
-                                                                                                                   :] -
+                                                                                                                   2:] -
                                                                                                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
                                                                                                                    j,
-                                                                                                                   :]) > 0),
+                                                                                                                   2:]) > 0),
                          alpha=0.3, facecolor=colors_lab[j])
     if title=='Diffusive flux':
-        ax3.axvline(x=diameters.diam_mean[5], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        ax3.axvline(x=diameters.diam_mean[4], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
         ax3.axvline(x=diameters.diam_mean[14], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
     i=1
     ax4 = all_axes[3] #Right panel Iceland
     for j in range(psd_data_smps_wd_u_star_avg_dlogd_norm_lim[1].shape[0]):
-        ax4.plot(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+        ax4.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
                  markersize=14, color=colors_lab[j])
-        ax4.fill_between(diameters_smps.diam_mean,
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
-                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :], alpha=0.3,
+        ax4.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax4.fill_between(diameters_smps.diam_mean,
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
-                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :], where=((
+        ax4.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], where=((
                                                                                                              psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
                                                                                                                  i].iloc[
-                                                                                                             j, :] -
+                                                                                                             j, 1:-2] -
                                                                                                              se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
                                                                                                                  i].iloc[
-                                                                                                             j, :]) > 0),
+                                                                                                             j, 1:-2]) > 0),
                          alpha=0.3, facecolor=colors_lab[j])
     for s,ax in enumerate(all_axes):
         if s<2:
@@ -1332,50 +1387,50 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
         # ax1.title.set_text(titles_subplots[i])
         #ax1.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=22)
     if title=='Diffusive flux':
-        ax4.axvline(x=diameters_smps.diam_mean[2], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        ax4.axvline(x=diameters_smps.diam_mean[1], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
         ax4.axvline(x=diameters_smps.diam_mean[11], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
 
     # Extra subplots
     ax5 = extra_axes[0]
     for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.shape[0]):
-        ax5.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
+        ax5.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
                  markersize=17, color=colors_lab[j])
-        ax5.fill_between(diameters.diam_mean,
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :] +
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :], alpha=0.3,
+        ax5.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax5.fill_between(diameters.diam_mean,
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :],
-                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :] -
-                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, :], where=((
+        ax5.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], where=((
                                                                                                                    psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
                                                                                                                    j,
-                                                                                                                   :] -
+                                                                                                                   2:] -
                                                                                                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
                                                                                                                    j,
-                                                                                                                   :]) > 0),
+                                                                                                                   2:]) > 0),
                          alpha=0.3, facecolor=colors_lab[j])
 
     ax6 = extra_axes[1] #Right panel Iceland
     for j in range(psd_data_smps_wd_u_star_avg_dlogd_norm_lim[1].shape[0]):
-        ax6.plot(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
+        ax6.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
                  markersize=17, color=colors_lab[j])
-        ax6.fill_between(diameters_smps.diam_mean,
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] +
-                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :], alpha=0.3,
+        ax6.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], alpha=0.3,
                          facecolor=colors_lab[j])
-        ax6.fill_between(diameters_smps.diam_mean,
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :],
-                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :] -
-                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, :], where=((
+        ax6.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], where=((
                                                                                                              psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
                                                                                                                  i].iloc[
-                                                                                                             j, :] -
+                                                                                                             j, 1:-2] -
                                                                                                              se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
                                                                                                                  i].iloc[
-                                                                                                             j, :]) > 0),
+                                                                                                             j, 1:-2]) > 0),
                          alpha=0.3, facecolor=colors_lab[j])
     for s, ax10 in enumerate(extra_axes):
         ax10.set_ylim(ymin_bottom, ymax_bottom)
@@ -1405,25 +1460,1211 @@ def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
     fig.set_size_inches(14, 13)
     fig.savefig(path_folder + name, bbox_inches='tight', dpi=200)
 
-plot_comparison_morocco_iceland('Diffusive flux',
-                                'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)',
-                                'Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
-                                F_diffusive_nb_u_star_avg_dlogd,
-                                se_F_diffusive_nb_u_star_avg_dlogd,
-                                F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
-                                se_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
-                                F_diffusive_nb_u_star_avg_dlogd_norm_lim,
-                                se_F_diffusive_nb_u_star_avg_dlogd_norm_lim,
-                                F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
-                                se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
-                                nb_samples_F_diffusive_nb_u_star_avg_dlogd,
-                                nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
-                                diameters_aggreg_mor,diameters_aggreg_iceland, u_star_la_ice,
-                                path_folder, 'Fn_Morocco_Iceland_integrated_resolution')
+
+if plot_poster_figs==True:
+
+    plot_comparison_morocco_iceland('Diffusive flux',
+                                    'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)',
+                                    'Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',
+                                    F_diffusive_nb_u_star_avg_dlogd,
+                                    se_F_diffusive_nb_u_star_avg_dlogd,
+                                    F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                    F_diffusive_nb_u_star_avg_dlogd_norm_lim,
+                                    se_F_diffusive_nb_u_star_avg_dlogd_norm_lim,
+                                    F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                    se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                    nb_samples_F_diffusive_nb_u_star_avg_dlogd,
+                                    nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                    diameters_aggreg_mor,diameters_aggreg_iceland, u_star_la_ice,
+                                    path_folder, 'Fn_Morocco_Iceland_integrated_resolution_everything_pos_065_27_extended_norm')
+
+    plot_comparison_morocco_iceland('Diffusive flux',
+                                    'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)',
+                                    'Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
+                                    F_diffusive_mass_u_star_avg_dlogd,
+                                    se_F_diffusive_mass_u_star_avg_dlogd,
+                                    F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com,
+                                    se_F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com,
+                                    F_diffusive_mass_u_star_avg_dlogd_norm_lim,
+                                    se_F_diffusive_mass_u_star_avg_dlogd_norm_lim,
+                                    F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                    se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                    nb_samples_F_diffusive_mass_u_star_avg_dlogd,
+                                    nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com,
+                                    diameters_aggreg_mor,diameters_aggreg_iceland, u_star_la_ice,
+                                    path_folder, 'Fm_Morocco_Iceland_integrated_resolution_everything_pos_065_27_extended_norm')
+
+
+
+def mean_psds_iceland(u_star_law, welas1,psd_dataframe_lowe, psd_dataframe_lower_mas, data_smp,sdir_avg15mi,
+               limits_sector, dlogd, type_val_flux, lower_limit_PSD_bin, upper_limit_PSD_bin,rang, same_val_as_flux,same_val_Fidas_and_smps_and_welas,
+               cut_10microns, mean_norm_as_flux):
+    # psd_dataframe_lower includes a column called 'Cn'
+    # psd_dataframe_lower_mass includes a column called 'Cn_mass'
+
+    # haboob on 6th Sept
+    # 6/9 16:00h u*=0.59
+    # 6/9 16:15h u*=0.49
+    # 6/9 16:30h u*=0.424
+    # 26/9 15:15h u*=0.426
+    # In order to isolate the PSD of the haboob we change artificially the u* of 6/9 16:30h
+    # but this does not have an effect on the other figures
+    u_star_la = copy.deepcopy(u_star_law)
+    limits_sectors=copy.deepcopy(limits_sector)
+    sdir_avg15min=copy.deepcopy(sdir_avg15mi)
+    # We create intervals of friction velocity
+    if rang=="iceland":
+        u_star_la['intervals'] = pd.cut(u_star_la.u_star_law,
+                                        bins=[0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]).astype(str)
+    else:
+        u_star_la['intervals'] = pd.cut(u_star_la.u_star_law,
+                                        bins=[0.2, 0.3, 0.35, 0.45, 0.55, 0.6, 0.7, 0.8, 0.9]).astype(str)
+
+    psd_dataframe_lower = copy.deepcopy(psd_dataframe_lowe)
+    psd_dataframe_lower_mass = copy.deepcopy(psd_dataframe_lower_mas)
+    data_smps=copy.deepcopy(data_smp)
+    welas = copy.deepcopy(welas1)
+    #F_diffusive_nb = copy.deepcopy(F_diffusive_n)
+    #F_diffusive_mass = copy.deepcopy(F_diffusive_mas)
+    def timestamps_friction_vel_intervals(u_star_law,rang):
+        #range can be "morocco" or "iceland"
+        if rang=='iceland':
+            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.1, 0.2]')[0], 0].index
+            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.25]')[0], 0].index
+            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.25, 0.3]')[0], 0].index
+            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.4]')[0], 0].index
+            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.4, 0.5]')[0], 0].index
+            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.5, 0.6]')[0], 0].index
+            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
+            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
+        else:
+            index_0_005 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.2, 0.3]')[0], 0].index
+            index_005_01 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.3, 0.35]')[0], 0].index
+            index_01_015 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.35, 0.45]')[0], 0].index
+            index_015_02 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.45, 0.55]')[0], 0].index
+            index_020_025 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.55, 0.6]')[0], 0].index
+            index_025_030 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.6, 0.7]')[0], 0].index
+            index_030_035 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.7, 0.8]')[0], 0].index
+            index_035_043 = u_star_law.iloc[np.where(u_star_law.intervals == '(0.8, 0.9]')[0], 0].index
+
+        # We join in a list of list all the timesteps
+        indexes_timestamps = []
+        indexes_timestamps.append([index_0_005])
+        indexes_timestamps.append([index_005_01])
+        indexes_timestamps.append([index_01_015])
+        indexes_timestamps.append([index_015_02])
+        indexes_timestamps.append([index_020_025])
+        indexes_timestamps.append([index_025_030])
+        indexes_timestamps.append([index_030_035])
+        indexes_timestamps.append([index_035_043])
+        return indexes_timestamps
+
+    #if type_val_flux == 'all_bins_positive':
+        # We want to keep only the PSD which contains positive values in the whole PSD starting from 0.43 microns
+        # from 0.42170 microns (first interval) not grouping
+        # Due to the integration of intervals sometimes the vertical flux in number is positive but in mass is negative
+        # as mass is porpotional to radius³
+        # for this reason we filter these values:
+    #    F_diffusive_nb.loc[
+    #        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    #    F_diffusive_mass.loc[
+    #        F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+        # we filter the rest of the negative values
+    #    F_diffusive_nb.loc[
+    #        F_diffusive_nb[(F_diffusive_nb.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+    #    F_diffusive_mass.loc[
+    #        F_diffusive_mass[(F_diffusive_mass.iloc[:, lower_limit_PSD_bin:] <= 0).any(axis=1)].index] = np.nan
+
+    #if same_val_as_flux == True:
+        # We remove the psd values in which we do not have a value of diffusive flux
+    #    psd_dataframe_lower.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+    #    psd_dataframe_lower_mass.iloc[F_diffusive_nb.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+
+    if same_val_Fidas_and_smps_and_welas == True:
+        # this is because for smps we have a shorter period of measurements than for fidas and welas has also some gaps
+        #data_smps=data_smps[data_smps.index.isin(psd_dataframe_lower.index)]
+
+        latest_starting_dataframe = max([data_smps.index[0], psd_dataframe_lower.index[0], welas.index[0]])
+        first_ending_dataframe = min([data_smps.index[-1], psd_dataframe_lower.index[-1], welas.index[-1]])
+        u_star_la = u_star_la.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        sdir_avg15min = sdir_avg15min.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        welas = welas.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        data_smps = data_smps.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        for i in range(len(limits_sectors)):
+            limits_sectors[i] = limits_sectors[i].loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        psd_dataframe_lower=psd_dataframe_lower.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        psd_dataframe_lower_mass = psd_dataframe_lower_mass.loc[
+                    latest_starting_dataframe: first_ending_dataframe]
+        indexes_timestamps = timestamps_friction_vel_intervals(u_star_la,rang)
+        psd_dataframe_lower.iloc[data_smps.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        psd_dataframe_lower_mass.iloc[data_smps.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        welas.iloc[psd_dataframe_lower.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        psd_dataframe_lower.iloc[welas.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        psd_dataframe_lower_mass.iloc[welas.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        data_smps.iloc[welas.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_la.iloc[welas.Cn.isna().to_numpy().nonzero()[0], :] = np.nan
+        u_star_la['intervals'].replace({np.nan: 'nan'}, inplace=True)
+    else:
+        indexes_timestamps = timestamps_friction_vel_intervals(u_star_la,rang)
+    # Lower fidas per wind direction whole distribution without cutting anything below or upper
+
+    psd_dataframe_lower_wd, psd_dataframe_lower_wd_dlogd, psd_dataframe_lower_wd_dlogd_norm, psd_dataframe_lower_mass_wd, psd_dataframe_lower_mass_wd_dlogd, psd_dataframe_lower_mass_wd_dlogd_norm = psd_classified_per_wd(
+        psd_dataframe_lower, psd_dataframe_lower_mass, sdir_avg15min, limits_sectors, dlogd, '', '',
+        only_normalization=True, last_col=True, lower_limit_PSD=False, upper_limit_PSD=False)
+
+    # Lower fidas per wind direction and per u_star
+    # First we separate data according to wind direction and u_star
+    # whole campaign
+    psd_dataframe_lower_wd_u_star, psd_dataframe_lower_mass_wd_u_star = psd_per_wind_direction_per_u_star_or_zeta(
+        psd_dataframe_lower_wd, psd_dataframe_lower_mass_wd, indexes_timestamps, limits_sectors)
+
+    if mean_norm_as_flux == False:
+        # This means we first normalize each PSD per timestamp and then we do the mean
+        # We normalize with the finner mode and without it
+        # Mean PSD per wind direction and per u_star
+        if cut_10microns == False:
+            # Whole campaign
+            psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+                upper_limit_PSD=False)
+            psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+                upper_limit_PSD=False)
+        else:  # We want to cut in 10 microns for the normalization
+            # Then we calculate the mean per wind direction and u_star normalizing without finner mode and cutting in 10microns
+            # Whole campaign
+            psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors,
+                indexes_timestamps,
+                upper_limit_PSD=True)
+            psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = psd_wd_u_star_or_zeta_avg(
+                psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, upper_limit_PSD_bin, limits_sectors,
+                indexes_timestamps,
+                upper_limit_PSD=True)
+    else:  # We do the mean with positive and negative values and normalize later
+        # this part is not complete but I don't use it
+        psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+            psd_dataframe_lower_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps, 'all',
+            only_normalization=False, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
+        psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = flux_wd_u_star_or_zeta_avg(
+            psd_dataframe_lower_mass_wd_u_star, dlogd, lower_limit_PSD_bin, '', limits_sectors, indexes_timestamps,
+            'all', only_normalization=False, last_col=True, lower_limit_PSD=True, upper_limit_PSD=False)
+
+    return u_star_la, psd_dataframe_lower_wd_u_star,psd_dataframe_lower_mass_wd_u_star, psd_dataframe_lower_wd_u_star_avg_dlogd, se_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd
+
+###We aggregate by two or three the intervals once the PSD has been transformed to mass
+##this code is adapted to be used both for Morocco and Iceland
+def aggregation_intervals(data_smps_15av, data_smps_mass_15av,diameters_smps,welas1_,welas1_7_mas,diameters_welas,psd_dataframe_lower_15avg_icelan,psd_dataframe_lower_15avg_iceland_mas,diameters_fidas_iceland,nb_group_int,last_col):
+    data_smps_15avg= copy.deepcopy(data_smps_15av)
+    data_smps_mass_15avg= copy.deepcopy(data_smps_mass_15av)
+    welas1_7= copy.deepcopy(welas1_)
+    welas1_7_mass= copy.deepcopy(welas1_7_mas)
+    psd_dataframe_lower_15avg_iceland= copy.deepcopy(psd_dataframe_lower_15avg_icelan)
+    psd_dataframe_lower_15avg_iceland_mass= copy.deepcopy(psd_dataframe_lower_15avg_iceland_mas)
+
+    data_smps_15avg_agg= pd.DataFrame()
+    data_smps_mass_15avg_agg= pd.DataFrame()
+    welas1_7_agg= pd.DataFrame()
+    welas1_7_mass_agg= pd.DataFrame()
+    psd_dataframe_lower_15avg_iceland_agg= pd.DataFrame()
+    psd_dataframe_lower_15avg_iceland_mass_agg= pd.DataFrame()
+
+    diameters_aggregate_min_smps = []
+    diameters_aggregate_max_smps = []
+    diameters_aggregate_min_welas = []
+    diameters_aggregate_max_welas = []
+    diameters_aggregate_min_fidas = []
+    diameters_aggregate_max_fidas= []
+
+    if last_col == True:
+        data_smps_15avg = data_smps_15avg.iloc[:, :-1]  # To not use last column that contains Cn
+        data_smps_mass_15avg = data_smps_mass_15avg.iloc[:, :-1]  # To not use last column that contains Cn
+        welas1_7 = welas1_7.iloc[:, :-1]  # To not use last column that contains Cn
+        welas1_7_mass = welas1_7_mass.iloc[:, :-1]  # To not use last column that contains Cn
+        psd_dataframe_lower_15avg_iceland = psd_dataframe_lower_15avg_iceland.iloc[:, :-1]  # To not use last column that contains Cn
+        psd_dataframe_lower_15avg_iceland_mass = psd_dataframe_lower_15avg_iceland_mass.iloc[:, :-1]  # To not use last column that contains Cn
+
+    for idx, i in enumerate(range(0, data_smps_15avg.shape[1], nb_group_int)):
+        data_smps_15avg_agg[idx] = (data_smps_15avg.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        data_smps_mass_15avg_agg[idx] = (data_smps_mass_15avg.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        diameters_aggregate_min_smps.append(diameters_smps.diam_min[i])
+        if idx == len(range(0, data_smps_15avg.shape[1], nb_group_int)) - 1:
+            diameters_aggregate_max_smps.append(diameters_smps.diam_max.iloc[-1])
+        else:
+            diameters_aggregate_max_smps.append(diameters_smps.diam_max[i + nb_group_int - 1])
+    for idx, i in enumerate(range(0, welas1_7.shape[1], nb_group_int)):
+        welas1_7_agg[idx] = (welas1_7.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        welas1_7_mass_agg[idx] = (welas1_7_mass.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        diameters_aggregate_min_welas.append(diameters_welas.diam_min[i])
+        if idx == len(range(0, welas1_7.shape[1], nb_group_int)) - 1:
+            diameters_aggregate_max_welas.append(diameters_welas.diam_max.iloc[-1])
+        else:
+            diameters_aggregate_max_welas.append(diameters_welas.diam_max[i + nb_group_int - 1])
+    for idx, i in enumerate(range(0, psd_dataframe_lower_15avg_iceland.shape[1], nb_group_int)):
+        psd_dataframe_lower_15avg_iceland_agg[idx] = (psd_dataframe_lower_15avg_iceland.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        psd_dataframe_lower_15avg_iceland_mass_agg[idx] = (psd_dataframe_lower_15avg_iceland_mass.iloc[:, i:i + nb_group_int]).sum(axis=1, min_count=1)
+        diameters_aggregate_min_fidas.append(diameters_fidas_iceland.diam_min[i])
+        if idx == len(range(0, psd_dataframe_lower_15avg_iceland.shape[1], nb_group_int)) - 1:
+            diameters_aggregate_max_fidas.append(diameters_fidas_iceland.diam_max.iloc[-1])
+        else:
+            diameters_aggregate_max_fidas.append(diameters_fidas_iceland.diam_max[i + nb_group_int - 1])
+
+    diameters_aggregate_smps= pd.DataFrame({'diam_min': diameters_aggregate_min_smps, 'diam_max': diameters_aggregate_max_smps})
+    diameters_aggregate_welas= pd.DataFrame({'diam_min': diameters_aggregate_min_welas, 'diam_max': diameters_aggregate_max_welas})
+    diameters_aggregate_fidas= pd.DataFrame({'diam_min': diameters_aggregate_min_fidas, 'diam_max': diameters_aggregate_max_fidas})
+
+    # We calculate mean_diameter for each interval
+    # diameters['diam_mean'] = diameters.diam_min + ((diameters.diam_max - diameters.diam_min) / 2)
+    diameters_aggregate_smps['diam_mean'] = np.sqrt(diameters_aggregate_smps.diam_min * diameters_aggregate_smps.diam_max)
+    diameters_aggregate_welas['diam_mean'] = np.sqrt(diameters_aggregate_welas.diam_min * diameters_aggregate_welas.diam_max)
+    diameters_aggregate_fidas['diam_mean'] = np.sqrt(diameters_aggregate_fidas.diam_min * diameters_aggregate_fidas.diam_max)
+
+    data_smps_15avg_agg['Cn']=data_smps_15avg_agg.sum(axis=1, min_count=1)
+    data_smps_mass_15avg_agg['Cn_mass']= data_smps_mass_15avg_agg.sum(axis=1, min_count=1)
+    welas1_7_agg['Cn']= welas1_7_agg.sum(axis=1, min_count=1)
+    welas1_7_mass_agg['Cn_mass']= welas1_7_mass_agg.sum(axis=1, min_count=1)
+    psd_dataframe_lower_15avg_iceland_agg['Cn']= psd_dataframe_lower_15avg_iceland_agg.sum(axis=1, min_count=1)
+    psd_dataframe_lower_15avg_iceland_mass_agg['Cn_mass']= psd_dataframe_lower_15avg_iceland_mass_agg.sum(axis=1, min_count=1)
+
+    return data_smps_15avg_agg, data_smps_mass_15avg_agg,welas1_7_agg,welas1_7_mass_agg,psd_dataframe_lower_15avg_iceland_agg,psd_dataframe_lower_15avg_iceland_mass_agg,diameters_aggregate_smps,diameters_aggregate_welas,diameters_aggregate_fidas
+
+data_smps_15avg_agg, data_smps_mass_15avg_agg,welas1_7_agg,welas1_7_mass_agg,psd_dataframe_lower_15avg_iceland_agg,psd_dataframe_lower_15avg_iceland_mass_agg,diameters_aggregate_smps,diameters_aggregate_welas,diameters_aggregate_fidas=aggregation_intervals(data_smps_15avg, data_smps_mass_15avg,diameters_smps,welas1_7,welas1_7_mass,diameters_welas,psd_dataframe_lower_15avg_iceland,psd_dataframe_lower_15avg_iceland_mass,diameters_fidas_iceland,nb_group_int=4,last_col=True)
+dlogd_smps_agg = [(math.log(diameters_aggregate_smps.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_aggregate_smps.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_aggregate_smps))]
+dlogd_welas_agg = [(math.log(diameters_aggregate_welas.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_aggregate_welas.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_aggregate_welas))]
+dlogd_fidas_agg = [(math.log(diameters_aggregate_fidas.diam_max.iloc[idx] * pow(10, -6)) - math.log(
+    diameters_aggregate_fidas.diam_min.iloc[idx] * pow(10, -6)))
+         for idx in range(len(diameters_aggregate_fidas))]
+
+#################################FOR FIGURE ABOUT SMPS AND FIDAS in integrated size bin resolution ###################################
+#Now we select only the samples from SMPS when there was SMPS data and fidas data at the same time
+#We calculate the mean for each friction velocity interval
+# u_star_la_smps, psd_data_smps_wd_u_star,psd_data_smps_mass_wd_u_star, psd_data_smps_wd_u_star_avg_dlogd, se_psd_data_smps_wd_u_star_avg_dlogd, psd_data_smps_wd_u_star_avg_dlogd_norm_lim, se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_data_smps_wd_u_star_avg_dlogd, psd_data_smps_mass_wd_u_star_avg_dlogd, se_psd_data_smps_mass_wd_u_star_avg_dlogd, psd_data_smps_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_data_smps_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_data_smps_mass_wd_u_star_avg_dlogd= mean_psds_iceland(
+#     u_star_law_iceland, welas1_7_agg,data_smps_15avg_agg, data_smps_mass_15avg_agg, psd_dataframe_lower_15avg_iceland_agg, sdir_avg15min_iceland,
+#     limits_sectors_iceland, dlogd_smps_agg, '', 0, '', rang="iceland",same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+#     mean_norm_as_flux=False)
+# #Now we select only the samples from FidasL when there was SMPS data and fidas data at the same time
+# #We calculate the mean for each friction velocity interval
+# u_star_la_fidas_smps, psd_dataframe_lower_wd_u_star,psd_dataframe_lower_mass_wd_u_star, psd_dataframe_lower_wd_u_star_avg_dlogd_smps, se_psd_dataframe_lower_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_smps, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_smps, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_smps,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_smps,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps= mean_psds_iceland(
+#     u_star_law_iceland, welas1_7_agg,psd_dataframe_lower_15avg_iceland_agg, psd_dataframe_lower_15avg_iceland_mass_agg,data_smps_15avg_agg, sdir_avg15min_iceland,
+#     limits_sectors_iceland, dlogd_fidas_agg, '', 0, '',rang="iceland", same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+#     mean_norm_as_flux=False)
+# #Now we select only the samples from Welas at lowest level when there was SMPS data and fidas data at the same time
+# #We calculate the mean for each friction velocity interval
+# u_star_la_welas_fidas_smps, psd_welas_wd_u_star,psd_welas_mass_wd_u_star, psd_welas_wd_u_star_avg_dlogd_smps, se_psd_welas_wd_u_star_avg_dlogd_smps, psd_welas_wd_u_star_avg_dlogd_norm_lim_smps, se_psd_welas_wd_u_star_avg_dlogd_norm_lim_smps, nb_samples_psd_welas_wd_u_star_avg_dlogd_smps, psd_welas_mass_wd_u_star_avg_dlogd_smps, se_psd_welas_mass_wd_u_star_avg_dlogd_smps, psd_welas_mass_wd_u_star_avg_dlogd_norm_lim_smps,se_psd_welas_mass_wd_u_star_avg_dlogd_norm_lim_smps,nb_samples_psd_welas_mass_wd_u_star_avg_dlogd_smps= mean_psds_iceland(
+#     u_star_law_iceland,psd_dataframe_lower_15avg_iceland_agg, welas1_7_agg,welas1_7_mass_agg,data_smps_15avg_agg, sdir_avg15min_iceland,
+#     limits_sectors_iceland, dlogd_welas_agg, '', 0, '',rang="iceland", same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+#     mean_norm_as_flux=False)
+#########################################################################################################
+
+#################################FOR FIGURE ABOUT SMPS AND FIDAS in original size bin resolution ###################################
+#Now we select only the samples from SMPS when there was SMPS data and fidas data at the same time
+#We calculate the mean for each friction velocity interval
+u_star_la_smps, psd_data_smps_wd_u_star,psd_data_smps_mass_wd_u_star, psd_data_smps_wd_u_star_avg_dlogd, se_psd_data_smps_wd_u_star_avg_dlogd, psd_data_smps_wd_u_star_avg_dlogd_norm_lim, se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim, nb_samples_psd_data_smps_wd_u_star_avg_dlogd, psd_data_smps_mass_wd_u_star_avg_dlogd, se_psd_data_smps_mass_wd_u_star_avg_dlogd, psd_data_smps_mass_wd_u_star_avg_dlogd_norm_lim,se_psd_data_smps_mass_wd_u_star_avg_dlogd_norm_lim,nb_samples_psd_data_smps_mass_wd_u_star_avg_dlogd= mean_psds_iceland(
+    u_star_law_iceland, welas1_7,data_smps_15avg, data_smps_mass_15avg, psd_dataframe_lower_15avg_iceland, sdir_avg15min_iceland,
+    limits_sectors_iceland, dlogd_smps, '', 0, '', rang="iceland",same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+    mean_norm_as_flux=False)
+#Now we select only the samples from FidasL when there was SMPS data and fidas data at the same time
+#We calculate the mean for each friction velocity interval
+u_star_la_fidas_smps, psd_dataframe_lower_wd_u_star,psd_dataframe_lower_mass_wd_u_star, psd_dataframe_lower_wd_u_star_avg_dlogd_smps, se_psd_dataframe_lower_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_smps, se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim_smps, nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps, se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps, psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_smps,se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_norm_lim_smps,nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps= mean_psds_iceland(
+    u_star_law_iceland, welas1_7,psd_dataframe_lower_15avg_iceland, psd_dataframe_lower_15avg_iceland_mass,data_smps_15avg, sdir_avg15min_iceland,
+    limits_sectors_iceland, dlogd_iceland, '', 0, '',rang="iceland", same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+    mean_norm_as_flux=False)
+#Now we select only the samples from Welas at lowest level when there was SMPS data and fidas data at the same time
+#We calculate the mean for each friction velocity interval
+u_star_la_welas_fidas_smps, psd_welas_wd_u_star,psd_welas_mass_wd_u_star, psd_welas_wd_u_star_avg_dlogd_smps, se_psd_welas_wd_u_star_avg_dlogd_smps, psd_welas_wd_u_star_avg_dlogd_norm_lim_smps, se_psd_welas_wd_u_star_avg_dlogd_norm_lim_smps, nb_samples_psd_welas_wd_u_star_avg_dlogd_smps, psd_welas_mass_wd_u_star_avg_dlogd_smps, se_psd_welas_mass_wd_u_star_avg_dlogd_smps, psd_welas_mass_wd_u_star_avg_dlogd_norm_lim_smps,se_psd_welas_mass_wd_u_star_avg_dlogd_norm_lim_smps,nb_samples_psd_welas_mass_wd_u_star_avg_dlogd_smps= mean_psds_iceland(
+    u_star_law_iceland,psd_dataframe_lower_15avg_iceland, welas1_7,welas1_7_mass,data_smps_15avg, sdir_avg15min_iceland,
+    limits_sectors_iceland, dlogd_welas, '', 0, '',rang="iceland", same_val_as_flux=False,same_val_Fidas_and_smps_and_welas = True, cut_10microns=False,
+    mean_norm_as_flux=False)
+#########################################################################################################
+
+
+
+def plot_fidas_smps_welas_western_nb_mass(psd_welas_wd_u_star_avg_dlog,se_psd_welas_wd_u_star_avg_dlog,
+                                    psd_dataframe_lower_wd_u_star_avg_dlog,se_psd_dataframe_lower_wd_u_star_avg_dlog,
+                                    psd_data_smps_wd_u_star_avg_dlog,
+                                    se_psd_data_smps_wd_u_star_avg_dlog,
+                                    psd_welas_mass_wd_u_star_avg_dlog, se_psd_welas_mass_wd_u_star_avg_dlog,
+                                    psd_dataframe_lower_mass_wd_u_star_avg_dlog, se_psd_dataframe_lower_mass_wd_u_star_avg_dlog,
+                                    psd_data_smps_mass_wd_u_star_avg_dlog,
+                                    se_psd_data_smps_mass_wd_u_star_avg_dlog,
+                                    nb_samples_welas_wd_u_star_avg_dlogd,
+                                    nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,
+                                    nb_samples_psd_data_smps_wd_u_star_avg_dlogd,
+                                    nb_samples_welas_mass_wd_u_star_avg_dlogd,
+                                    nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd,
+                                    nb_samples_psd_data_smps_mass_wd_u_star_avg_dlogd,
+                                    diameters_welas,diameters,diameters_smps, u_star_law, path_folder, name):
+
+    psd_welas_wd_u_star_avg_dlogd = copy.deepcopy(psd_welas_wd_u_star_avg_dlog)
+    se_psd_welas_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_welas_wd_u_star_avg_dlog)
+    psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(psd_dataframe_lower_wd_u_star_avg_dlog)
+    se_psd_dataframe_lower_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_dataframe_lower_wd_u_star_avg_dlog)
+    psd_data_smps_wd_u_star_avg_dlogd = copy.deepcopy(psd_data_smps_wd_u_star_avg_dlog)
+    se_psd_data_smps_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_data_smps_wd_u_star_avg_dlog)
+
+    psd_welas_mass_wd_u_star_avg_dlogd = copy.deepcopy(psd_welas_mass_wd_u_star_avg_dlog)
+    se_psd_welas_mass_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_welas_mass_wd_u_star_avg_dlog)
+    psd_dataframe_lower_mass_wd_u_star_avg_dlogd = copy.deepcopy(psd_dataframe_lower_mass_wd_u_star_avg_dlog)
+    se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_dataframe_lower_mass_wd_u_star_avg_dlog)
+    psd_data_smps_mass_wd_u_star_avg_dlogd = copy.deepcopy(psd_data_smps_mass_wd_u_star_avg_dlog)
+    se_psd_data_smps_mass_wd_u_star_avg_dlogd = copy.deepcopy(se_psd_data_smps_mass_wd_u_star_avg_dlog)
+
+    r=11
+    #r=3
+    psd_data_smps_wd_u_star_avg_dlogd[1].iloc[:, r:] = np.nan
+    se_psd_data_smps_wd_u_star_avg_dlogd[1].iloc[:, r:] = np.nan
+
+    psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[:, r:] = np.nan
+    se_psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[:, r:] = np.nan
+
+    n=3
+    #n=1
+    psd_welas_wd_u_star_avg_dlogd[1].iloc[:, 0:n] = np.nan
+    se_psd_welas_wd_u_star_avg_dlogd[1].iloc[:, 0:n] = np.nan
+
+    psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[:, 0:n] = np.nan
+    se_psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[:, 0:n] = np.nan
+
+    labels_u_star_intervals = np.sort(u_star_law.intervals.unique())
+    labels_u_star_intervals = labels_u_star_intervals[0:-1]
+
+
+    lab_var_left = 'dN/dln$\mathregular{D_i}$ (# m⁻³)'
+    colors_lab = ['indigo', 'blue', 'cyan', 'lightseagreen', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+                  'black']
+    lab_var_right=  'dM/dln$\mathregular{D_i}$ (μgm⁻³)'
+
+    fig, ((ax1, ax2)) = plt.subplots(1, 2)
+    for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd[1].shape[0]):
+        #plot welas in nb
+        ax1.plot(diameters_welas.diam_mean, psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :],linestyle='dotted',linewidth=3,
+         markersize=14, color=colors_lab[j])
+        ax1.fill_between(diameters_welas.diam_mean, psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                 se_psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                 facecolor=colors_lab[j])
+        ax1.fill_between(diameters_welas.diam_mean, psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                 se_psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 where=((psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                         se_psd_welas_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                 facecolor=colors_lab[j])
+        #plot fidas in nb
+        ax1.plot(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :],linewidth=3,
+         markersize=14, color=colors_lab[j], label='data')
+        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                 se_psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                 facecolor=colors_lab[j])
+        ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                 se_psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 where=((psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                 facecolor=colors_lab[j])
+        handles, labels = ax1.get_legend_handles_labels()
+        # plot smps in nb
+        ax1.plot(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :],linewidth=3,
+             markersize=14, color=colors_lab[j])
+        ax1.fill_between(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                     se_psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                     facecolor=colors_lab[j])
+        ax1.fill_between(diameters_smps.diam_mean, psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                     se_psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     where=((psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                             se_psd_data_smps_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                     facecolor=colors_lab[j])
+    # ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
+    labs_int = []
+    for s, ind in enumerate(labels_u_star_intervals):
+        labs_int.append(labels_u_star_intervals[s] + ',' + str(
+            nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd[1].iloc[s, 0]))
+    labs_int_reg = labs_int
+    loc_legend1 = 'lower left'
+    box1 = (0.05, 0.1)
+    ncol = 2
+    legend1 = ax1.legend(handles, labs_int_reg,
+                 title=' Friction velocity (ms⁻¹), nb samples',
+                 title_fontsize=17, framealpha=1, frameon=True, fontsize=16, markerscale=1,
+                 handletextpad=0.05, columnspacing=0.3, loc=loc_legend1, bbox_to_anchor=box1, ncol=ncol)
+
+    # ax1.axvline(x=mean_log_diam[t], color='darkred',linestyle='dashed',linewidth=4, zorder=0)
+    #ax1.axvline(x=mean_log_diam[lower_limit_PSD_bin], color='darkblue', linestyle='dashed', linewidth=4, zorder=0)
+    ax1.set_ylabel(lab_var_left, fontsize=22)
+    #ax1.set_ylim(ymin_top, ymax_top)
+    ax1.set_ylim(10**2, 1*10**9)
+    ax1.set_xlim(0.01, 43)  # (0.01,43)
+    plt.rc('ytick', labelsize=20)
+    plt.rc('xtick', labelsize=20)
+    ax1.grid(b=True, which='major', color='k', linestyle='-')
+    ax1.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax1.yaxis.set_minor_locator(AutoMinorLocator())
+    ax1.set_xscale('log')
+    ax1.set_yscale('log')
+    # ax1.title.set_text(titles_subplots[i])
+    #ax1.set_title(titles_subplots[i], fontsize=22)
+    ax1.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=22)
+
+    for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd[1].shape[0]):
+        #plot welas in mass
+        ax2.plot(diameters_welas.diam_mean, psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :],linestyle='dotted',linewidth=3,
+         markersize=14, color=colors_lab[j])
+        ax2.fill_between(diameters_welas.diam_mean, psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                 se_psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                 facecolor=colors_lab[j])
+        ax2.fill_between(diameters_welas.diam_mean, psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                 se_psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 where=((psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                         se_psd_welas_mass_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                 facecolor=colors_lab[j])
+        #plot fidas in mass
+        ax2.plot(diameters.diam_mean, psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :],linewidth=3,
+         markersize=14, color=colors_lab[j], label='data')
+        ax2.fill_between(diameters.diam_mean, psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                 se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                 facecolor=colors_lab[j])
+        ax2.fill_between(diameters.diam_mean, psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                 se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                 where=((psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                         se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                 facecolor=colors_lab[j])
+        handles, labels = ax2.get_legend_handles_labels()
+        # plot smps in mass
+        ax2.plot(diameters_smps.diam_mean, psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :],linewidth=3,
+             markersize=14, color=colors_lab[j])
+        ax2.fill_between(diameters_smps.diam_mean, psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :] +
+                     se_psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :], alpha=0.3,
+                     facecolor=colors_lab[j])
+        ax2.fill_between(diameters_smps.diam_mean, psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                     se_psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :],
+                     where=((psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :] -
+                             se_psd_data_smps_mass_wd_u_star_avg_dlogd[1].iloc[j, :]) > 0), alpha=0.3,
+                     facecolor=colors_lab[j])
+    # ax1.fill_between(diameters.diam_mean, psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] - se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :] + se_psd_dataframe_lower_wd_u_star_avg_dlogd[i].iloc[j, :], alpha=0.3, facecolor=colors_lab[j])
+    labs_int = []
+    for s, ind in enumerate(labels_u_star_intervals):
+        labs_int.append(labels_u_star_intervals[s] + ',' + str(
+            nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd[1].iloc[s, 0]))
+    labs_int_reg = labs_int
+    loc_legend1 = 'lower right'
+    box1 = (0.92, 0.1)
+    ncol = 2
+    legend1 = ax2.legend(handles, labs_int_reg,
+                 title=' Friction velocity (ms⁻¹), nb samples',
+                 title_fontsize=17, framealpha=1, frameon=True, fontsize=16, markerscale=1,
+                 handletextpad=0.05, columnspacing=0.3, loc=loc_legend1, bbox_to_anchor=box1, ncol=ncol)
+
+    # ax1.axvline(x=mean_log_diam[t], color='darkred',linestyle='dashed',linewidth=4, zorder=0)
+    #ax1.axvline(x=mean_log_diam[lower_limit_PSD_bin], color='darkblue', linestyle='dashed', linewidth=4, zorder=0)
+    ax2.set_ylabel(lab_var_right, fontsize=22)
+    ax2.set_ylim(10**-6, 2*10**4)
+    ax2.set_xlim(0.01, 43)  # (0.01,43)
+    plt.rc('ytick', labelsize=20)
+    plt.rc('xtick', labelsize=20)
+    ax2.grid(b=True, which='major', color='k', linestyle='-')
+    ax2.grid(b=True, which='minor', color='grey', linestyle='--')
+    ax2.yaxis.set_minor_locator(AutoMinorLocator())
+    ax2.set_xscale('log')
+    ax2.set_yscale('log')
+    # ax1.title.set_text(titles_subplots[i])
+    #ax1.set_title(titles_subplots[i], fontsize=22)
+    ax2.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=22)
+
+    fig.text(0.05, 0.89, '(a)', fontsize=22)
+    fig.text(0.50, 0.89, '(b)', fontsize=22)
+    fig.text(0.17, 0.67, 'SMPS', fontsize=22,weight="bold")
+    fig.text(0.28, 0.82, 'Welas', fontsize=22, weight="bold")
+    fig.text(0.40, 0.78, 'FidasL', fontsize=22,weight="bold")
+    fig.text(0.56, 0.49, 'SMPS', fontsize=22,weight="bold")
+    fig.text(0.66, 0.7, 'Welas', fontsize=22,weight="bold")
+    fig.text(0.72, 0.82, 'FidasL', fontsize=22,weight="bold")
+    fig.tight_layout()
+    fig.set_size_inches(20, 10)
+    fig.savefig(path_folder + name, bbox_inches='tight', dpi=200)
+
+
+
+plot_fidas_smps_welas_western_nb_mass(psd_welas_wd_u_star_avg_dlogd_smps, se_psd_welas_wd_u_star_avg_dlogd_smps,
+                                psd_dataframe_lower_wd_u_star_avg_dlogd_smps, se_psd_dataframe_lower_wd_u_star_avg_dlogd_smps,
+                                psd_data_smps_wd_u_star_avg_dlogd,
+                                se_psd_data_smps_wd_u_star_avg_dlogd,
+                                psd_welas_mass_wd_u_star_avg_dlogd_smps,
+                                se_psd_welas_mass_wd_u_star_avg_dlogd_smps,
+                                psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps,
+                                se_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps,
+                                psd_data_smps_mass_wd_u_star_avg_dlogd,
+                                se_psd_data_smps_mass_wd_u_star_avg_dlogd,
+                                nb_samples_psd_welas_wd_u_star_avg_dlogd_smps,
+                                nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd_smps,
+                                nb_samples_psd_data_smps_wd_u_star_avg_dlogd,
+                                nb_samples_psd_welas_mass_wd_u_star_avg_dlogd_smps,
+                                nb_samples_psd_dataframe_lower_mass_wd_u_star_avg_dlogd_smps,
+                                nb_samples_psd_data_smps_mass_wd_u_star_avg_dlogd,
+                                diameters_welas,diameters_fidas_iceland, diameters_smps, u_star_la_smps, path_folder, 'Fidas&SMPS&welas_new_u_star_intervals_original_sizes.png')
+
+
+
+
+#We introduce now the soil PSDs
+#We load the data from Morocco
+path_file='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/soil_psds/paved_sed_vol_fract.nc'
+paved_sed_vol_fract, diameters=open_netcdf_psd_soil(path_file)
+path_file='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/lev2/soil_psds/crust_vol_fract.nc'
+crust_vol_fract, diameters=open_netcdf_psd_soil(path_file)
+#We load the data from Iceland
+path_file='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev2/soil_psds/surf_vol_fract.nc'
+surf_vol_fract, diameters=open_netcdf_psd_soil(path_file)
+path_file='/esarchive/scratch/cgonzal6/FRAGMENT_ICELAND/data_organized/lev2/soil_psds/ripple_vol_fract.nc'
+ripple_vol_fract, diameters=open_netcdf_psd_soil(path_file)
+
+
+#Focus on the common sizes with Fidas
+#Bin 33 (0.89-1.002)microns
+#Bin 30 (0.632-0.70)microns
+#Bin 58 (14.158-15.886)microns
+min_bin_soil=30
+max_bin_soil=58
+
+#Volume
+crust_wet_renorm_mean=(crust_vol_fract['mean_crust_vol_frac_wet']/100)/((crust_vol_fract['mean_crust_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+crust_dry_renorm_mean=(crust_vol_fract['mean_crust_vol_frac_dry']/100)/((crust_vol_fract['mean_crust_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+crust_wet_renorm_median=(crust_vol_fract['median_crust_vol_frac_wet']/100)/((crust_vol_fract['median_crust_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+crust_dry_renorm_median=(crust_vol_fract['median_crust_vol_frac_dry']/100)/((crust_vol_fract['median_crust_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+
+ripple_wet_renorm_mean=(ripple_vol_fract['mean_ripple_vol_frac_wet']/100)/((ripple_vol_fract['mean_ripple_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+ripple_dry_renorm_mean=(ripple_vol_fract['mean_ripple_vol_frac_dry']/100)/((ripple_vol_fract['mean_ripple_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+ripple_wet_renorm_median=(ripple_vol_fract['median_ripple_vol_frac_wet']/100)/((ripple_vol_fract['median_ripple_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+ripple_dry_renorm_median=(ripple_vol_fract['median_ripple_vol_frac_dry']/100)/((ripple_vol_fract['median_ripple_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+
+paved_sed_wet_renorm_mean=(paved_sed_vol_fract['mean_paved_sed_vol_frac_wet']/100)/((paved_sed_vol_fract['mean_paved_sed_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+paved_sed_dry_renorm_mean=(paved_sed_vol_fract['mean_paved_sed_vol_frac_dry']/100)/((paved_sed_vol_fract['mean_paved_sed_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+paved_sed_wet_renorm_median=(paved_sed_vol_fract['median_paved_sed_vol_frac_wet']/100)/((paved_sed_vol_fract['median_paved_sed_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+paved_sed_dry_renorm_median=(paved_sed_vol_fract['median_paved_sed_vol_frac_dry']/100)/((paved_sed_vol_fract['median_paved_sed_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+
+surf_wet_renorm_mean=(surf_vol_fract['mean_surf_vol_frac_wet']/100)/((surf_vol_fract['mean_surf_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+surf_dry_renorm_mean=(surf_vol_fract['mean_surf_vol_frac_dry']/100)/((surf_vol_fract['mean_surf_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+surf_wet_renorm_median=(surf_vol_fract['median_surf_vol_frac_wet']/100)/((surf_vol_fract['median_surf_vol_frac_wet']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+surf_dry_renorm_median=(surf_vol_fract['median_surf_vol_frac_dry']/100)/((surf_vol_fract['median_surf_vol_frac_dry']/100).iloc[min_bin_soil:max_bin_soil]).sum()[0]
+
+
+dlnd = [(math.log(diameters.diam_max.iloc[idx] * pow(10, -6)) - math.log(diameters.diam_min.iloc[idx] * pow(10, -6))) for idx in range(len(diameters))]
+crust_wet_renorm_mean_dlnd=(crust_wet_renorm_mean)[0]/dlnd
+crust_dry_renorm_mean_dlnd=(crust_dry_renorm_mean)[0]/dlnd
+ripple_wet_renorm_mean_dlnd=(ripple_wet_renorm_mean)[0]/dlnd
+ripple_dry_renorm_mean_dlnd=(ripple_dry_renorm_mean)[0]/dlnd
+paved_sed_wet_renorm_mean_dlnd=(paved_sed_wet_renorm_mean)[0]/dlnd
+paved_sed_dry_renorm_mean_dlnd=(paved_sed_dry_renorm_mean)[0]/dlnd
+surf_wet_renorm_mean_dlnd=(surf_wet_renorm_mean)[0]/dlnd
+surf_dry_renorm_mean_dlnd=(surf_dry_renorm_mean)[0]/dlnd
+
+
+surf_dry_mean_nb = (surf_vol_fract['mean_surf_vol_frac_dry'][0]/100)* 6 / (math.pi * ((diameters.diam_mean * pow(10, -6)) ** 3))
+surf_dry_renorm_mean_nb_fraction=surf_dry_mean_nb/(surf_dry_mean_nb.iloc[min_bin_soil:max_bin_soil].sum())
+surf_dry_renorm_mean_dlnd_nb=surf_dry_renorm_mean_nb_fraction/dlnd
+surf_wet_mean_nb = (surf_vol_fract['mean_surf_vol_frac_wet'][0]/100)* 6 / (math.pi * ((diameters.diam_mean * pow(10, -6)) ** 3))
+surf_wet_renorm_mean_nb_fraction=surf_wet_mean_nb/(surf_wet_mean_nb.iloc[min_bin_soil:max_bin_soil].sum())
+surf_wet_renorm_mean_dlnd_nb=surf_wet_renorm_mean_nb_fraction/dlnd
+
+paved_sed_dry_mean_nb = (paved_sed_vol_fract['mean_paved_sed_vol_frac_dry'][0]/100) * 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))
+paved_sed_dry_renorm_mean_nb_fraction=paved_sed_dry_mean_nb/(paved_sed_dry_mean_nb.iloc[min_bin_soil:max_bin_soil].sum())
+paved_sed_dry_renorm_mean_dlnd_nb=paved_sed_dry_renorm_mean_nb_fraction/dlnd
+paved_sed_wet_mean_nb = (paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0]/100) * 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))
+paved_sed_wet_renorm_mean_nb_fraction=paved_sed_wet_mean_nb/(paved_sed_wet_mean_nb.iloc[min_bin_soil:max_bin_soil].sum())
+paved_sed_wet_renorm_mean_dlnd_nb=paved_sed_wet_renorm_mean_nb_fraction/dlnd
+
+
+if fig_soil_psds==True:
+    #Plots in volume
+    #Whole range Morocco
+    plt.figure()
+    plt.plot(diameters.diam_mean, ((crust_vol_fract['mean_crust_vol_frac_wet'][0])/100)/dlnd,label='Mean crust wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean, ((crust_vol_fract['mean_crust_vol_frac_dry'][0])/100)/dlnd,label='Mean crust dry',color='green',linestyle='solid')
+    plt.plot(diameters.diam_mean, ((paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0])/100)/dlnd,label='Mean paved sediment wet',color='orange',linestyle='dashed')
+    plt.plot(diameters.diam_mean, ((paved_sed_vol_fract['mean_paved_sed_vol_frac_dry'][0])/100)/dlnd,label='Mean paved sediment dry',color='orange',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dV/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(ncol=2,loc='upper left')
+    plt.ylim(0,0.6)
+
+    #Common range with Fidas Morocco
+    plt.figure()
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], crust_wet_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean crust wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], crust_dry_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean crust dry',color='green',linestyle='solid')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], paved_sed_wet_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean paved sediment wet',color='orange',linestyle='dashed')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], paved_sed_dry_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean paved sediment dry',color='orange',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dV/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(ncol=2,loc='lower right')
+
+    #Whole range Iceland
+    plt.figure()
+    plt.plot(diameters.diam_mean, ((surf_vol_fract['mean_surf_vol_frac_wet'][0])/100)/dlnd,label='Mean top of sediment wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean, ((surf_vol_fract['mean_surf_vol_frac_dry'][0])/100)/dlnd,label='Mean top of sediment dry',color='green',linestyle='solid')
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dV/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(ncol=2,loc='upper left')
+    plt.ylim(0,0.6)
+
+    #Common range with Fidas Iceland
+    plt.figure()
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], surf_wet_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean top of sediment wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], surf_dry_renorm_mean_dlnd[min_bin_soil:max_bin_soil],label='Mean top of sediment dry',color='green',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dV/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(loc='upper right')
+
+
+
+    #Plots in number
+    #Whole range Morocco
+    plt.figure()
+    plt.plot(diameters.diam_mean, (((crust_vol_fract['mean_crust_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((crust_vol_fract['mean_crust_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean crust wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean, (((crust_vol_fract['mean_crust_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((crust_vol_fract['mean_crust_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean crust dry',color='green',linestyle='solid')
+
+    plt.plot(diameters.diam_mean, (((paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean paved sediment wet',color='orange',linestyle='dashed')
+    plt.plot(diameters.diam_mean, (((paved_sed_vol_fract['mean_paved_sed_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((paved_sed_vol_fract['mean_paved_sed_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean paved sediment dry',color='orange',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dN/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(loc='upper right')
+    plt.ylim(0,1.5)
+
+    #Whole range Iceland
+    plt.figure()
+    plt.plot(diameters.diam_mean, (((surf_vol_fract['mean_surf_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((surf_vol_fract['mean_surf_vol_frac_wet'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean top of sediment wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean, (((surf_vol_fract['mean_surf_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3)))/((surf_vol_fract['mean_surf_vol_frac_dry'][0]/100)* 6 / (math.pi  * ((diameters.diam_mean * pow(10, -6)) ** 3))).sum())/dlnd,label='Mean top of sediment dry',color='green',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dN/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(loc='upper right')
+    plt.ylim(0,1.5)
+
+    #Common range with Fidas Morocco
+    plt.figure()
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], paved_sed_wet_renorm_mean_dlnd_nb[min_bin_soil:max_bin_soil],label='Mean paved sediment wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], paved_sed_dry_renorm_mean_dlnd_nb[min_bin_soil:max_bin_soil],label='Mean paved sediment dry',color='green',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dN/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(loc='upper right')
+    plt.ylim(0,2.6)
+
+    #Common range with Fidas Iceland
+    plt.figure()
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], surf_wet_renorm_mean_dlnd_nb[min_bin_soil:max_bin_soil],label='Mean top of sediment wet',color='green',linestyle='dashed')
+    plt.plot(diameters.diam_mean[min_bin_soil:max_bin_soil], surf_dry_renorm_mean_dlnd_nb[min_bin_soil:max_bin_soil],label='Mean top of sediment dry',color='green',linestyle='solid')
+
+    plt.xlabel('Mean diameter (µm)',size=14)
+    plt.ylabel('dN/dlnd',size=14)
+    plt.gca().minorticks_on()
+    plt.gca().xaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().xaxis.grid(which='major', color='black', linestyle='solid')
+    plt.gca().yaxis.grid(which='minor', color='gray', linestyle='dashed')
+    plt.gca().yaxis.grid(which='major', color='black', linestyle='solid')
+    plt.xscale('log')
+    plt.legend(loc='upper right')
+    plt.ylim(0,2.6)
+
+
+
+#We apply the BFT
+dD=diameters.diam_max-diameters.diam_min
+lamda=30
+#We consider the whole size range of the fully disturbed soil PSD
+#Morocco
+#We determine the accumulated volume fraction
+vol_frac_tot_morocco=[]
+for i,idx in enumerate(paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0]):
+    vol_frac=((paved_sed_vol_fract['mean_paved_sed_vol_frac_wet'][0]/100).iloc[0:(i+1)]).sum()
+    vol_frac_tot_morocco.append(vol_frac)
+other_terms_dN_morocco= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3))/x**2)
+other_terms_dV_morocco= diameters['diam_mean'].apply(lambda x: x*(math.exp(-(x/lamda)**3)))
+
+other_terms_dN_dDmorocco= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3))/x**3)
+other_terms_dV_dDmorocco= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3)))
+
+dN_dlnD_morocco=(vol_frac_tot_morocco*other_terms_dN_morocco)/(vol_frac_tot_morocco*other_terms_dN_dDmorocco*dD).sum()
+dV_dlnD_morocco=(vol_frac_tot_morocco*other_terms_dV_morocco)/(vol_frac_tot_morocco*other_terms_dV_dDmorocco*dD).sum()
+
+
+#Iceland
+vol_frac_tot_iceland=[]
+for i,idx in enumerate(surf_vol_fract['mean_surf_vol_frac_wet'][0]):
+    vol_frac=((surf_vol_fract['mean_surf_vol_frac_wet'][0]/100).iloc[0:(i+1)]).sum()
+    vol_frac_tot_iceland.append(vol_frac)
+other_terms_dN_iceland= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3))/x**2)
+other_terms_dV_iceland= diameters['diam_mean'].apply(lambda x: x*(math.exp(-(x/lamda)**3)))
+
+other_terms_dN_dDiceland= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3))/x**3)
+other_terms_dV_dDiceland= diameters['diam_mean'].apply(lambda x: (math.exp(-(x/lamda)**3)))
+
+
+dN_dlnD_iceland=(vol_frac_tot_iceland*other_terms_dN_iceland)/(vol_frac_tot_iceland*other_terms_dN_dDiceland*dD).sum()
+dV_dlnD_iceland=(vol_frac_tot_iceland*other_terms_dV_iceland)/(vol_frac_tot_iceland*other_terms_dV_dDiceland*dD).sum()
+
+
+#Focus on the common sizes with Fidas
+#Bin 33 (0.89-1.002)microns
+#Bin 30 (0.632-0.70)microns
+#Bin 58 (14.158-15.886)microns
+min_bin_soil=30
+max_bin_soil=58
+#We focus on the range 0.65 to 17.82microns
+#We renormalize in this range
+dN_dlnD_renorm_morocco=dN_dlnD_morocco.iloc[min_bin_soil:max_bin_soil]/(dN_dlnD_morocco.iloc[min_bin_soil:max_bin_soil]*dD[min_bin_soil:max_bin_soil]/diameters.diam_mean[min_bin_soil:max_bin_soil]).sum()
+dV_dlnD_renorm_morocco=dV_dlnD_morocco.iloc[min_bin_soil:max_bin_soil]/(dV_dlnD_morocco.iloc[min_bin_soil:max_bin_soil]*dD[min_bin_soil:max_bin_soil]/diameters.diam_mean[min_bin_soil:max_bin_soil]).sum()
+dN_dlnD_renorm_iceland=dN_dlnD_iceland.iloc[min_bin_soil:max_bin_soil]/(dN_dlnD_iceland.iloc[min_bin_soil:max_bin_soil]*dD[min_bin_soil:max_bin_soil]/diameters.diam_mean[min_bin_soil:max_bin_soil]).sum()
+dV_dlnD_renorm_iceland=dV_dlnD_iceland.iloc[min_bin_soil:max_bin_soil]/(dV_dlnD_iceland.iloc[min_bin_soil:max_bin_soil]*dD[min_bin_soil:max_bin_soil]/diameters.diam_mean[min_bin_soil:max_bin_soil]).sum()
+
+###plot comparison morocco and iceland + soil PSDs
+###plot comparison morocco and iceland
+def plot_comparison_morocco_iceland(title, lab_var_top, lab_var_bottom,
+                                    dN_dlnD_renorm_morocco,dN_dlnD_renorm_iceland,
+                                    paved_sed_wet_renorm_mean_dlnd_nb,paved_sed_dry_renorm_mean_dlnd_nb,
+                                    surf_wet_renorm_mean_dlnd_nb,surf_dry_renorm_mean_dlnd_nb,
+                                    psd_dataframe_lower_wd_u_star_avg_dlogd,
+                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd,
+                                    psd_data_smps_wd_u_star_avg_dlogd,
+                                    se_psd_data_smps_wd_u_star_avg_dlogd,
+                                    psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,
+                                    se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim,
+                                    psd_data_smps_wd_u_star_avg_dlogd_norm_lim,
+                                    se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim,
+                                    nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd,
+                                    nb_samples_psd_data_smps_wd_u_star_avg_dlogd,
+                                    diameters,diameters_smps,diameterss, u_star_law,
+                                    path_folder, name):
+    # title can be 'Upper fidas', 'Lower fidas' or 'Diffusive flux'
+    # mean_log_diam = (diameters.diam_max - diameters.diam_min) / (
+    #            np.log(diameters.diam_max) - np.log(diameters.diam_min))
+    # lab='dN/dlogd (# m⁻³)' or 'Norm. dN/dlogd' or 'dM/dlogd (μgm⁻³)' or 'Norm. dM/dlogd'
+    # type_events can be 'haboobs' or 'regular' or 'all'
+    plt.rc('ytick', labelsize=21)
+    plt.rc('xtick', labelsize=21)
+
+    labels_u_star_intervals = np.sort(u_star_law.intervals.unique())
+    labels_u_star_intervals = labels_u_star_intervals[0:-1]
+    colors_lab = ['indigo', 'blue', 'cyan', 'lightseagreen', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+                  'black']
+    if lab_var_top == 'dN/dln$\mathregular{D_i}$ (# m⁻³)':
+        # y_top0 = 0.46
+        y_top0 = 0.464
+        y_bottom0 = 0.31
+        # y_bottom0 = 0.33
+        x_left0 = 0.347
+        x_right0 = 0.474
+        x_left1 = 0.77
+        x_right1 = 0.897
+        # marks=["-v","-D","-8","-s","-p","-^","-*","-d","-h","->"]
+        ymin_top = 10 ** 1
+        ymax_top = 3 * 10 ** 8
+    elif lab_var_top == 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)' or lab_var_top == 'd|$\mathregular{F_{dep.n.}}$|/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)':
+        y_top0 = 0.453
+        # y_bottom0 = 0.30
+        y_bottom0 = 0.322
+        x_left0 = 0.329
+        x_right0 = 0.461
+        x_left1 = 0.767
+        x_right1 = 0.899
+        ymax_top = 2 * 10 ** 7
+        ymin_top = 1*10 ** 1
+
+    elif lab_var_top == 'dM/dln$\mathregular{D_i}$ (μgm⁻³)':
+        y_top0 = 0.464
+        y_bottom0 = 0.31
+        x_left0 = 0.17
+        x_right0 = 0.34
+        x_left1 = 0.594
+        x_right1 = 0.764
+        ymin_top = 8 * 10 ** (-3)
+        ymax_top = 3 * 10 ** (4)
+        # marks=["-v","-D","-8","-s","-p","-^","-*","-d","-h","->"]
+    elif lab_var_top == 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)' or lab_var_top == 'd|$\mathregular{F_{dep.m.}}$|/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)':
+        y_top0 = 0.45
+        y_bottom0 = 0.24
+        x_left0 = 0.18
+        x_right0 = 0.340
+        x_left1 = 0.619
+        x_right1 = 0.769
+        ymin_top = 8*10 ** (-7)
+        ymax_top = 8 * 10 ** (3)
+
+    if lab_var_bottom == 'Norm. dN/dln$\mathregular{D_i}$' and (
+            title == 'FidasU concentrations' or title == 'FidasL concentrations'):
+        ymin_bottom = 1 * 10 ** (-3)
+        ymax_bottom = 1.75
+    elif lab_var_bottom == 'Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$' and title == 'Diffusive flux':
+        ymin_bottom = 1 * 10 ** (-4)
+        ymax_bottom = 1.2
+    elif lab_var_bottom == 'Norm. d|$\mathregular{F_{dep.n.}}$|/dln$\mathregular{D_i}$' and title == 'Dry deposition flux':
+        ymin_bottom = 10 ** (-2)
+        ymax_bottom = 1.1
+    elif lab_var_bottom == 'Norm. dM/dln$\mathregular{D_i}$' and (
+            title == 'FidasU concentrations' or title == 'FidasL concentrations'):
+        ymin_bottom = 3 * 10 ** (-3)
+        ymax_bottom = 1.2
+    elif lab_var_bottom == 'Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$' and title == 'Diffusive flux':
+        ymin_bottom = 1 * 10 ** (-4)
+        ymax_bottom = 1.5
+    elif lab_var_bottom == 'Norm. d|$\mathregular{F_{dep.m.}}$|/dln$\mathregular{D_i}$' and title == 'Dry deposition flux':
+        ymin_bottom = 10 ** (-6)
+        ymax_bottom = 1.6
+
+    # titles_subplots = ['Wind Dir.: (≥330º - ≤360º) & (≥0º - <150º)','Wind Dir.: (≥150º - <330º) ',]
+    titles_subplots = ['Morocco','Iceland' ]
+
+    gs_top = plt.GridSpec(3, 2, hspace=0.06,wspace=0.3, height_ratios=[1.3, 0.2, 1.3])
+    fig = plt.figure()
+    all_axes = []
+    for i in range(0, 3):
+        if i == 1:
+            continue
+        else:
+            axe0 = fig.add_subplot(gs_top[i, 0])
+            axe1 = fig.add_subplot(gs_top[i, 1])
+
+        all_axes = all_axes + [axe0] + [axe1]
+
+    gs_extra1 = plt.GridSpec(1, 1, top=y_top0, bottom=y_bottom0, left=x_left0, right=x_right0)
+    gs_extra2 = plt.GridSpec(1, 1, top=y_top0, bottom=y_bottom0, left=x_left1, right=x_right1)
+
+    extra_axes = []
+    extra1 = fig.add_subplot(gs_extra1[0, 0])
+    extra2 = fig.add_subplot(gs_extra2[0, 0])
+
+    extra_axes = [extra1, extra2]
+
+    # Top subplots
+    ax1 = all_axes[0] #left panel Morocco
+    for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd.shape[0]):
+        ax1.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                 markersize=17, color=colors_lab[j], label='data')
+        ax1.fill_between(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax1.fill_between(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:],
+                         where=((psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:] -
+                                 se_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[j, 2:]) > 0), alpha=0.3,
+                         facecolor=colors_lab[j])
+    handles, labels = ax1.get_legend_handles_labels()
+    labs_int = []
+    for s, ind in enumerate(labels_u_star_intervals):
+        labs_int.append(labels_u_star_intervals[s] + ',' + str(
+            nb_samples_psd_dataframe_lower_wd_u_star_avg_dlogd.iloc[s, 0]))
+    labs_int_reg = labs_int
+    if lab_var_top == 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)' or lab_var_top == 'dN/dln$\mathregular{D_i}$ (# m⁻³)' or lab_var_top == 'd|$\mathregular{F_{dep.n.}}$|/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)':
+        loc_legend1 = 'lower left'
+        loc_legend2 = 3
+        box1 = (0.0008, 0.0008)
+        box2 = (0.02, 0.02)
+        ncol = 2
+    else:
+        loc_legend1 = 'lower right'
+        loc_legend2 = 4
+        box1 = (1, 0.0008)
+        box2 = (0.99, 0.3)
+        ncol=2
+    legend1 = ax1.legend(handles,labs_int_reg,
+                         title='u$_{*}$ (ms⁻¹), Nb. samples',
+                         title_fontsize=17, framealpha=1, frameon=True, fontsize=17, markerscale=1,
+                         handlelength=1,handletextpad=0.1, columnspacing=0.3,borderaxespad=0.05, loc=loc_legend1, bbox_to_anchor=box1, ncol=ncol)
+    leg_lines = legend1.get_lines()
+    # change the line width for the legend
+    for line in legend1.get_lines():
+        line.set_linewidth(4.0)
+    #if title=='Diffusive flux':
+        #ax1.axvline(x=diameters.diam_mean[2], color='darkblue', linestyle='dashed', linewidth=4, zorder=0)
+
+    ax2 = all_axes[1] #right panel Iceland
+    i=1 #This is to only plot the wind sector from western
+    for j in range(psd_data_smps_wd_u_star_avg_dlogd[1].shape[0]):
+        ax2.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                 markersize=17, color=colors_lab[j], label='data')
+        ax2.fill_between(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax2.fill_between(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2],
+                         where=((psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2] -
+                                 se_psd_data_smps_wd_u_star_avg_dlogd[i].iloc[j, 1:-2]) > 0), alpha=0.3,
+                         facecolor=colors_lab[j])
+    handles2, labels2 = ax2.get_legend_handles_labels()
+
+    labs_int = []
+    for s, ind in enumerate(labels_u_star_intervals):
+        labs_int.append(labels_u_star_intervals[s] + ',' + str(
+            nb_samples_psd_data_smps_wd_u_star_avg_dlogd[1].iloc[s, 0]))
+    labs_int_reg = labs_int
+    print(labs_int_reg)
+    if lab_var_top == 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)' or lab_var_top == 'dN/dln$\mathregular{D_i}$ (# m⁻³)' or lab_var_top == 'd|$\mathregular{F_{dep.n.}}$|/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)':
+        loc_legend1 = 'lower left'
+        loc_legend2 = 3
+        box1 = (0.0008, 0.0008)
+        box2 = (0.02, 0.02)
+        ncol = 2
+    else:
+        loc_legend1 = 'lower right'
+        loc_legend2 = 4
+        box1 = (1, 0.0008)
+        box2 = (0.99, 0.3)
+        ncol=2
+    legend2 = ax2.legend(handles2,labs_int_reg,
+                         title='u$_{*}$ (ms⁻¹), Nb. samples',
+                         title_fontsize=17, framealpha=1, frameon=True, fontsize=17, markerscale=1,
+                         handlelength=1,handletextpad=0.1, columnspacing=0.3,borderaxespad=0.05, loc=loc_legend1, bbox_to_anchor=box1, ncol=ncol)
+    leg_lines = legend2.get_lines()
+    # change the line width for the legend
+    for line in legend2.get_lines():
+        line.set_linewidth(4.0)
+    #if title=='Diffusive flux':
+        #ax2.axvline(x=diameters_smps.diam_mean[2], color='darkblue', linestyle='dashed', linewidth=4, zorder=0)
+        #ax2.axvline(x=diameters_smps.diam_mean[13], color='darkblue', linestyle='dashed', linewidth=4, zorder=0)
+
+# Bottom subplots
+    ax3 = all_axes[2]  #left panel Morocco
+    for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.shape[0]):
+        ax3.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_morocco, '-',color='black',lw=4)
+        ax3.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_morocco, '--',color='lime',lw=4)
+        ax3.plot(diameterss.diam_mean[26:59], paved_sed_wet_renorm_mean_dlnd_nb[26:59],linestyle='dotted',
+                 color='black',lw=3)
+        ax3.plot(diameterss.diam_mean[26:59], paved_sed_dry_renorm_mean_dlnd_nb[26:59],
+                 color='black',lw=3)
+        ax3.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                 markersize=17, color=colors_lab[j])
+        ax3.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax3.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], where=((
+                                                                                                                   psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
+                                                                                                                   j,
+                                                                                                                   2:] -
+                                                                                                                   se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
+                                                                                                                   j,
+                                                                                                                   2:]) > 0),
+                         alpha=0.3, facecolor=colors_lab[j])
+    if title=='Diffusive flux':
+        ax3.axvline(x=diameters.diam_mean[4], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        ax3.axvline(x=diameters.diam_mean[14], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+    i=1
+    ax4 = all_axes[3] #Right panel Iceland
+    for j in range(psd_data_smps_wd_u_star_avg_dlogd_norm_lim[1].shape[0]):
+        ax4.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_iceland, '-',color='black',lw=4)
+        ax4.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_iceland, '--',color='lime',lw=4)
+        ax4.plot(diameterss.diam_mean[31:62], surf_wet_renorm_mean_dlnd_nb[31:62],linestyle='dotted',
+                 color='black',lw=3)
+        ax4.plot(diameterss.diam_mean[31:62], surf_dry_renorm_mean_dlnd_nb[31:62],
+                 color='black',lw=3)
+        ax4.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                 markersize=14, color=colors_lab[j])
+        ax4.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax4.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], where=((
+                                                                                                             psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
+                                                                                                                 i].iloc[
+                                                                                                             j, 1:-2] -
+                                                                                                             se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
+                                                                                                                 i].iloc[
+                                                                                                             j, 1:-2]) > 0),
+                         alpha=0.3, facecolor=colors_lab[j])
+    for s,ax in enumerate(all_axes):
+        if s<2:
+            ax.set_ylim(ymin_top, ymax_top)
+            ax.set_title(titles_subplots[s], fontsize=25)
+            ax.set_ylabel(lab_var_top, fontsize=25)
+            ax.set_xscale('log')
+            ax.set_yscale('log')
+        else:
+            ax.set_ylim(ymin_bottom, ymax_bottom)
+            ax.set_ylabel(lab_var_bottom, fontsize=25)
+            ax.set_xscale('log')
+            ax.yaxis.set_minor_locator(AutoMinorLocator())
+        ax.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=25)
+        ax.set_xlim(0.18, 43) #(0.01,43)
+        plt.rc('ytick', labelsize=21)
+        plt.rc('xtick', labelsize=21)
+        ax.grid(b=True, which='major', color='k', linestyle='-')
+        ax.grid(b=True, which='minor', color='grey', linestyle='--')
+        # ax1.title.set_text(titles_subplots[i])
+        #ax1.set_xlabel('Mean diameter, $\mathregular{D_i}$ (µm)', fontsize=22)
+    if title=='Diffusive flux':
+        ax4.axvline(x=diameters_smps.diam_mean[1], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        ax4.axvline(x=diameters_smps.diam_mean[11], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+
+    # Extra subplots
+    ax5 = extra_axes[0]
+    for j in range(psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.shape[0]):
+        ax5.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_morocco, '-',color='black',lw=4)
+        ax5.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_morocco, '--',color='lime',lw=4)
+        ax5.plot(diameterss.diam_mean[26:59], paved_sed_wet_renorm_mean_dlnd_nb[26:59],linestyle='dotted',
+                 color='black',lw=3)
+        ax5.plot(diameterss.diam_mean[26:59], paved_sed_dry_renorm_mean_dlnd_nb[26:59],
+                 color='black',lw=3)
+        ax5.plot(diameters.diam_mean.iloc[2:], psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                 markersize=17, color=colors_lab[j])
+        ax5.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] +
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax5.fill_between(diameters.diam_mean.iloc[2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+                         psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:] -
+                         se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[j, 2:], where=((
+                                                                                                                   psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
+                                                                                                                   j,
+                                                                                                                   2:] -
+                                                                                                                   se_psd_dataframe_lower_wd_u_star_avg_dlogd_norm_lim.iloc[
+                                                                                                                   j,
+                                                                                                                   2:]) > 0),
+                         alpha=0.3, facecolor=colors_lab[j])
+
+    ax6 = extra_axes[1] #Right panel Iceland
+    for j in range(psd_data_smps_wd_u_star_avg_dlogd_norm_lim[1].shape[0]):
+        ax6.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_iceland, '-',color='black',lw=4)
+        ax6.plot(diameterss.diam_mean[30:58], dN_dlnD_renorm_iceland, '--',color='lime',lw=4)
+        ax6.plot(diameterss.diam_mean[31:62], surf_wet_renorm_mean_dlnd_nb[31:62],linestyle='dotted',
+                 color='black',lw=3)
+        ax6.plot(diameterss.diam_mean[31:62], surf_dry_renorm_mean_dlnd_nb[31:62],
+                 color='black',lw=3)
+        ax6.plot(diameters_smps.diam_mean.iloc[1:-2], psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                 markersize=17, color=colors_lab[j])
+        ax6.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] +
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], alpha=0.3,
+                         facecolor=colors_lab[j])
+        ax6.fill_between(diameters_smps.diam_mean.iloc[1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2],
+                         psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2] -
+                         se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[i].iloc[j, 1:-2], where=((
+                                                                                                             psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
+                                                                                                                 i].iloc[
+                                                                                                             j, 1:-2] -
+                                                                                                             se_psd_data_smps_wd_u_star_avg_dlogd_norm_lim[
+                                                                                                                 i].iloc[
+                                                                                                             j, 1:-2]) > 0),
+                         alpha=0.3, facecolor=colors_lab[j])
+        ax6.grid(b=True, which='major', color='k', linestyle='-')
+    for s, ax10 in enumerate(extra_axes):
+        ax10.set_ylim(ymin_bottom, ymax_bottom)
+        ax10.set_xlim(0.18, 43)  # (0.01,43)
+        plt.rc('ytick', labelsize=21)
+        plt.rc('xtick', labelsize=21)
+        ax10.set_xscale('log')
+        ax10.set_yscale('log')
+        y_minor = mticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0) * 0.1, numticks=10)
+        ax10.yaxis.set_minor_locator(y_minor)
+        ax10.yaxis.set_minor_formatter(mticker.NullFormatter())
+        ax10.xaxis.set_minor_locator(y_minor)
+        ax10.xaxis.set_minor_formatter(mticker.NullFormatter())
+        log_locator_major = mticker.LogLocator(base=10.0, numticks=2)
+        ax10.yaxis.set_major_locator(log_locator_major)
+        # Set major locator for x-axis with base 10
+        ax10.xaxis.set_major_locator(mticker.LogLocator(base=10.0))
+        ax10.grid(b=True, which='major', color='k', linestyle='-')
+        ax10.grid(b=True, which='minor', color='grey', linestyle='--')
+        ax10.axvline(x=diameters_smps.diam_mean[1], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        ax10.axvline(x=diameters_smps.diam_mean[11], color='darkred', linestyle='dashed', linewidth=4, zorder=0)
+        # ax1.title.set_text(titles_subplots[i])
+
+
+    fig.text(0.074, 0.89, '(a)', fontsize=26)
+    fig.text(0.515, 0.89, '(b)', fontsize=26)
+    fig.text(0.074, 0.472, '(c)', fontsize=26)
+    fig.text(0.515, 0.472, '(d)', fontsize=26)
+    if title=='Diffusive flux' and lab_var_top == 'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)':
+        title='Number diffusive flux'
+    elif title=='Diffusive flux' and lab_var_top == 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)':
+        title='Mass diffusive flux'
+    fig.suptitle(title, fontsize=29, y=0.95)
+    fig.tight_layout()
+    fig.set_size_inches(14, 13)
+    fig.savefig(path_folder + name, bbox_inches='tight', dpi=200)
 
 plot_comparison_morocco_iceland('Diffusive flux',
                                 'd$\mathregular{F_m}$/dln$\mathregular{D_i}$ (μgm⁻²s⁻¹)',
-                                'Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',
+                                'Norm. d$\mathregular{F_m}$/dln$\mathregular{D_i}$',dV_dlnD_renorm_morocco,dV_dlnD_renorm_iceland,paved_sed_wet_renorm_mean_dlnd,paved_sed_dry_renorm_mean_dlnd,
+                                    surf_wet_renorm_mean_dlnd,surf_dry_renorm_mean_dlnd,
                                 F_diffusive_mass_u_star_avg_dlogd,
                                 se_F_diffusive_mass_u_star_avg_dlogd,
                                 F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com,
@@ -1434,8 +2675,138 @@ plot_comparison_morocco_iceland('Diffusive flux',
                                 se_F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com,
                                 nb_samples_F_diffusive_mass_u_star_avg_dlogd,
                                 nb_samples_F_diffusive_mass_wd_u_star_avg_dlogd_iceland_com,
-                                diameters_aggreg_mor,diameters_aggreg_iceland, u_star_la_ice,
-                                path_folder, 'Fm_Morocco_Iceland_integrated_resolution')
+                                diameters_aggreg_mor,diameters_aggreg_iceland,diameters, u_star_la_ice,
+                                path_folder, 'Fm_Morocco_Iceland_integrated_resolution_with_soils_and_BFT_26032024')
+
+plot_comparison_morocco_iceland('Diffusive flux',
+                                    'd$\mathregular{F_n}$/dln$\mathregular{D_i}$ (# m⁻²s⁻¹)',
+                                    'Norm. d$\mathregular{F_n}$/dln$\mathregular{D_i}$',dN_dlnD_renorm_morocco,dN_dlnD_renorm_iceland,paved_sed_wet_renorm_mean_dlnd_nb,paved_sed_dry_renorm_mean_dlnd_nb,
+                                    surf_wet_renorm_mean_dlnd_nb,surf_dry_renorm_mean_dlnd_nb,
+                                F_diffusive_nb_u_star_avg_dlogd,
+                                se_F_diffusive_nb_u_star_avg_dlogd,
+                                F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                se_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                F_diffusive_nb_u_star_avg_dlogd_norm_lim,
+                                se_F_diffusive_nb_u_star_avg_dlogd_norm_lim,
+                                F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                se_F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com,
+                                nb_samples_F_diffusive_nb_u_star_avg_dlogd,
+                                nb_samples_F_diffusive_nb_wd_u_star_avg_dlogd_iceland_com,
+                                diameters_aggreg_mor,diameters_aggreg_iceland,diameters, u_star_la_ice,
+                                path_folder, 'Fn_Morocco_Iceland_integrated_resolution_with_soils_and_BFT_26032024')
+
+
+
+
+#Test
+plt.figure()
+colors_lab = ['indigo', 'blue', 'cyan', 'lightseagreen', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+              'black']
+for j in range(F_diffusive_nb_u_star_avg_dlogd_norm_lim.shape[0]):
+    plt.gca().plot(diameters.diam_mean[30:58], dN_dlnD_renorm_morocco, '-', color='black', lw=4)
+    plt.gca().plot(diameters.diam_mean[30:58], dN_dlnD_renorm_morocco, '--', color='lime', lw=4)
+    plt.gca().plot(diameters.diam_mean[26:59], paved_sed_wet_renorm_mean_dlnd_nb[26:59], linestyle='dotted',
+             color='black', lw=3)
+    plt.gca().plot(diameters.diam_mean[26:59], paved_sed_dry_renorm_mean_dlnd_nb[26:59],
+             color='black', lw=3)
+    plt.gca().plot(diameters_aggreg_mor.diam_mean.iloc[2:], F_diffusive_nb_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+             markersize=17, color=colors_lab[j])
+y_minor = mticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0) * 0.1, numticks=10)
+plt.gca().yaxis.set_minor_locator(y_minor)
+plt.gca().yaxis.set_minor_formatter(mticker.NullFormatter())
+plt.gca().xaxis.set_minor_locator(y_minor)
+plt.gca().xaxis.set_minor_formatter(mticker.NullFormatter())
+log_locator_major = mticker.LogLocator(base=10.0, numticks=2)
+plt.gca().yaxis.set_major_locator(log_locator_major)
+# Set major locator for x-axis with base 10
+plt.gca().xaxis.set_major_locator(mticker.LogLocator(base=10.0))
+plt.gca().grid(b=True, which='major', color='k', linestyle='-')
+plt.gca().grid(b=True, which='minor', color='grey', linestyle='--')
+plt.xscale('log')
+plt.yscale('log')
+plt.xlabel('Mean diameter',fontsize=18)
+plt.ylabel('Norm. dN/dlnD',fontsize=18)
+
+plt.figure()
+colors_lab = ['indigo', 'blue', 'cyan', 'lightseagreen', 'gold', 'darkorange', 'red', 'brown', 'darkslategrey',
+              'black']
+for j in range(F_diffusive_mass_u_star_avg_dlogd_norm_lim.shape[0]):
+    plt.gca().plot(diameters.diam_mean[30:58], dV_dlnD_renorm_morocco, '-', color='black', lw=4)
+    plt.gca().plot(diameters.diam_mean[30:58], dV_dlnD_renorm_morocco, '--', color='lime', lw=4)
+    plt.gca().plot(diameters.diam_mean[26:59], paved_sed_wet_renorm_mean_dlnd[26:59], linestyle='dotted',
+             color='black', lw=3)
+    plt.gca().plot(diameters.diam_mean[26:59], paved_sed_dry_renorm_mean_dlnd[26:59],
+             color='black', lw=3)
+    plt.gca().plot(diameters_aggreg_mor.diam_mean.iloc[2:], F_diffusive_mass_u_star_avg_dlogd_norm_lim.iloc[j, 2:],
+             markersize=17, color=colors_lab[j])
+
+y_minor = mticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0) * 0.1, numticks=10)
+plt.gca().yaxis.set_minor_locator(y_minor)
+plt.gca().yaxis.set_minor_formatter(mticker.NullFormatter())
+plt.gca().xaxis.set_minor_locator(y_minor)
+plt.gca().xaxis.set_minor_formatter(mticker.NullFormatter())
+log_locator_major = mticker.LogLocator(base=10.0, numticks=2)
+plt.gca().yaxis.set_major_locator(log_locator_major)
+# Set major locator for x-axis with base 10
+plt.gca().xaxis.set_major_locator(mticker.LogLocator(base=10.0))
+plt.gca().grid(b=True, which='major', color='k', linestyle='-')
+plt.gca().grid(b=True, which='minor', color='grey', linestyle='--')
+plt.xscale('log')
+plt.yscale('log')
+plt.xlabel('Mean diameter',fontsize=18)
+plt.ylabel('Norm. dV/dlnD',fontsize=18)
+
+plt.figure()
+for j in range(F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com[1].shape[0]):
+    plt.gca().plot(diameters.diam_mean[30:58], dN_dlnD_renorm_iceland, '-', color='black', lw=4)
+    plt.gca().plot(diameters.diam_mean[30:58], dN_dlnD_renorm_iceland, '--', color='lime', lw=4)
+    plt.gca().plot(diameters.diam_mean[31:62], surf_wet_renorm_mean_dlnd_nb[31:62], linestyle='dotted',
+             color='black', lw=3)
+    plt.gca().plot(diameters.diam_mean[31:62], surf_dry_renorm_mean_dlnd_nb[31:62],
+             color='black', lw=3)
+    plt.gca().plot(diameters_aggreg_iceland.diam_mean.iloc[1:-2], F_diffusive_nb_wd_u_star_avg_dlogd_norm_lim_iceland_com[1].iloc[j, 1:-2],
+             markersize=17, color=colors_lab[j])
+y_minor = mticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0) * 0.1, numticks=10)
+plt.gca().yaxis.set_minor_locator(y_minor)
+plt.gca().yaxis.set_minor_formatter(mticker.NullFormatter())
+plt.gca().xaxis.set_minor_locator(y_minor)
+plt.gca().xaxis.set_minor_formatter(mticker.NullFormatter())
+log_locator_major = mticker.LogLocator(base=10.0, numticks=2)
+plt.gca().yaxis.set_major_locator(log_locator_major)
+# Set major locator for x-axis with base 10
+plt.gca().xaxis.set_major_locator(mticker.LogLocator(base=10.0))
+plt.gca().grid(b=True, which='major', color='k', linestyle='-')
+plt.gca().grid(b=True, which='minor', color='grey', linestyle='--')
+plt.xscale('log')
+plt.yscale('log')
+plt.xlabel('Mean diameter',fontsize=18)
+plt.ylabel('Norm. dN/dlnD',fontsize=18)
+
+plt.figure()
+for j in range(F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com[1].shape[0]):
+    plt.gca().plot(diameters.diam_mean[30:58], dV_dlnD_renorm_iceland, '-', color='black', lw=4)
+    plt.gca().plot(diameters.diam_mean[30:58], dV_dlnD_renorm_iceland, '--', color='lime', lw=4)
+    plt.gca().plot(diameters.diam_mean[31:62], surf_wet_renorm_mean_dlnd[31:62], linestyle='dotted',
+             color='black', lw=3)
+    plt.gca().plot(diameters.diam_mean[31:62], surf_dry_renorm_mean_dlnd[31:62],
+             color='black', lw=3)
+    plt.gca().plot(diameters_aggreg_iceland.diam_mean.iloc[1:-2], F_diffusive_mass_wd_u_star_avg_dlogd_norm_lim_iceland_com[1].iloc[j, 1:-2],
+             markersize=17, color=colors_lab[j])
+y_minor = mticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0) * 0.1, numticks=10)
+plt.gca().yaxis.set_minor_locator(y_minor)
+plt.gca().yaxis.set_minor_formatter(mticker.NullFormatter())
+plt.gca().xaxis.set_minor_locator(y_minor)
+plt.gca().xaxis.set_minor_formatter(mticker.NullFormatter())
+log_locator_major = mticker.LogLocator(base=10.0, numticks=2)
+plt.gca().yaxis.set_major_locator(log_locator_major)
+# Set major locator for x-axis with base 10
+plt.gca().xaxis.set_major_locator(mticker.LogLocator(base=10.0))
+plt.gca().grid(b=True, which='major', color='k', linestyle='-')
+plt.gca().grid(b=True, which='minor', color='grey', linestyle='--')
+plt.xscale('log')
+plt.yscale('log')
+plt.xlabel('Mean diameter',fontsize=18)
+plt.ylabel('Norm. dV/dlnD',fontsize=18)
 
 def plot_fig04(u_star_la, sdir_avg15mi, F_diffusive_n, F_diffusive_mas, Q_avg15mi, sandblasting_ef,
                lower_limit_PSD_bin, upper_limit_PSD_bin, common_vals, select_wind_dir, dir_w, name, path_folder):

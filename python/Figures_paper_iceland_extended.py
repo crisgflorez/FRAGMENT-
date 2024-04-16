@@ -529,3 +529,6 @@ welas2_7['Cn_0.2_8.9'] = welas2_7.Cn
 welas2_7_mass['Cn_mass_0.2_8.9'] = welas2_7_mass.Cn_mass
 welas3_7['Cn_0.2_8.9'] = welas3_7.Cn
 welas3_7_mass['Cn_mass_0.2_8.9'] = welas3_7_mass.Cn_mass
+
+
+smps
