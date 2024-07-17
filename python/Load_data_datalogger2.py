@@ -299,9 +299,10 @@ datalogger2['wind_horizontal_2']=np.sqrt(datalogger2['Ux_CSAT3B_2']**2+datalogge
 datalogger2.shape
 rows_nans=data_datalogger2[data_datalogger2.isnull().any(axis=1)]
 
-
-name2=path_dat2+'MonitorData_20190902_1800.dat'
-name3=path_dat2+'Taula_logger_20190902_1800.dat'
+path_dat2='/esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/data_organized/original_files/datalogger2/20190914/'
+name=path_dat2+'SonicData_20190914_1100.dat'
+name2=path_dat2+'MonitorData_20190914_1100.dat'
+name3=path_dat2+'Taula_logger_20190914_1100.dat'
 datalogger2 = readTob1.read(name)
 monitorData=readTob1.read(name2)
 Taula_logger=readTob1.read(name3)

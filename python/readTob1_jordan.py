@@ -129,5 +129,5 @@ def read(filename):
 
     return all_data
 
-name = '/esarchive/scratch/cgonzal6/FRAGMENT_JORDAN/data_organized/original_files/datalogger1/CR1000XSeries_datalogger1_Tabla_1_sec.dat'
-all_data=read(name)
+#name = '/esarchive/scratch/cgonzal6/FRAGMENT_JORDAN/data_organized/original_files/datalogger1/CR1000XSeries_datalogger1_Tabla_1_sec.dat'
+#all_data=read(name)

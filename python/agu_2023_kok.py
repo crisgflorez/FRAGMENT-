@@ -385,7 +385,7 @@ if plot_temp_rh_soil_humidity==True:
                           path_folder)
 
 
-def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_n,F_diffusive_mass_ori, F_diffusive_mas, Q_avg15mi,dmean_15mi,
+def figfluxes_vs_u_star(u_star_la, color_variable_name,color_variable,F_diffusive_nb_ori, F_diffusive_n,F_diffusive_mass_ori, F_diffusive_mas, Q_avg15mi,dmean_15mi,
                common_vals, common_size_with_morocco, dir_w, name,name2, path_folder):
     # This figure has to be done with the integrated resolution of the bins (4 by 4)
     # select_wind_dir==True means we want to make the plot considering only one wind direction
@@ -409,33 +409,41 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     F_diffusive_nb.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
     F_diffusive_mass.iloc[(np.where(F_diffusive_mass.Cn_mass < 0))[0]] = np.nan
     F_diffusive_nb.iloc[(np.where(F_diffusive_nb.Cn < 0))[0]] = np.nan
-    sdir_avg15min = copy.deepcopy(sdir_avg15mi)
+    color_variable = copy.deepcopy(color_variable)
     Q_avg15min = copy.deepcopy(Q_avg15mi)
     u_star_law = copy.deepcopy(u_star_la)
 
     # We also select only the timesteps in which all the bins above the anthropogenic mode are positive
+    # 1:14 means from diam_min=0.65microns to diam_max=27.38microns
     F_diffusive_nb.loc[
-        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 1:14] <= 0).any(axis=1)].index] = np.nan
     F_diffusive_mass.loc[
-        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 1:14] <= 0).any(axis=1)].index] = np.nan
     # we filter the rest of the negative values
     F_diffusive_nb.loc[
-        F_diffusive_nb[(F_diffusive_nb.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+        F_diffusive_nb[(F_diffusive_nb.iloc[:, 1:14] <= 0).any(axis=1)].index] = np.nan
     F_diffusive_mass.loc[
-        F_diffusive_mass[(F_diffusive_mass.iloc[:, 2:14] <= 0).any(axis=1)].index] = np.nan
+        F_diffusive_mass[(F_diffusive_mass.iloc[:, 1:14] <= 0).any(axis=1)].index] = np.nan
 
     # We recalculate the total nb and mass of particles removing the first 2 bins in integrated size bin
-    # So cn and cn_mass are the total amount of particles from 0.86microns to 27.38 microns
-    F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, 2:14].sum(axis=1, min_count=1)
-    F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, 2:14].sum(axis=1, min_count=1)
-    F_diffusive_nb_orig.Cn = F_diffusive_nb_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
-    F_diffusive_mass_orig.Cn_mass = F_diffusive_mass_orig.iloc[:, 8:51].sum(axis=1, min_count=1)
+    # So cn and cn_mass are the total amount of particles from 0.65microns to 27.38 microns in integrated size bin
+    F_diffusive_nb.Cn = F_diffusive_nb.iloc[:, 1:14].sum(axis=1, min_count=1)
+    F_diffusive_mass.Cn_mass = F_diffusive_mass.iloc[:, 1:14].sum(axis=1, min_count=1)
+
+    # So cn and cn_mass are the total amount of particles from 0.65microns to 19.10 microns in original size bin to match Moroccan results
+    F_diffusive_nb_orig.Cn = F_diffusive_nb_orig.iloc[:, 4:51].sum(axis=1, min_count=1)
+    F_diffusive_mass_orig.Cn_mass = F_diffusive_mass_orig.iloc[:, 4:51].sum(axis=1, min_count=1)
 
     if common_vals == True:
+        #common vals refers to coincident measurements between F and Q
         # We remove the diffusive_flux values in which saltation flux is nan
+        # Be careful because sometimes we do not have a value of Q but we have a value of the diameter of the saltator
+        #This is because Martina considered fluxes only if fit had r^2 > 0.5
+        dmean_15min.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
         F_diffusive_mass.iloc[Q_avg15min.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
         Q_avg15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
         dmean_15min.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
+        #We remove the periods in which I have determined that there is not F with the criteria of above 0.65microns and below 27.38microns
         F_diffusive_nb_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
         F_diffusive_mass_orig.iloc[F_diffusive_mass.Cn_mass.isna().to_numpy().nonzero()[0], :] = np.nan
 
@@ -467,11 +475,16 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax1.set_axisbelow(True)
     # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
     #                 s=21, norm=norm, alpha=1, edgecolors='none')
-    sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
-                     marker="*",
-                     s=46, alpha=1, edgecolors='none', zorder=33)
-
-
+    if color_variable_name=='Wind direction 2m (°)':
+        sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=color_variable.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=50, alpha=1, edgecolors='none', zorder=33)
+    elif color_variable_name=='Saltation flux (gm⁻¹s⁻¹)':
+        sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=color_variable.Q_santri4_bf*1000, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+    elif color_variable_name=='Mean diameter of saltator (µm)':
+        sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=color_variable.dmean_Q_santri4, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
     # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, norm=norm,marker="*",
     #                 s=21,alpha=1, edgecolors='none',zorder=10)
     # We delete nan values because if not we can't apply linear regression
@@ -484,26 +497,26 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     u_star_law2 = u_star_law2.u_star_law.dropna()
 
     # We focus for u*>0.16
-    u_star_law2[u_star_law2 < 0.16] = np.nan
-    F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
+    #u_star_law2[u_star_law2 < 0.16] = np.nan
+    #F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
     F_diffusive_mass2 = F_diffusive_mass2.dropna()
     u_star_law2 = u_star_law2.dropna()
     fit = np.polyfit(np.log(u_star_law2), np.log(F_diffusive_mass2), 1)
     x = np.linspace(u_star_law2.min(), u_star_law2.max(), 1000000)
     ax1.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
-    print('F vs u* for u*>0.16m/s')
+    #print('F vs u* for u*>0.16m/s')
     print(fit)
     x_1 = sm.add_constant(np.log(u_star_law2))
     res1 = sm.OLS(endog=np.log(F_diffusive_mass2), exog=x_1).fit()
     slope = res1.params[0]
     print(res1.summary())
     ax1.text(0.011, 0.935,
-             'F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             'F=(%.2e)u$_*^{%.2f}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
              transform=ax1.transAxes,
              color='black',
              size=17, bbox=dict(facecolor='white', edgecolor='none'),
              weight='bold')  # 0.011, 0.88 'F$_{{d}}$=(%.2e)u$_*^{%.2f}$ for u$_{*}$>0.1ms⁻¹'
-
+    #F=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f
     # We focus for u*>0.2
     # u_star_law2[u_star_law2 < 0.2] = np.nan
     # F_diffusive_mass2[u_star_law2.isna().to_numpy().nonzero()[0]] = np.nan
@@ -540,9 +553,16 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
 
     # We plot saltation flux in g/ms versus u_star_law. Data are in kg but for representation we use g so we multiply by 1000
     ax2.minorticks_on()
-    sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=sdir_avg15min.sdir02, cmap=cmap,
-                     marker="*",
-                     s=46, norm=norm, alpha=1, edgecolors='none')
+    if color_variable_name=='Wind direction 2m (°)':
+        sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=color_variable.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=50, alpha=1, edgecolors='none', zorder=33)
+    elif color_variable_name=='Saltation flux (gm⁻¹s⁻¹)':
+        sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=color_variable.Q_santri4_bf*1000, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+    elif color_variable_name=='Mean diameter of saltator (µm)':
+        sc = ax2.scatter(u_star_law.u_star_law, Q_avg15min.Q_santri4_bf * 1000, c=color_variable.dmean_Q_santri4, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5,zorder=33)
 
     Q_avg15min2 = copy.deepcopy(Q_avg15min)
     u_star_law4 = copy.deepcopy(u_star_law)
@@ -552,24 +572,24 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     u_star_law4 = u_star_law4.u_star_law.dropna()
 
     # We focus for u*>0.16
-    u_star_law4[u_star_law4 < 0.16] = np.nan
-    Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
+    #u_star_law4[u_star_law4 < 0.16] = np.nan
+    #Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
     Q_avg15min2 = Q_avg15min2.dropna()
     u_star_law4 = u_star_law4.dropna()
     fit = np.polyfit(np.log(u_star_law4), np.log(Q_avg15min2 * 1000), 1)
     x = np.linspace(u_star_law4.min(), u_star_law4.max(), 1000000)
     ax2.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
-    print('Q vs u* for u*>0.16')
+    #print('Q vs u* for u*>0.16')
     print(fit)
     x_1 = sm.add_constant(np.log(u_star_law4))
     res1 = sm.OLS(endog=np.log(Q_avg15min2 * 1000), exog=x_1).fit()
     print(res1.summary())
     ax2.text(1.211, 0.935,
-             'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             'Q=(%.2e)u$_*^{%.2f}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
              transform=ax1.transAxes,
              color='black',
              size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, 0.88
-
+    #'Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f'
     # # We focus for u*>0.2
     # u_star_law4[u_star_law4 < 0.2] = np.nan
     # Q_avg15min2[u_star_law4.isna().to_numpy().nonzero()[0]] = np.nan
@@ -593,7 +613,7 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax2.set_yscale('log')
     ax2.set_ylabel('Saltation flux (gm⁻¹s⁻¹)', fontsize=17)
     ax2.set_xlabel('u$_{*}$ (ms⁻¹)', fontsize=17)
-    ax2.set_ylim(1 * 10 ** (-1), 10 ** 3)
+    ax2.set_ylim(1 * 10 ** (-2), 10 ** 3)
     # ax2.set_ylim(1 * 10 ** (-5), 10 ** 0)
     ax2.set_xlim(0.1, 0.7)
     ax2.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
@@ -604,8 +624,16 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax2.xaxis.grid(which='major', color='black', linestyle='dashed')
     ax2.xaxis.grid(which='minor', color='gray', linestyle='dashed')
 
-    sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*", s=46,
-                     norm=norm, alpha=1, edgecolors='none')
+    if color_variable_name=='Wind direction 2m (°)':
+        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=color_variable.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=50, alpha=1, edgecolors='none', zorder=33)
+    elif color_variable_name=='Saltation flux (gm⁻¹s⁻¹)':
+        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=color_variable.Q_santri4_bf*1000, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+    elif color_variable_name=='Mean diameter of saltator (µm)':
+        sc = ax3.scatter(u_star_law.u_star_law, sandblasting_eff, c=color_variable.dmean_Q_santri4, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
     sandblasting_eff2 = copy.deepcopy(sandblasting_eff)
     u_star_law5 = copy.deepcopy(u_star_law)
     sandblasting_eff2.iloc[u_star_law5.u_star_law.isna().to_numpy().nonzero()[0], :] = np.nan
@@ -614,24 +642,24 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     u_star_law5 = u_star_law5.u_star_law.dropna()
 
     # We focus for u*>0.16
-    u_star_law5[u_star_law5 < 0.16] = np.nan
-    sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
+    #u_star_law5[u_star_law5 < 0.16] = np.nan
+    #sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
     sandblasting_eff2 = sandblasting_eff2.dropna()
     u_star_law5 = u_star_law5.dropna()
     fit = np.polyfit(np.log(u_star_law5), np.log(sandblasting_eff2), 1)
     x = np.linspace(u_star_law5.min(), u_star_law5.max(), 1000000)
     ax3.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
-    print('F/Q vs u* for u*>0.16m/s')
+    #print('F/Q vs u* for u*>0.16m/s')
     print(fit)
     x_1 = sm.add_constant(np.log(u_star_law5))
     res1 = sm.OLS(endog=np.log(sandblasting_eff2), exog=x_1).fit()
     print(res1.summary())
     ax3.text(0.011, -0.25,
-             'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             'F/Q=(%.2e)u$_*^{%.2f}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
              transform=ax1.transAxes,
              color='black',
              size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 0.011, -0.307
-
+    #'F/Q=(%.2e)u$_*^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f'
     # # We focus for u*>0.2
     # u_star_law5[u_star_law5 < 0.2] = np.nan
     # sandblasting_eff2[u_star_law5.isna().to_numpy().nonzero()[0]] = np.nan
@@ -665,9 +693,17 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax3.xaxis.grid(which='minor', color='gray', linestyle='dashed')
     ax3.minorticks_on()
 
-    sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=sdir_avg15min.sdir02, cmap=cmap, marker="*",
-                     s=46,
-                     norm=norm, alpha=1, edgecolors='none')  # s=18 and alpha=0.2 //alpha=0.3 and marker='o'
+    if color_variable_name=='Wind direction 2m (°)':
+        sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=color_variable.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=50, alpha=1, edgecolors='none', zorder=33)
+    elif color_variable_name=='Saltation flux (gm⁻¹s⁻¹)':
+        sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=color_variable.Q_santri4_bf*1000, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+    elif color_variable_name=='Mean diameter of saltator (µm)':
+        sc = ax4.scatter(Q_avg15min.Q_santri4_bf * 1000, sandblasting_eff, c=color_variable.dmean_Q_santri4, cmap='hot_r',
+                         s=50, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+
     sandblasting_eff3 = copy.deepcopy(sandblasting_eff)
     Q_avg15min3 = copy.deepcopy(Q_avg15min)
     sandblasting_eff3.iloc[Q_avg15min3.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
@@ -680,14 +716,14 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     Q_avg15min4 = copy.deepcopy(Q_avg15min)
     sandblasting_eff4.iloc[Q_avg15min4.Q_santri4_bf.isna().to_numpy().nonzero()[0], :] = np.nan
     Q_avg15min4.iloc[sandblasting_eff4[0].isna().to_numpy().nonzero()[0], :] = np.nan
-    sandblasting_eff4[u_star_law.u_star_law < 0.16] = np.nan
-    Q_avg15min4[u_star_law.u_star_law < 0.16] = np.nan
+    #sandblasting_eff4[u_star_law.u_star_law < 0.16] = np.nan
+    #Q_avg15min4[u_star_law.u_star_law < 0.16] = np.nan
 
     sandblasting_eff4 = sandblasting_eff4[0].dropna()
     Q_avg15min4 = Q_avg15min4.Q_santri4_bf.dropna()
 
     fit = np.polyfit(np.log(Q_avg15min4 * 1000), np.log(sandblasting_eff4), 1)
-    print('F/Q vs Q for u*>0.16m/s')
+    #print('F/Q vs Q for u*>0.16m/s')
     print(fit)
     x_1 = sm.add_constant(np.log(Q_avg15min4 * 1000))
     res1 = sm.OLS(endog=np.log(sandblasting_eff4), exog=x_1).fit()
@@ -696,11 +732,11 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax4.scatter(x, x ** fit[0] * np.exp(fit[1]), color='black', s=0.6, alpha=0.6, zorder=0)
     # regression equations
     ax4.text(1.211, -0.256,
-             'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
+             'F/Q=(%.2e)Q$^{%.2f}$, R$^2$=%.2f' % (np.exp(fit[1]), fit[0], res1.rsquared),
              transform=ax1.transAxes,
              color='black',
              size=17, bbox=dict(facecolor='white', edgecolor='none'), weight='bold')  # 1.211, -0.310
-
+    # 'F/Q=(%.2e)Q$^{%.2f}$ for u$_{*}$>u$_{*th}$, R$^2$=%.2f'
     # # We focus for u*>0.2
     # sandblasting_eff5 = copy.deepcopy(sandblasting_eff)
     # Q_avg15min5 = copy.deepcopy(Q_avg15min)
@@ -743,11 +779,18 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
 
     # Adding the colorbar
     cbaxes = fig2.add_axes([0.13, 0.92, 0.765, 0.01])
-    axcb = fig2.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+    if color_variable_name=='Wind direction 2m (°)':
+        axcb = fig2.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+    elif color_variable_name == 'Saltation flux (gm⁻¹s⁻¹)':
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.mappable.set_clim(0,135)  # For Q between 0 and 135 and for dmean between 115-295
+    elif color_variable_name == 'Mean diameter of saltator (µm)':
+        axcb = fig2.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.mappable.set_clim(115,295)  # For Q between 0 and 135 and for dmean between 115-295
     axcb.ax.tick_params(labelsize=12)
     axcb.solids.set(alpha=1)
     # axcb.mappable.set_clim(-6,2)
-    axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+    axcb.set_label(color_variable_name, fontsize=17, labelpad=-44)
     fig2.text(0.07, 0.865, '(a)', fontsize=18)
     fig2.text(0.49, 0.865, '(b)', fontsize=18)
     fig2.text(0.07, 0.465, '(c)', fontsize=18)
@@ -762,25 +805,31 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     plt.rc('ytick', labelsize=15)
     plt.rc('xtick', labelsize=15)
 
-    a = np.linspace(0, 360, 9)
-    colors_new_cmap = ['#8B0000', '#EE6A50', '#FFE7BA', '#EEC900', '#8B8989', '#00EEEE', '#3A5FCD', '#00008B']
-
-    b = []
-    for i in colors_new_cmap:
-        b.append(mpl.colors.to_hex(i))
-
-    cmap = mpl.colors.LinearSegmentedColormap.from_list(
-        'Custom cmap', b, len(a) - 1)
-
-    norm = mpl.colors.BoundaryNorm(a, len(a) - 1)
-
     ax1.minorticks_on()
     ax1.set_axisbelow(True)
-    # sc = ax1.scatter(u_star_law.u_star_law, F_diffusive_mass.Cn_mass, c=zeta_law.zeta_law, cmap=cmap, marker="*",
-    #                 s=21, norm=norm, alpha=1, edgecolors='none')
-    sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4, c=sdir_avg15min.sdir02, cmap=cmap, norm=norm,
-                     marker="*",
-                     s=46, alpha=1, edgecolors='none', zorder=33)
+    if color_variable_name=='Wind direction 2m (°)':
+        sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4, c=color_variable.sdir02, cmap=cmap, norm=norm,
+                         marker="*",
+                         s=90, alpha=1, edgecolors='none', zorder=33)
+        # Adding the colorbar
+        cbaxes = fig3.add_axes([0.13, 0.92, 0.765, 0.01])
+        axcb = fig3.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
+        axcb.ax.tick_params(labelsize=12)
+        axcb.solids.set(alpha=1)
+        axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
+    elif color_variable_name=='Saltation flux (gm⁻¹s⁻¹)':
+        sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4, c=color_variable.Q_santri4_bf*1000, cmap='hot_r',
+                         s=90, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
+        # Adding the colorbar
+        cbaxes = fig3.add_axes([0.13, 0.92, 0.765, 0.01])
+        axcb = fig3.colorbar(sc, cax=cbaxes, orientation='horizontal')
+        axcb.mappable.set_clim(0, 135)  # For Q between 0 and 135 and for dmean between 115-295
+        axcb.ax.tick_params(labelsize=12)
+        axcb.solids.set(alpha=1)
+        axcb.set_label('Saltation flux (gm⁻¹s⁻¹)', fontsize=17, labelpad=-44)
+    elif color_variable_name=='Mean diameter of saltator (µm)':
+        sc = ax1.scatter(u_star_law.u_star_law, dmean_15min.dmean_Q_santri4,
+                         s=90, alpha=1, edgecolors='black', linewidths=0.5, zorder=33)
 
     ax1.set_xscale('log')
     #ax1.set_yscale('log')
@@ -796,13 +845,6 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
     ax1.yaxis.grid(which='minor', color='gray', linestyle='dashed')
     ax1.xaxis.grid(which='major', color='black', linestyle='dashed')
     ax1.xaxis.grid(which='minor', color='gray', linestyle='dashed')
-    # Adding the colorbar
-    cbaxes = fig3.add_axes([0.13, 0.92, 0.765, 0.01])
-    axcb = fig3.colorbar(sc, cax=cbaxes, ticks=a, orientation='horizontal')
-    axcb.ax.tick_params(labelsize=12)
-    axcb.solids.set(alpha=1)
-    # axcb.mappable.set_clim(-6,2)
-    axcb.set_label('Wind direction 2m (°)', fontsize=17, labelpad=-44)
     fig3.tight_layout()
     fig3.set_size_inches(18, 12)
     fig3.savefig(path_folder + '/' + name2, bbox_inches='tight', dpi=600)
@@ -811,10 +853,20 @@ def figfluxes_vs_u_star(u_star_la, sdir_avg15mi,F_diffusive_nb_ori, F_diffusive_
 if plot_figfluxes_vs_u_star == True:
     plt.rc('ytick', labelsize=15)
     plt.rc('xtick', labelsize=15)
-    figfluxes_vs_u_star(u_star_law_iceland, sdir_avg15min_iceland, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+    figfluxes_vs_u_star(u_star_law_iceland,'Wind direction 2m (°)', sdir_avg15min_iceland, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
                F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
                True, True, '',
-               'figfluxes_against_u_star086to19.png', 'dmean_against_u_star.png',
+               'figfluxes_against_u_star065to19_by_wind_direction.png', 'dmean_against_u_star_by_wind_direction.png',
+               path_folder)
+    figfluxes_vs_u_star(u_star_law_iceland,'Saltation flux (gm⁻¹s⁻¹)', Q_avg15min, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+               F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
+               True, True, '',
+               'figfluxes_against_u_star065to19_by_Q.png', 'dmean_against_u_star_by_Q.png',
+               path_folder)
+    figfluxes_vs_u_star(u_star_law_iceland,'Mean diameter of saltator (µm)', dmean_15min, F_diffusive_nb_iceland, F_diffusive_nb_aggregate_iceland,
+               F_diffusive_mass_iceland, F_diffusive_mass_aggregate_iceland, Q_avg15min, dmean_15min,
+               True, True, '',
+               'figfluxes_against_u_star065to19_by_mean_diam_saltator.png', 'dmean_against_u_star.png',
                path_folder)
 
 

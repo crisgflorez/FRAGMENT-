@@ -34,7 +34,7 @@ import metpy.calc
 
 #We create 2 different netcdf files to have the same timestamp for fidas1_up and fidas2_dowm
 #We changed the height of fidas2_down on 7th September to avoid floodings
-#First file contains data until 7th October and the second one from that time
+#First file contains data until 7th September and the second one from that time
 
 class fidas1_upper_level2_avg15(object):
     """ Class to format data from the campaigns in FRAGMENT """

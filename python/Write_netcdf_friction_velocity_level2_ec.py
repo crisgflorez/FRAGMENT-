@@ -33,9 +33,7 @@ from collections import OrderedDict
 from Open_netcdf_files import open_datalogger_netcdf
 from wind_direction_mean_functions import hor_wspd
 
-#We create 2 different netcdf files to have the same timestamp for fidas1_up and fidas2_dowm
-#We changed the height of fidas2_down on 7th September to avoid floodings
-#First file contains data until 7th October and the second one from that time
+#We create 7files: u_star_ec.nc, L_ec.nc, hfx_ec.nc, zeta_ec.nc, uw_ec.nc, vw_ec.nc, wT_ec.nc
 
 class friction_velocity_level2_15min_ec(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -101,8 +99,8 @@ class friction_velocity_level2_15min_ec(object):
         }
 
 
-    # Here we define all the variables of fidas1_up
-    # We will create a netcdf file for psd_up and another one for operating parameters
+    # Here we define all the variables
+    # We will create a netcdf file for u_star_ec.nc, L_ec.nc, hfx_ec.nc, zeta_ec.nc, uw_ec.nc, vw_ec.nc, wT_ec.nc
     def _nc_vars(self):
         return {
             'u_star_surf_ec': {

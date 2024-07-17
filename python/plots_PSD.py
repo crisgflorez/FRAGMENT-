@@ -43,7 +43,8 @@ def type_plot(x):
 
     if x == 3:
         hours = md.MinuteLocator(interval=30)
-        dateFmt = md.DateFormatter('%d%b %H:%M')
+        #dateFmt = md.DateFormatter('%d%b %H:%M')
+        dateFmt = md.DateFormatter('%H:%M')
         xlocator = md.MinuteLocator(byminute=[0, 15, 30, 45], interval=1)
 
     if x == 4:
