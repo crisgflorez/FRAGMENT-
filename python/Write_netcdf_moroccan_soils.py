@@ -26,11 +26,15 @@ import math
 from datetime import datetime
 
 
-#We create 2 netcdf files one containing data about the mean and median volume fraction of the crusts samples collected at L'Bour using dry and wet techniques
+#We create 4 netcdf files one containing data about the mean and median volume fraction of the crusts samples collected at L'Bour using dry and wet techniques
 #another one containing data about the mean and median volume fraction but for the paved sediment random samples collected at L'Bour using dry and wet techniques
+#another one containing data about the mean and median volume fraction for the sand (dune) samples collected at L'Bour. In this case these samples are NOT RANDOM.
+#another one containing data about the mean and median volume fraction but for the sediment random samples collected at L'Bour using dry and wet techniques
 #NOTE: Adolfo told me that the random samples at L'Bour goes from sample 49 to 102
 #There are other samples taken at L'Bour for example sample 18 or 19 but they are not random
-
+#original soil data are already divided by dlog10d=log10(dmax)-log10(dmin)
+#Before dividing by dlog10d the sum of each row is 100
+#After dividing by dlog10d the sum of each row is 2000
 
 class soil_psds_level2(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -60,10 +64,19 @@ class soil_psds_level2(object):
         self.mean_paved_sed_vol_frac_wet = None
         self.median_paved_sed_vol_frac_dry = None
         self.median_paved_sed_vol_frac_wet = None
+        self.mean_sed_vol_frac_dry = None
+        self.mean_sed_vol_frac_wet = None
+        self.median_sed_vol_frac_dry = None
+        self.median_sed_vol_frac_wet = None
         self.mean_crust_vol_frac_dry = None
         self.mean_crust_vol_frac_wet = None
         self.median_crust_vol_frac_dry = None
         self.median_crust_vol_frac_wet = None
+
+        self.mean_sand_vol_frac_dry = None
+        self.mean_sand_vol_frac_wet = None
+        self.median_sand_vol_frac_dry = None
+        self.median_sand_vol_frac_wet = None
 
         self.station_name = 'El_Bour'
         self.station = 1 #because there is only one station
@@ -106,7 +119,7 @@ class soil_psds_level2(object):
                     'missing_value': self.fillval,
                     'units': '%',
                     'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
-                    'long_name': "Mean volume fraction of paved_sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                    'long_name': "Mean volume fraction of paved sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
                 },
                 'val': self.mean_paved_sed_vol_frac_wet,
             },
@@ -117,7 +130,7 @@ class soil_psds_level2(object):
                     'missing_value': self.fillval,
                     'units': '%',
                     'instrument': 'Laser diffractometer with the Scirocco',
-                    'long_name': "Median volume fraction of paved_sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
+                    'long_name': "Median volume fraction of paved sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
                 },
                 'val': self.median_paved_sed_vol_frac_dry,
             },
@@ -128,7 +141,7 @@ class soil_psds_level2(object):
                     'missing_value': self.fillval,
                     'units': '%',
                     'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
-                    'long_name': "Median volume fraction of paved_sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                    'long_name': "Median volume fraction of paved sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
                 },
                 'val': self.median_paved_sed_vol_frac_wet,
             },
@@ -175,6 +188,94 @@ class soil_psds_level2(object):
                     'long_name': "Median volume fraction of crust samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
                 },
                 'val': self.median_crust_vol_frac_wet,
+            },
+            'mean_sand_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Mean volume fraction of sand dune samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
+                },
+                'val': self.mean_sand_vol_frac_dry,
+            },
+            'mean_sand_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Mean volume fraction of sand dune samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                },
+                'val': self.mean_sand_vol_frac_wet,
+            },
+            'median_sand_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Median volume fraction of sand dune samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
+                },
+                'val': self.median_sand_vol_frac_dry,
+            },
+            'median_sand_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Median volume fraction of sand dune samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                },
+                'val': self.median_sand_vol_frac_wet,
+            },
+            'mean_sed_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Mean volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
+                },
+                'val': self.mean_sed_vol_frac_dry,
+            },
+            'mean_sed_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Mean volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                },
+                'val': self.mean_sed_vol_frac_wet,
+            },
+            'median_sed_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Median volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the minimally dispersed technique",
+                },
+                'val': self.median_sed_vol_frac_dry,
+            },
+            'median_sed_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Median volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Morocco in 2019 using the fully dispersed technique",
+                },
+                'val': self.median_sed_vol_frac_wet,
             },
         }
 
@@ -271,6 +372,12 @@ class soil_psds_level2(object):
         elif (ncvar == 'mean_crust_vol_frac_dry'):
             # output file name
             fname = os.path.join(outdir, "%s.nc" % ('crust_vol_fract'))
+        elif (ncvar == 'mean_sand_vol_frac_dry'):
+            # output file name
+            fname = os.path.join(outdir, "%s.nc" % ('sand_vol_fract'))
+        elif (ncvar == 'mean_sed_vol_frac_dry'):
+            # output file name
+            fname = os.path.join(outdir, "%s.nc" % ('sed_vol_fract'))
 
         fout = nc(fname, 'w')
         print(fname)
@@ -282,7 +389,7 @@ class soil_psds_level2(object):
             fout.createDimension(dim, nc_dims[dim])
 
         global_attributes = {
-            'source': "Measurements conducted during FRAGMENT field campaign in Morocco 2019; Data analyzed in the lab by Adolfo González Romero (adolfogonzalezromero@gmail.com) and processed by Cristina González Flórez (crisgf95@yahoo.es)",
+            'source': "Measurements conducted during FRAGMENT field campaign in Morocco 2019; Data analyzed in the lab by Adolfo González Romero (adolfogonzalezromero@gmail.com) and netcdf files created by Cristina González Flórez (crisgf95@yahoo.es)",
         }
 
         # Add global attributes to the NetCDF file
@@ -340,6 +447,33 @@ class soil_psds_level2(object):
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
 
+        elif (ncvar == 'mean_sand_vol_frac_dry'): #this is to save all the meteo parameters in the same file
+            sand_vars = list(nc_vars.keys())[8:12]
+            for var_sand in sand_vars:
+                # Now we record the desirable variable in the netcdf
+                var = fout.createVariable(var_sand, nc_vars[var_sand]['dtype'], nc_vars[var_sand]['dims'],
+                                          zlib=True, fill_value=self.fillval)
+                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
+                var.setncatts(nc_vars[var_sand]['attrs'])
+                tmp = nc_vars[var_sand]['val']
+                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
+                      (var_sand, var.shape, tmp[~tmp.mask].shape, tmp.shape))
+                var[:] = tmp  # nc_vars[ncvar]['val']
+            fout.close()
+        elif (ncvar == 'mean_sed_vol_frac_dry'): #this is to save all the meteo parameters in the same file
+            sed_vars = list(nc_vars.keys())[12:16]
+            for var_sed in sed_vars:
+                # Now we record the desirable variable in the netcdf
+                var = fout.createVariable(var_sed, nc_vars[var_sed]['dtype'], nc_vars[var_sed]['dims'],
+                                          zlib=True, fill_value=self.fillval)
+                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
+                var.setncatts(nc_vars[var_sed]['attrs'])
+                tmp = nc_vars[var_sed]['val']
+                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
+                      (var_sed, var.shape, tmp[~tmp.mask].shape, tmp.shape))
+                var[:] = tmp  # nc_vars[ncvar]['val']
+            fout.close()
+
     def retrieve_stations(self, ncvar, st_file=None):
         """ Read txt file and load coords """
 
@@ -361,7 +495,7 @@ class soil_psds_level2(object):
         #Variables of the netcdf are specified at the beginning inside _nc_vars()
         #All the netcdf files are in: /esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a and inside this folder we create one folder per instrument
         for ncvar in self._nc_vars():
-            if (ncvar == 'mean_paved_sed_vol_frac_wet' or ncvar == 'median_paved_sed_vol_frac_dry' or ncvar == 'median_paved_sed_vol_frac_wet' or ncvar == 'mean_crust_vol_frac_wet' or ncvar == 'median_crust_vol_frac_dry' or ncvar == 'median_crust_vol_frac_wet'):
+            if (ncvar == 'mean_paved_sed_vol_frac_wet' or ncvar == 'median_paved_sed_vol_frac_dry' or ncvar == 'median_paved_sed_vol_frac_wet' or ncvar == 'mean_crust_vol_frac_wet' or ncvar == 'median_crust_vol_frac_dry' or ncvar == 'median_crust_vol_frac_wet'or ncvar == 'mean_sand_vol_frac_wet' or ncvar == 'median_sand_vol_frac_dry' or ncvar == 'median_sand_vol_frac_wet' or ncvar == 'mean_sed_vol_frac_wet' or ncvar == 'median_sed_vol_frac_dry' or ncvar == 'median_sed_vol_frac_wet'):
                 continue
             #ncvar are declared in _nc_vars
             self.retrieve_stations(ncvar,st_file=self.st_file)
@@ -393,6 +527,11 @@ class soil_psds_level2(object):
             (data_soil_PSD_dry_dlogd_m.location == "L'BOUR") & (data_soil_PSD_dry_dlogd_m.type == 'CRUST')]).iloc[:, 5:] * dlogd
         paved_sed_dry_m = (data_soil_PSD_dry_dlogd_m[
             (data_soil_PSD_dry_dlogd_m.location == "L'BOUR") & (data_soil_PSD_dry_dlogd_m.type == 'SED SURF') & (data_soil_PSD_dry_dlogd_m.Sample >48)]).iloc[:, 5:] * dlogd
+        sed_dry_m = (data_soil_PSD_dry_dlogd_m[
+            (data_soil_PSD_dry_dlogd_m.location == "L'BOUR") & (data_soil_PSD_dry_dlogd_m.type == 'SED') & (
+                        data_soil_PSD_dry_dlogd_m.Sample > 48)]).iloc[:, 5:] * dlogd
+        sand_dry_m = (data_soil_PSD_dry_dlogd_m[
+            (data_soil_PSD_dry_dlogd_m.location == "L'BOUR") & (data_soil_PSD_dry_dlogd_m.type == 'SAND')]).iloc[:, 5:] * dlogd
 
         path = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_soil_PSD_Adolfo/PSD_wet_morocco.xlsx'
         data_soil_PSD_wet_dlogd_m = pd.read_excel(path)
@@ -419,13 +558,18 @@ class soil_psds_level2(object):
             (data_soil_PSD_wet_dlogd_m.location == "L'BOUR") & (data_soil_PSD_wet_dlogd_m.type == 'CRUST')]).iloc[:, 5:] * dlogd
         paved_sed_wet_m = (data_soil_PSD_wet_dlogd_m[
             (data_soil_PSD_wet_dlogd_m.location == "L'BOUR") & (data_soil_PSD_wet_dlogd_m.type == 'SED SURF')& (data_soil_PSD_wet_dlogd_m.Sample >48)]).iloc[:, 5:] * dlogd
+        sed_wet_m = (data_soil_PSD_wet_dlogd_m[
+            (data_soil_PSD_wet_dlogd_m.location == "L'BOUR") & (data_soil_PSD_wet_dlogd_m.type == 'SED') & (
+                        data_soil_PSD_wet_dlogd_m.Sample > 48)]).iloc[:, 5:] * dlogd
+        sand_wet_m = (data_soil_PSD_wet_dlogd_m[
+            (data_soil_PSD_wet_dlogd_m.location == "L'BOUR") & (data_soil_PSD_wet_dlogd_m.type == 'SAND')]).iloc[:, 5:] * dlogd
 
-        return diameterss,paved_sed_dry_m,paved_sed_wet_m,crust_dry_m,crust_wet_m
+        return diameterss,paved_sed_dry_m,paved_sed_wet_m,crust_dry_m,crust_wet_m,sand_dry_m,sand_wet_m,sed_dry_m,sed_wet_m
 
     def retrieve_soil_psds_level2data(self):
         """ This function calls the functions defined above, assign values to the netcdf variables and creating netcdf files """
 
-        diameterss,paved_sed_dry_m,paved_sed_wet_m,crust_dry_m,crust_wet_m = self.load_soil_data()
+        diameterss,paved_sed_dry_m,paved_sed_wet_m,crust_dry_m,crust_wet_m,sand_dry_m,sand_wet_m,sed_dry_m,sed_wet_m = self.load_soil_data()
         self.diam_min =(diameterss.diam_min).to_numpy()
         self.diam_mean = (diameterss.diam_mean).to_numpy()
         self.diam_max =(diameterss.diam_max).to_numpy()
@@ -454,28 +598,69 @@ class soil_psds_level2(object):
         # plt.ylabel('Volume fraction (%)', fontsize=20)
         # plt.legend()
 
-        paved_sed_dry_m_dry_mean = (paved_sed_dry_m.iloc[:,:].mean()).to_numpy()
-        paved_sed_wet_m_wet_mean = (paved_sed_wet_m.iloc[:,:].mean()).to_numpy()
-        crust_dry_m_dry_mean = (crust_dry_m.iloc[:,:].mean()).to_numpy()
-        crust_wet_m_wet_mean = (crust_wet_m.iloc[:,:].mean()).to_numpy()
+        paved_sed_dry_m_mean = (paved_sed_dry_m.iloc[:,:].mean())
+        paved_sed_wet_m_mean = (paved_sed_wet_m.iloc[:,:].mean())
+        sed_dry_m_mean = (sed_dry_m.iloc[:,:].mean())
+        sed_wet_m_mean = (sed_wet_m.iloc[:,:].mean())
+        crust_dry_m_mean = (crust_dry_m.iloc[:,:].mean())
+        crust_wet_m_mean = (crust_wet_m.iloc[:,:].mean())
+        sand_dry_m_mean = (sand_dry_m.iloc[:,:].mean())
+        sand_wet_m_mean = (sand_wet_m.iloc[:,:].mean())
 
-        paved_sed_dry_m_dry_median = (paved_sed_dry_m.iloc[:,:].median()).to_numpy()
-        paved_sed_wet_m_wet_median = (paved_sed_wet_m.iloc[:,:].median()).to_numpy()
-        crust_dry_m_dry_median = (crust_dry_m.iloc[:,:].median()).to_numpy()
-        crust_wet_m_wet_median = (crust_wet_m.iloc[:,:].median()).to_numpy()
+        paved_sed_dry_m_median = (paved_sed_dry_m.iloc[:,:].median())
+        paved_sed_wet_m_median = (paved_sed_wet_m.iloc[:,:].median())
+        sed_dry_m_median = (sed_dry_m.iloc[:,:].median())
+        sed_wet_m_median = (sed_wet_m.iloc[:,:].median())
+        crust_dry_m_median = (crust_dry_m.iloc[:,:].median())
+        crust_wet_m_median = (crust_wet_m.iloc[:,:].median())
+        sand_dry_m_median = (sand_dry_m.iloc[:,:].median())
+        sand_wet_m_median = (sand_wet_m.iloc[:,:].median())
+
+        #We renormalize the mean and median so the sum is 100
+        paved_sed_dry_m_mean_renorm = ((paved_sed_dry_m_mean/paved_sed_dry_m_mean.sum())*100).to_numpy()
+        paved_sed_wet_m_mean_renorm = ((paved_sed_wet_m_mean/paved_sed_wet_m_mean.sum())*100).to_numpy()
+        sed_dry_m_mean_renorm = ((sed_dry_m_mean / sed_dry_m_mean.sum()) * 100).to_numpy()
+        sed_wet_m_mean_renorm = ((sed_wet_m_mean / sed_wet_m_mean.sum()) * 100).to_numpy()
+        crust_dry_m_mean_renorm = ((crust_dry_m_mean/crust_dry_m_mean.sum())*100).to_numpy()
+        crust_wet_m_mean_renorm = ((crust_wet_m_mean/crust_wet_m_mean.sum())*100).to_numpy()
+        sand_dry_m_mean_renorm = ((sand_dry_m_mean/sand_dry_m_mean.sum())*100).to_numpy()
+        sand_wet_m_mean_renorm = ((sand_wet_m_mean/sand_wet_m_mean.sum())*100).to_numpy()
+
+        paved_sed_dry_m_median_renorm = ((paved_sed_dry_m_median/paved_sed_dry_m_median.sum())*100).to_numpy()
+        paved_sed_wet_m_median_renorm = ((paved_sed_wet_m_median/paved_sed_wet_m_median.sum())*100).to_numpy()
+        sed_dry_m_median_renorm = ((sed_dry_m_median/sed_dry_m_median.sum())*100).to_numpy()
+        sed_wet_m_median_renorm = ((sed_wet_m_median/sed_wet_m_median.sum())*100).to_numpy()
+        crust_dry_m_median_renorm = ((crust_dry_m_median/crust_dry_m_median.sum())*100).to_numpy()
+        crust_wet_m_median_renorm = ((crust_wet_m_median/crust_wet_m_median.sum())*100).to_numpy()
+        sand_dry_m_median_renorm = ((sand_dry_m_median/sand_dry_m_median.sum())*100).to_numpy()
+        sand_wet_m_median_renorm = ((sand_wet_m_median/sand_wet_m_median.sum())*100).to_numpy()
 
         print("Setting variables ...")
         #We put a mask to differentiate nan values
         self.nb_size_intervals = paved_sed_dry_m.shape[1]
-        self.mean_paved_sed_vol_frac_dry = np.ma.masked_where(np.isnan(paved_sed_dry_m_dry_mean), paved_sed_dry_m_dry_mean)
-        self.mean_paved_sed_vol_frac_wet = np.ma.masked_where(np.isnan(paved_sed_wet_m_wet_mean), paved_sed_wet_m_wet_mean)
-        self.median_paved_sed_vol_frac_dry = np.ma.masked_where(np.isnan(paved_sed_dry_m_dry_median), paved_sed_dry_m_dry_median)
-        self.median_paved_sed_vol_frac_wet = np.ma.masked_where(np.isnan(paved_sed_wet_m_wet_median), paved_sed_wet_m_wet_median)
+        self.mean_paved_sed_vol_frac_dry = np.ma.masked_where(np.isnan(paved_sed_dry_m_mean_renorm), paved_sed_dry_m_mean_renorm)
+        self.mean_paved_sed_vol_frac_wet = np.ma.masked_where(np.isnan(paved_sed_wet_m_mean_renorm), paved_sed_wet_m_mean_renorm)
+        self.median_paved_sed_vol_frac_dry = np.ma.masked_where(np.isnan(paved_sed_dry_m_median_renorm), paved_sed_dry_m_median_renorm)
+        self.median_paved_sed_vol_frac_wet = np.ma.masked_where(np.isnan(paved_sed_wet_m_median_renorm), paved_sed_wet_m_median_renorm)
 
-        self.mean_crust_vol_frac_dry = np.ma.masked_where(np.isnan(crust_dry_m_dry_mean), crust_dry_m_dry_mean)
-        self.mean_crust_vol_frac_wet = np.ma.masked_where(np.isnan(crust_wet_m_wet_mean), crust_wet_m_wet_mean)
-        self.median_crust_vol_frac_dry = np.ma.masked_where(np.isnan(crust_dry_m_dry_median), crust_dry_m_dry_median)
-        self.median_crust_vol_frac_wet = np.ma.masked_where(np.isnan(crust_wet_m_wet_median), crust_wet_m_wet_median)
+        self.mean_sed_vol_frac_dry = np.ma.masked_where(np.isnan(sed_dry_m_mean_renorm), sed_dry_m_mean_renorm)
+        self.mean_sed_vol_frac_wet = np.ma.masked_where(np.isnan(sed_wet_m_mean_renorm), sed_wet_m_mean_renorm)
+        self.median_sed_vol_frac_dry = np.ma.masked_where(np.isnan(sed_dry_m_median_renorm), sed_dry_m_median_renorm)
+        self.median_sed_vol_frac_wet = np.ma.masked_where(np.isnan(sed_wet_m_median_renorm), sed_wet_m_median_renorm)
+
+        self.mean_sand_vol_frac_dry = np.ma.masked_where(np.isnan(sand_dry_m_mean_renorm),
+                                                              sand_dry_m_mean_renorm)
+        self.mean_sand_vol_frac_wet = np.ma.masked_where(np.isnan(sand_wet_m_mean_renorm),
+                                                              sand_wet_m_mean_renorm)
+        self.median_sand_vol_frac_dry = np.ma.masked_where(np.isnan(sand_dry_m_median_renorm),
+                                                                sand_dry_m_median_renorm)
+        self.median_sand_vol_frac_wet = np.ma.masked_where(np.isnan(sand_wet_m_median_renorm),
+                                                                sand_wet_m_median_renorm)
+
+        self.mean_crust_vol_frac_dry = np.ma.masked_where(np.isnan(crust_dry_m_mean_renorm), crust_dry_m_mean_renorm)
+        self.mean_crust_vol_frac_wet = np.ma.masked_where(np.isnan(crust_wet_m_mean_renorm), crust_wet_m_mean_renorm)
+        self.median_crust_vol_frac_dry = np.ma.masked_where(np.isnan(crust_dry_m_median_renorm), crust_dry_m_median_renorm)
+        self.median_crust_vol_frac_wet = np.ma.masked_where(np.isnan(crust_wet_m_median_renorm), crust_wet_m_median_renorm)
 
         print(self.mean_paved_sed_vol_frac_dry.shape)
         self.write_netcdf()

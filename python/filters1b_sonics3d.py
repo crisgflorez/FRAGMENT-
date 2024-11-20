@@ -6,9 +6,9 @@ def declination_correction(sonics3d_original):
 
     # We calculate the wind direction from u and v components of 3d sonics 50hz
     sdir_01 = wind_direction(sonics3d_original, 'u01', 'v01')
-    wspd_hor_01 = hor_wspd(sonics3d_original, 'u01', 'v01')
+    wspd_hor_01 = hor_wspd(sonics3d_original['u01'], sonics3d_original['v01']) #hor_wspd(sonics3d_original, 'u01', 'v01')
     sdir_03 = wind_direction(sonics3d_original, 'u03', 'v03')
-    wspd_hor_03 = hor_wspd(sonics3d_original, 'u03', 'v03')
+    wspd_hor_03 = hor_wspd(sonics3d_original['u03'], sonics3d_original['v03'])
     sonics3d_sdir = pd.concat([sdir_01, wspd_hor_01, sdir_03, wspd_hor_03], axis=1)
     sonics3d_sdir.columns = ['sdir01', 'wspd_hor_01', 'sdir03', 'wspd_hor_03']
     del sdir_01, wspd_hor_01, sdir_03, wspd_hor_03

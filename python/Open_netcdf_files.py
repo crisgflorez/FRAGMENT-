@@ -5,7 +5,7 @@
 #Libraries to import
 import pandas as pd
 import numpy as np
-import netCDF4 as nc4
+#import netCDF4 as nc4
 from netCDF4 import Dataset as nc
 import matplotlib.pyplot as plt
 import numpy.ma as ma

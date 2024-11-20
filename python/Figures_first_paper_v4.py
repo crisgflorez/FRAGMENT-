@@ -1348,10 +1348,11 @@ def paper1_whole_code(local,nb_group_int,lower_limit_PSD_bin, upper_limit_PSD_bi
         plot_u_star_law_ec(u_star_ec, u_star_law)
 
     def plot_soil_PSD():
-
+        #For this paper I use the PSD of sample 26 for the sand dune
+        #For the paved sediment is the median of all the random samples
         #Data for extra figure on PSDs
-        #path_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_soil_PSD_Adolfo/PSD_paper_Cristina.xlsx'
-        path_file = '/home/cgonzal6/Documents/FRAGMENT_MOROCCO/PSD_paper_Cristina.xlsx'
+        path_file = '/home/Earth/cgonzal6/Documents/Cristina/M_HAMID/data_soil_PSD_Adolfo/PSD_paper_Cristina.xlsx'
+        #path_file = '/home/cgonzal6/Documents/FRAGMENT_MOROCCO/PSD_paper_Cristina.xlsx'
         PSDs = pd.read_excel(path_file)
         diams = list(PSDs.iloc[4:-1,0])
         diams_min = diams

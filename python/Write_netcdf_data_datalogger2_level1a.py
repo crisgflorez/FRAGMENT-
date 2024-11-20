@@ -18,7 +18,9 @@ from calendar import monthrange
 import math
 
 
-#We create a netcdf file for the whole campaign
+#We create a netcdf file for the whole campaign for each variable
+#Level 1a (u was changed to v, v to -u, and
+#time was adjusted by converting to UTC and correcting time synchronization)
 
 class datalogger2_level1a(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -112,6 +114,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "u wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.u01,
             },
@@ -124,6 +127,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "u wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.u03,
             },
@@ -136,6 +140,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "v wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.v01,
             },
@@ -148,6 +153,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "v wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.v03,
             },
@@ -160,6 +166,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "vertical wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.w01,
             },
@@ -172,6 +179,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "vertical wind component",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.w03,
             },
@@ -184,6 +192,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "Sonic temperature",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.tson01,
             },
@@ -196,6 +205,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "Sonic temperature",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.tson03,
             },
@@ -208,6 +218,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "Diagnostic word",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.diag01,
             },
@@ -220,6 +231,7 @@ class datalogger2_level1a(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "Diagnostic word",
+                    'level_data': 'Level 1a (u was changed to v, v to -u, and time was adjusted by converting to UTC and correcting time synchronization)',
                 },
                 'val': self.diag03,
             },
@@ -351,6 +363,11 @@ class datalogger2_level1a(object):
             print("Creating dimension '%s' with size '%s' ..." % (dim, nc_dims[dim]))
             fout.createDimension(dim, nc_dims[dim])
 
+        global_attributes = {
+            'source': "Measurements conducted during FRAGMENT field campaign in Morocco 2019; Data processed by Cristina González Flórez (crisgf95@yahoo.es)",
+        }
+        # Add global attributes to the NetCDF file
+        fout.setncatts(global_attributes)
         #Second, we create the variables of the netcdf file using createVariable method where we have to specify the name of the variable and the datatype
         # example: createVariable("time","f8",("time",))
         #zlib means compression
@@ -487,7 +504,7 @@ class datalogger2_level1a(object):
             self.write_monthly_var(mon, ncvar, outdir)
 
 
-    def load_Tabla_2_sec(self):
+    def load_Tabla_2_sec(self,x):
 
         # Pay attention, we have to specify x. In this case it is specified outside
         # x=1 means we process Ux_CSAT3B_1 & Ux_CSAT3B_2
@@ -805,7 +822,7 @@ class datalogger2_level1a(object):
         """ Read html/csv files daily downloaded from AERONET website """
 
         curdate = curdate or self.curdate
-        dataframe = self.load_Tabla_2_sec()
+        dataframe = self.load_Tabla_2_sec(x)
 
 
         if x==1: #This represents u component
@@ -860,6 +877,8 @@ if __name__ == "__main__":
     current_date = ['20190902']
     y = datalogger2_level1a(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    for x in range(4, 5):
-        #x = 1
-        y.retrieve_datalogger2_level1adata(x)
+    #for x in range(1, 6):
+    #for creating the files I did one by one changing manually the x value
+    #because if used the for there was not enough memory
+    x = 5
+    y.retrieve_datalogger2_level1adata(x)

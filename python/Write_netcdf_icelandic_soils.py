@@ -26,8 +26,22 @@ import math
 from datetime import datetime
 
 
-#We create 2 netcdf files one containing data about the mean and median volume fraction of the top of the soil random samples collected in the main site in Iceland using dry and wet techniques
+#We create 3 netcdf files one containing data about the mean and median volume fraction of the top of the soil random samples collected in the main site in Iceland using dry and wet techniques
 #another one containing data about the mean and median volume fraction but for the ripples (in this case there were only 4 samples while for the top of the sediment I used the random samples and there were much more, be aware of this because as you can see in the following plot the PSDs of these 4 samples are quite different and I have calculated the mean and median with them)
+#and another one containing data about the mean and median volume fracion of the sediment random samples collected at the main site.
+#original soil data are already divided by dlog10d=log10(dmax)-log10(dmin)
+#Before dividing by dlog10d the sum of each row is 100
+#After dividing by dlog10d the sum of each row is 2000
+
+#Comments from Adolfo on the samples
+#Samples 5, 7 and 8 are remote samples or from geologic register that can not be used
+#Samples 22, 23 and 24 were taken from remote place and can not be asigned to any basin. So better, not to use them.
+#Samples 20 and 21 are from Dyngjuvatn
+#Samples 35 to 88 are random samples
+#In the column Location there are some samples in which it appears a distance in Km. This refer to km from glacier.
+
+#Nectdf files were created again on 19/07/2024 because Adolfo changed the classification of sample 3.
+#This sample is now considered as a sediment sample instead of a ripple.
 
 class soil_psds_level2(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -57,6 +71,10 @@ class soil_psds_level2(object):
         self.mean_surf_vol_frac_wet = None
         self.median_surf_vol_frac_dry = None
         self.median_surf_vol_frac_wet = None
+        self.mean_sed_vol_frac_dry = None
+        self.mean_sed_vol_frac_wet = None
+        self.median_sed_vol_frac_dry = None
+        self.median_sed_vol_frac_wet = None
         self.mean_ripple_vol_frac_dry = None
         self.mean_ripple_vol_frac_wet = None
         self.median_ripple_vol_frac_dry = None
@@ -128,6 +146,50 @@ class soil_psds_level2(object):
                     'long_name': "Median volume fraction of top of sediment random samples taken in the main site during the FRAGMENT field campaign in Iceland in 2021 using the fully dispersed technique",
                 },
                 'val': self.median_surf_vol_frac_wet,
+            },
+            'mean_sed_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Mean volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Iceland in 2021 using the minimally dispersed technique",
+                },
+                'val': self.mean_sed_vol_frac_dry,
+            },
+            'mean_sed_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Mean volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Iceland in 2021 using the fully dispersed technique",
+                },
+                'val': self.mean_sed_vol_frac_wet,
+            },
+            'median_sed_vol_frac_dry': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Scirocco',
+                    'long_name': "Median volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Iceland in 2021 using the minimally dispersed technique",
+                },
+                'val': self.median_sed_vol_frac_dry,
+            },
+            'median_sed_vol_frac_wet': {
+                'dims': ('nb_size_intervals'),
+                'dtype': 'f',
+                'attrs': {
+                    'missing_value': self.fillval,
+                    'units': '%',
+                    'instrument': 'Laser diffractometer with the Malvern Mastersizer 2000 Hydro G',
+                    'long_name': "Median volume fraction of sediment random samples taken in the main site during the FRAGMENT field campaign in Iceland in 2021 using the fully dispersed technique",
+                },
+                'val': self.median_sed_vol_frac_wet,
             },
             'mean_ripple_vol_frac_dry': {
                 'dims': ('nb_size_intervals'),
@@ -265,6 +327,9 @@ class soil_psds_level2(object):
         if (ncvar == 'mean_surf_vol_frac_dry'):
             # output file name
             fname = os.path.join(outdir, "%s.nc" % ('surf_vol_fract'))
+        elif (ncvar == 'mean_sed_vol_frac_dry'):
+            # output file name
+            fname = os.path.join(outdir, "%s.nc" % ('sed_vol_fract'))
         elif (ncvar == 'mean_ripple_vol_frac_dry'):
             # output file name
             fname = os.path.join(outdir, "%s.nc" % ('ripple_vol_fract'))
@@ -309,7 +374,7 @@ class soil_psds_level2(object):
                 var.setncatts(cm_vars[varname]['attrs'])
                 var[:] = cm_vars[varname]['val']
 
-        if (ncvar == 'mean_surf_vol_frac_dry'): #this is to save all the meteo parameters in the same file
+        if (ncvar == 'mean_surf_vol_frac_dry'):
             surf_vars = list(nc_vars.keys())[0:4]
             for var_surf in surf_vars:
                 # Now we record the desirable variable in the netcdf
@@ -322,9 +387,21 @@ class soil_psds_level2(object):
                       (var_surf, var.shape, tmp[~tmp.mask].shape, tmp.shape))
                 var[:] = tmp  # nc_vars[ncvar]['val']
             fout.close()
-
+        elif (ncvar == 'mean_sed_vol_frac_dry'):
+            sed_vars = list(nc_vars.keys())[4:8]
+            for var_sed in sed_vars:
+                # Now we record the desirable variable in the netcdf
+                var = fout.createVariable(var_sed, nc_vars[var_sed]['dtype'], nc_vars[var_sed]['dims'],
+                                          zlib=True, fill_value=self.fillval)
+                # set a bunch of netCDF dataset  or group attributes at once using a python dictionary
+                var.setncatts(nc_vars[var_sed]['attrs'])
+                tmp = nc_vars[var_sed]['val']
+                print("Setting variable %s (shape %s) with shape %s from tmp with shape %s" % \
+                      (var_sed, var.shape, tmp[~tmp.mask].shape, tmp.shape))
+                var[:] = tmp  # nc_vars[ncvar]['val']
+            fout.close()
         elif (ncvar == 'mean_ripple_vol_frac_dry'): #this is to save all the meteo parameters in the same file
-            ripple_vars = list(nc_vars.keys())[4:8]
+            ripple_vars = list(nc_vars.keys())[8:12]
             for var_ripple in ripple_vars:
                 # Now we record the desirable variable in the netcdf
                 var = fout.createVariable(var_ripple, nc_vars[var_ripple]['dtype'], nc_vars[var_ripple]['dims'],
@@ -358,7 +435,7 @@ class soil_psds_level2(object):
         #Variables of the netcdf are specified at the beginning inside _nc_vars()
         #All the netcdf files are in: /esarchive/scratch/cgonzal6/FRAGMENT_MOROCCO/NETCDF_FILES/lev1a and inside this folder we create one folder per instrument
         for ncvar in self._nc_vars():
-            if (ncvar == 'mean_surf_vol_frac_wet' or ncvar == 'median_surf_vol_frac_dry' or ncvar == 'median_surf_vol_frac_wet' or ncvar == 'mean_ripple_vol_frac_wet' or ncvar == 'median_ripple_vol_frac_dry' or ncvar == 'median_ripple_vol_frac_wet'):
+            if (ncvar == 'mean_surf_vol_frac_wet' or ncvar == 'median_surf_vol_frac_dry' or ncvar == 'median_surf_vol_frac_wet' or ncvar == 'mean_sed_vol_frac_wet' or ncvar == 'median_sed_vol_frac_dry' or ncvar == 'median_sed_vol_frac_wet' or ncvar == 'mean_ripple_vol_frac_wet' or ncvar == 'median_ripple_vol_frac_dry' or ncvar == 'median_ripple_vol_frac_wet'):
                 continue
             #ncvar are declared in _nc_vars
             self.retrieve_stations(ncvar,st_file=self.st_file)
@@ -387,10 +464,10 @@ class soil_psds_level2(object):
 
         surf_dry_i = (data_soil_PSD_dry_dlogd_i[(data_soil_PSD_dry_dlogd_i.location == 'Random Samp.') & (
                     data_soil_PSD_dry_dlogd_i.type == 'Surface')]).iloc[:, 5:] * dlogd
-        ripple_dry_i = (data_soil_PSD_dry_dlogd_i[((data_soil_PSD_dry_dlogd_i.location == 'Main site ') | (
-                    data_soil_PSD_dry_dlogd_i.location == 'Random Samp.')) & (
-                                                              data_soil_PSD_dry_dlogd_i.type == 'Ripple')]).iloc[:,
-                       5:] * dlogd
+        ripple_dry_i = (data_soil_PSD_dry_dlogd_i[(data_soil_PSD_dry_dlogd_i.location =='Main site ') & (data_soil_PSD_dry_dlogd_i.type =='Ripple')]).iloc[:,
+               5:] * dlogd
+        sed_dry_i = (data_soil_PSD_dry_dlogd_i[(data_soil_PSD_dry_dlogd_i.location == 'Random Samp.') & (
+                    data_soil_PSD_dry_dlogd_i.type == 'Sediment')]).iloc[:, 5:] * dlogd
 
         path = '/home/Earth/cgonzal6/Documents/Cristina/iceland/data_soil_PSD_Adolfo/PSD_wet_iceland.xlsx'
         data_soil_PSD_wet_dlogd_i = pd.read_excel(path)
@@ -414,17 +491,17 @@ class soil_psds_level2(object):
 
         surf_wet_i = (data_soil_PSD_wet_dlogd_i[(data_soil_PSD_wet_dlogd_i.location == 'Random Samp.') & (
                     data_soil_PSD_wet_dlogd_i.type == 'Surface')]).iloc[:, 5:] * dlogd
-        ripple_wet_i = (data_soil_PSD_wet_dlogd_i[((data_soil_PSD_wet_dlogd_i.location == 'Main site ') | (
-                    data_soil_PSD_wet_dlogd_i.location == 'Random Samp.')) & (
-                                                              data_soil_PSD_wet_dlogd_i.type == 'Ripple')]).iloc[:,
-                       5:] * dlogd
+        ripple_wet_i = (data_soil_PSD_wet_dlogd_i[(data_soil_PSD_wet_dlogd_i.location =='Main site ') & (data_soil_PSD_wet_dlogd_i.type =='Ripple')]).iloc[:,
+               5:] * dlogd
+        sed_wet_i = (data_soil_PSD_wet_dlogd_i[(data_soil_PSD_wet_dlogd_i.location == 'Random Samp.') & (
+                    data_soil_PSD_wet_dlogd_i.type == 'Sediment')]).iloc[:, 5:] * dlogd
 
-        return diameterss,surf_dry_i,surf_wet_i,ripple_dry_i,ripple_wet_i
+        return diameterss,surf_dry_i,surf_wet_i,ripple_dry_i,ripple_wet_i,sed_dry_i,sed_wet_i
 
     def retrieve_soil_psds_level2data(self):
         """ This function calls the functions defined above, assign values to the netcdf variables and creating netcdf files """
 
-        diameterss,surf_dry_i,surf_wet_i,ripple_dry_i,ripple_wet_i = self.load_soil_data()
+        diameterss,surf_dry_i,surf_wet_i,ripple_dry_i,ripple_wet_i,sed_dry_i,sed_wet_i = self.load_soil_data()
         self.diam_min =(diameterss.diam_min).to_numpy()
         self.diam_mean = (diameterss.diam_mean).to_numpy()
         self.diam_max =(diameterss.diam_max).to_numpy()
@@ -453,15 +530,20 @@ class soil_psds_level2(object):
         # plt.ylabel('Volume fraction (%)', fontsize=20)
         # plt.legend()
 
-        surf_dry_i_dry_mean = (surf_dry_i.iloc[:,:].mean()).to_numpy()
-        surf_wet_i_wet_mean = (surf_wet_i.iloc[:,:].mean()).to_numpy()
-        ripple_dry_i_dry_mean = (ripple_dry_i.iloc[:,:].mean()).to_numpy()
-        ripple_wet_i_wet_mean = (ripple_wet_i.iloc[:,:].mean()).to_numpy()
+        surf_dry_i_dry_mean = (((surf_dry_i.iloc[:,:].mean())/(surf_dry_i.iloc[:,:].mean()).sum())*100).to_numpy()
+        surf_wet_i_wet_mean = (((surf_wet_i.iloc[:,:].mean())/(surf_wet_i.iloc[:,:].mean()).sum())*100).to_numpy()
+        sed_dry_i_dry_mean = (((sed_dry_i.iloc[:,:].mean())/(sed_dry_i.iloc[:,:].mean()).sum())*100).to_numpy()
+        sed_wet_i_wet_mean = (((sed_wet_i.iloc[:,:].mean())/(sed_wet_i.iloc[:,:].mean()).sum())*100).to_numpy()
+        ripple_dry_i_dry_mean = (((ripple_dry_i.iloc[:,:].mean())/(ripple_dry_i.iloc[:,:].mean()).sum())*100).to_numpy()
+        ripple_wet_i_wet_mean = (((ripple_wet_i.iloc[:,:].mean())/(ripple_wet_i.iloc[:,:].mean()).sum())*100).to_numpy()
 
-        surf_dry_i_dry_median = (surf_dry_i.iloc[:,:].median()).to_numpy()
-        surf_wet_i_wet_median = (surf_wet_i.iloc[:,:].median()).to_numpy()
-        ripple_dry_i_dry_median = (ripple_dry_i.iloc[:,:].median()).to_numpy()
-        ripple_wet_i_wet_median = (ripple_wet_i.iloc[:,:].median()).to_numpy()
+        surf_dry_i_dry_median = (((surf_dry_i.iloc[:,:].median())/(surf_dry_i.iloc[:,:].median()).sum())*100).to_numpy()
+        surf_wet_i_wet_median = (((surf_wet_i.iloc[:,:].median())/(surf_wet_i.iloc[:,:].median()).sum())*100).to_numpy()
+        sed_dry_i_dry_median = (((sed_dry_i.iloc[:,:].median())/(sed_dry_i.iloc[:,:].median()).sum())*100).to_numpy()
+        sed_wet_i_wet_median = (((sed_wet_i.iloc[:,:].median())/(sed_wet_i.iloc[:,:].median()).sum())*100).to_numpy()
+        ripple_dry_i_dry_median = (((ripple_dry_i.iloc[:,:].median())/(ripple_dry_i.iloc[:,:].median()).sum())*100).to_numpy()
+        ripple_wet_i_wet_median = (((ripple_wet_i.iloc[:,:].median())/(ripple_wet_i.iloc[:,:].median()).sum())*100).to_numpy()
+
 
         print("Setting variables ...")
         #We put a mask to differentiate nan values
@@ -470,6 +552,11 @@ class soil_psds_level2(object):
         self.mean_surf_vol_frac_wet = np.ma.masked_where(np.isnan(surf_wet_i_wet_mean), surf_wet_i_wet_mean)
         self.median_surf_vol_frac_dry = np.ma.masked_where(np.isnan(surf_dry_i_dry_median), surf_dry_i_dry_median)
         self.median_surf_vol_frac_wet = np.ma.masked_where(np.isnan(surf_wet_i_wet_median), surf_wet_i_wet_median)
+
+        self.mean_sed_vol_frac_dry = np.ma.masked_where(np.isnan(sed_dry_i_dry_mean), sed_dry_i_dry_mean)
+        self.mean_sed_vol_frac_wet = np.ma.masked_where(np.isnan(sed_wet_i_wet_mean), sed_wet_i_wet_mean)
+        self.median_sed_vol_frac_dry = np.ma.masked_where(np.isnan(sed_dry_i_dry_median), sed_dry_i_dry_median)
+        self.median_sed_vol_frac_wet = np.ma.masked_where(np.isnan(sed_wet_i_wet_median), sed_wet_i_wet_median)
 
         self.mean_ripple_vol_frac_dry = np.ma.masked_where(np.isnan(ripple_dry_i_dry_mean), ripple_dry_i_dry_mean)
         self.mean_ripple_vol_frac_wet = np.ma.masked_where(np.isnan(ripple_wet_i_wet_mean), ripple_wet_i_wet_mean)

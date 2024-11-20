@@ -21,10 +21,8 @@ from filters1b_sonics3d import declination_correction
 from collections import OrderedDict
 from sonics3d_axis_rotations import first_rotation, second_rotation
 #We create a netcdf file for the whole campaign
-
-#We create a netcdf file for the whole campaign
-#We create a netcdf file for the whole campaign
 # level1c is based on data in level1b
+#'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
 # level1b: Same data as in level1a but in this case I filtered all the values where the diagnostic variable was different from zero.
 # If diagnostic variable at one height was different from zero I filtered the values at both heights because I wanted to have exactly the same amount of data at two heights.
 # Filtered values were replaced by -9999.
@@ -113,6 +111,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "u wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.u01,
             },
@@ -125,6 +124,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "u wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.u03,
             },
@@ -137,6 +137,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "v wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.v01,
             },
@@ -149,6 +150,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "v wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.v03,
             },
@@ -161,6 +163,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "vertical wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.w01,
             },
@@ -173,6 +176,7 @@ class datalogger2_level1c(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "vertical wind component without flagged spikes, declination correction and two axis-angle rotations",
+                    'level_data': 'Level 1c (Same as level 1b data (flagged spikes removed) but with declination correction and two axis-angle rotations)',
                 },
                 'val': self.w03,
             },
@@ -299,6 +303,11 @@ class datalogger2_level1c(object):
             print("Creating dimension '%s' with size '%s' ..." % (dim, nc_dims[dim]))
             fout.createDimension(dim, nc_dims[dim])
 
+        global_attributes = {
+            'source': "Measurements conducted during FRAGMENT field campaign in Morocco 2019; Data processed by Cristina González Flórez (crisgf95@yahoo.es)",
+        }
+        # Add global attributes to the NetCDF file
+        fout.setncatts(global_attributes)
         #Second, we create the variables of the netcdf file using createVariable method where we have to specify the name of the variable and the datatype
         # example: createVariable("time","f8",("time",))
         #zlib means compression
@@ -551,7 +560,9 @@ if __name__ == "__main__":
     current_date = ['20190902']
     y = datalogger2_level1c(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    for x in range(3, 4):
-        #x = 1
-        y.retrieve_datalogger2_level1cdata(x)
+    #for x in range(1, 4):
+    #for creating the files I did one by one changing manually the x value
+    #because if used the for there was not enough memory
+    x = 3
+    y.retrieve_datalogger2_level1cdata(x)
 

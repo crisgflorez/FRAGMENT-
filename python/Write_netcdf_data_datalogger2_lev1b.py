@@ -17,7 +17,13 @@ from calendar import monthrange
 import math
 from Open_netcdf_files import open_datalogger_netcdf
 
-#We create a netcdf file for the whole campaign
+#We create a netcdf file for the whole campaign for each variable
+# level1b: Same data as in level1a but in this case I filtered all the values where the diagnostic variable was different from zero.
+# If diagnostic variable at one height was different from zero I filtered the values at both heights because I wanted to have exactly the same amount of data at two heights.
+# Filtered values were replaced by -9999.
+
+#Reminder: # level 1a (u was changed to v, v to -u, and
+#time was adjusted by converting to UTC and correcting time synchronization)
 
 class datalogger2_level1b(object):
     """ Class to format data from the campaigns in FRAGMENT """
@@ -107,6 +113,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "u wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.u01,
             },
@@ -119,6 +126,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "u wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.u03,
             },
@@ -131,6 +139,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "v wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.v01,
             },
@@ -143,6 +152,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "v wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.v03,
             },
@@ -155,6 +165,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "vertical wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.w01,
             },
@@ -167,6 +178,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "vertical wind component without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.w03,
             },
@@ -179,6 +191,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '1 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -SDM connection',
                     'long_name': "Sonic temperature without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.tson01,
             },
@@ -191,6 +204,7 @@ class datalogger2_level1b(object):
                     'height_above_ground level': '3 m',
                     'instrument': 'CSAT3B 3-D Sonic Anemometer with Integrated Electronics (Campbell Scientific) -CPI connection',
                     'long_name': "Sonic temperature without flagged spikes",
+                    'level_data': 'Level 1b (Same as level 1a data but with flagged spikes removed)',
                 },
                 'val': self.tson03,
             },
@@ -319,6 +333,11 @@ class datalogger2_level1b(object):
             print("Creating dimension '%s' with size '%s' ..." % (dim, nc_dims[dim]))
             fout.createDimension(dim, nc_dims[dim])
 
+        global_attributes = {
+            'source': "Measurements conducted during FRAGMENT field campaign in Morocco 2019; Data processed by Cristina González Flórez (crisgf95@yahoo.es)",
+        }
+        # Add global attributes to the NetCDF file
+        fout.setncatts(global_attributes)
         #Second, we create the variables of the netcdf file using createVariable method where we have to specify the name of the variable and the datatype
         # example: createVariable("time","f8",("time",))
         #zlib means compression
@@ -445,7 +464,7 @@ class datalogger2_level1b(object):
     def open_sonics3d_lev1a(self, x):
         ############## NETCDF FILES DATALOGGER 2 ################################
         # We specify the frequency of the data (for 3dsonics is '20L' #every 0.02 seconds) and the path where we have the netcdf files
-
+        #We open lev1a data and removed the flagged spikes
         Freq = '20L'
         dat_nb = 2  # dat_nb=1 refers to datalogger1 and dat_nb=2 refers to datalogger2
 
@@ -479,7 +498,7 @@ class datalogger2_level1b(object):
 
         return mydata
 
-    def retrieve_datalogger2_level1adata(self, x, curdate=None):
+    def retrieve_datalogger2_level1bdata(self, x, curdate=None):
         """ Read html/csv files daily downloaded from AERONET website """
 
         curdate = curdate or self.curdate
@@ -528,8 +547,8 @@ class datalogger2_level1b(object):
 
 if __name__ == "__main__":
     current_date = ['20190902']
-    y = datalogger2_level1a(current_date)
+    y = datalogger2_level1b(current_date)
     #print("Formatting for date %s ..." % cl.curdate)
-    for x in range(1, 2):
+    for x in range(1, 5):
         #x = 1
-        y.retrieve_datalogger2_level1adata(x)
+        y.retrieve_datalogger2_level1bdata(x)
